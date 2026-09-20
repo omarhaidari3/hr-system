@@ -4,7 +4,6 @@ import {
   Users,
   UserPlus,
   CalendarCheck,
-  DollarSign,
   TrendingUp,
   Clock,
   Shield,
@@ -20,27 +19,61 @@ import {
   Menu,
   Pencil,
   Trash2,
-  Upload
+  Upload,
+  Plus,
+  Briefcase,
+  Eraser,
+  MoreVertical,
+  Calendar as CalendarIcon,
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  Network,
+  PieChart as PieIcon,
+  LogOut,
+  Lock,
+  Mail,
+  User,
+  Coins,
+  Info
 } from 'lucide-react';
 
 const DEPARTMENTS = [
-  'All Departments',
   'Engineering',
-  'Operations & Field',
-  'Legal & Compliance',
-  'Finance & Accounting',
-  'Product & Quality',
-  'Logistics & Supply'
+  'Operations',
+  'Finance',
+  'Design',
+  'Logistics',
+  'Support'
 ];
 
+const DEPT_COLORS = {
+  Engineering: '#3B82F6',
+  Operations: '#10B981',
+  Finance: '#F59E0B',
+  Design: '#8B5CF6',
+  Logistics: '#EC4899',
+  Support: '#06B6D4',
+  Other: '#64748B'
+};
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState('attendance');
+  // Authentication State
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+
+  // Navigation & Data
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [employees, setEmployees] = useState([]);
   const [attendanceLogs, setAttendanceLogs] = useState([]);
   const [punchEvents, setPunchEvents] = useState([]);
   const [leaveRequests, setLeaveRequests] = useState([]);
   const [generalRequests, setGeneralRequests] = useState([]);
+  const [events, setEvents] = useState([]);
 
   // Direct Chat
   const [selectedChatEmp, setSelectedChatEmp] = useState(null);
@@ -48,6 +81,7 @@ export default function App() {
   const [chatInput, setChatInput] = useState('');
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [editInput, setEditInput] = useState('');
+  const [activeMenuMessageId, setActiveMenuMessageId] = useState(null);
   const [uploadingFile, setUploadingFile] = useState(false);
   const messagesEndRef = useRef(null);
   const chatFileRef = useRef(null);
@@ -55,24 +89,21 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [timesheetMode, setTimesheetMode] = useState('summary');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedDept, setSelectedDept] = useState('All Departments');
 
-  // Modals & Drawers
+  // Calendar State
+  const [calendarDate, setCalendarDate] = useState(new Date());
+  const [selectedCalendarDay, setSelectedCalendarDay] = useState(new Date().toISOString().split('T')[0]);
+
+  // Modals
   const [showAddModal, setShowAddModal] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [editingEmployee, setEditingEmployee] = useState(null);
-  const [showPayslipModal, setShowPayslipModal] = useState(null);
+  const [viewingInfoEmployee, setViewingInfoEmployee] = useState(null);
+  const [showEventModal, setShowEventModal] = useState(false);
 
   // Live Notifications
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
-
-  // Decision Modals
-  const [leaveDecisionModal, setLeaveDecisionModal] = useState(null);
-  const [leaveDecisionNote, setLeaveDecisionNote] = useState('');
-  const [requestDecisionModal, setRequestDecisionModal] = useState(null);
-  const [requestDecisionNote, setRequestDecisionNote] = useState('');
 
   // Toast
   const [toast, setToast] = useState(null);
@@ -81,17 +112,97 @@ export default function App() {
     setTimeout(() => setToast(null), 3800);
   };
 
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setCurrentUser(session?.user ?? null);
+      setAuthLoading(false);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setCurrentUser(session?.user ?? null);
+      setAuthLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+    setAuthLoading(true);
+    setAuthError('');
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: authEmail.trim(),
+      password: authPassword.trim()
+    });
+
+    if (error) {
+      setAuthError(error.message);
+      setAuthLoading(false);
+    } else {
+      setCurrentUser(data.user);
+      setAuthLoading(false);
+      showToast('Welcome back, Administrator!');
+    }
+  };
+
+  const handleAdminSignOut = async () => {
+    await supabase.auth.signOut();
+    setCurrentUser(null);
+    showToast('Signed out successfully');
+  };
+
+  const checkExpiry = (dateStr) => {
+    if (!dateStr) return null;
+    const expiry = new Date(dateStr);
+    const now = new Date();
+    const diffDays = Math.ceil((expiry - now) / (1000 * 60 * 60 * 24));
+
+    if (diffDays < 0) return { type: 'expired', label: 'Expired' };
+    if (diffDays <= 30) return { type: 'warning', label: `${diffDays}d left` };
+    return null;
+  };
+
+  const expiringList = useMemo(() => {
+    return employees
+        .map((emp) => {
+          const visa = checkExpiry(emp.visa_expiry);
+          const passport = checkExpiry(emp.passport_expiry);
+          if (visa || passport) {
+            return {
+              ...emp,
+              alertMsg: visa ? `Visa (${visa.label})` : `Passport (${passport.label})`
+            };
+          }
+          return null;
+        })
+        .filter(Boolean);
+  }, [employees]);
+
+  const birthdaysToday = useMemo(() => {
+    const today = new Date();
+    const curMonthDay = `${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+    return employees.filter((emp) => {
+      if (!emp.birth_date) return false;
+      const parts = emp.birth_date.split('-');
+      return parts.length >= 3 && `${parts[1]}-${parts[2]}` === curMonthDay;
+    });
+  }, [employees]);
+
   const fetchData = async () => {
+    if (!currentUser) return;
     setLoading(true);
     try {
       const today = new Date().toISOString().split('T')[0];
 
-      const [empRes, attRes, punchRes, leaveRes, genRes] = await Promise.all([
+      const [empRes, attRes, punchRes, leaveRes, genRes, evRes] = await Promise.all([
         supabase.from('employees').select('*').order('created_at', { ascending: false }),
         supabase.from('attendance_logs').select('*').eq('work_date', today),
         supabase.from('punch_events').select('*').eq('work_date', today).order('punched_at', { ascending: false }),
         supabase.from('leave_requests').select('*').order('created_at', { ascending: false }),
-        supabase.from('general_requests').select('*').order('created_at', { ascending: false })
+        supabase.from('general_requests').select('*').order('created_at', { ascending: false }),
+        supabase.from('company_events').select('*').order('event_date', { ascending: true })
       ]);
 
       if (empRes.error) throw empRes.error;
@@ -101,6 +212,7 @@ export default function App() {
       setPunchEvents(punchRes.data || []);
       setLeaveRequests(leaveRes.data || []);
       setGeneralRequests(genRes.data || []);
+      setEvents(evRes.data || []);
 
       if (empData.length > 0 && !selectedChatEmp) {
         setSelectedChatEmp(empData[0]);
@@ -113,23 +225,15 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!currentUser) return;
     fetchData();
 
     const channel = supabase
-        .channel('hr-enterprise-live')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'punch_events' }, (payload) => {
-          const ev = payload.new;
-          setPunchEvents((prev) => [ev, ...prev]);
-          setNotifications((prev) => [
-            {
-              id: ev.id,
-              title: `Punch ${ev.punch_type}`,
-              message: `${ev.employee_name} clocked ${ev.punch_type} at ${new Date(ev.punched_at).toLocaleTimeString()}`,
-              time: new Date().toLocaleTimeString()
-            },
-            ...prev
-          ]);
-          setUnreadCount((c) => c + 1);
+        .channel('hr-live-system')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'punch_events' }, () => {
+          const today = new Date().toISOString().split('T')[0];
+          supabase.from('punch_events').select('*').eq('work_date', today).order('punched_at', { ascending: false })
+              .then(({ data }) => setPunchEvents(data || []));
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_logs' }, () => {
           const today = new Date().toISOString().split('T')[0];
@@ -144,6 +248,10 @@ export default function App() {
           supabase.from('general_requests').select('*').order('created_at', { ascending: false })
               .then(({ data }) => setGeneralRequests(data || []));
         })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'company_events' }, () => {
+          supabase.from('company_events').select('*').order('event_date', { ascending: true })
+              .then(({ data }) => setEvents(data || []));
+        })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, (payload) => {
           if (payload.eventType === 'INSERT') {
             const msg = payload.new;
@@ -155,6 +263,8 @@ export default function App() {
             }
           } else if (payload.eventType === 'UPDATE') {
             setChatMessages((prev) => prev.map((m) => (m.id === payload.new.id ? payload.new : m)));
+          } else if (payload.eventType === 'DELETE') {
+            setChatMessages((prev) => prev.filter((m) => m.id !== payload.old.id));
           }
         })
         .subscribe();
@@ -162,10 +272,40 @@ export default function App() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [selectedChatEmp]);
+  }, [selectedChatEmp, currentUser]);
 
   useEffect(() => {
-    if (!selectedChatEmp) return;
+    const alerts = [];
+
+    expiringList.forEach((e) => {
+      alerts.push({
+        id: `exp-${e.id}`,
+        title: `${e.name}'s document expiring`,
+        message: `${e.name} has a ${e.alertMsg} ending soon.`,
+        time: 'Action needed'
+      });
+    });
+
+    birthdaysToday.forEach((b) => {
+      alerts.push({
+        id: `bday-${b.id}`,
+        title: `🎂 Birthday Today!`,
+        message: `Today is ${b.name}'s birthday! Wish them a great day!`,
+        time: 'Celebration'
+      });
+    });
+
+    if (alerts.length > 0) {
+      setNotifications((prev) => {
+        const otherNotes = prev.filter((n) => !n.id.startsWith('exp-') && !n.id.startsWith('bday-'));
+        return [...alerts, ...otherNotes];
+      });
+      setUnreadCount(alerts.length);
+    }
+  }, [expiringList, birthdaysToday]);
+
+  useEffect(() => {
+    if (!selectedChatEmp || !currentUser) return;
     supabase
         .from('chat_messages')
         .select('*')
@@ -174,11 +314,17 @@ export default function App() {
         .then(({ data, error }) => {
           if (!error) setChatMessages(data || []);
         });
-  }, [selectedChatEmp]);
+  }, [selectedChatEmp, currentUser]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatMessages]);
+
+  useEffect(() => {
+    const handleOutside = () => setActiveMenuMessageId(null);
+    window.addEventListener('click', handleOutside);
+    return () => window.removeEventListener('click', handleOutside);
+  }, []);
 
   const sendChatMessage = async (e) => {
     e.preventDefault();
@@ -187,7 +333,7 @@ export default function App() {
     const payload = {
       employee_id: selectedChatEmp.id,
       sender: 'HR',
-      sender_name: 'HR Management',
+      sender_name: currentUser?.user_metadata?.name || 'Administrator',
       text: chatInput.trim(),
       photo_url: null,
       is_deleted: false,
@@ -226,7 +372,7 @@ export default function App() {
       const payload = {
         employee_id: selectedChatEmp.id,
         sender: 'HR',
-        sender_name: 'HR Management',
+        sender_name: currentUser?.user_metadata?.name || 'Administrator',
         text: null,
         photo_url: publicUrlData.publicUrl,
         is_deleted: false,
@@ -246,6 +392,7 @@ export default function App() {
   const handleStartEdit = (msg) => {
     setEditingMessageId(msg.id);
     setEditInput(msg.text || '');
+    setActiveMenuMessageId(null);
   };
 
   const handleSaveEdit = async (id) => {
@@ -264,7 +411,9 @@ export default function App() {
   };
 
   const handleDeleteMessage = async (id) => {
-    if (!confirm('Are you sure you want to delete this message?')) return;
+    setActiveMenuMessageId(null);
+    if (!confirm('Delete this message?')) return;
+
     const { error } = await supabase
         .from('chat_messages')
         .update({
@@ -275,8 +424,70 @@ export default function App() {
         .eq('id', id);
 
     if (error) showToast(error.message, 'error');
+    else showToast('Message deleted');
   };
 
+  const handleClearChat = async () => {
+    if (!selectedChatEmp) return;
+    if (!confirm(`Clear all chat history with ${selectedChatEmp.name}?`)) return;
+
+    const { error } = await supabase
+        .from('chat_messages')
+        .delete()
+        .eq('employee_id', selectedChatEmp.id);
+
+    if (error) {
+      showToast(error.message, 'error');
+    } else {
+      setChatMessages([]);
+      showToast('Chat history cleared');
+    }
+  };
+
+  const handleDeleteLeaveRequest = async (id) => {
+    if (!confirm('Delete this request?')) return;
+    const { error } = await supabase.from('leave_requests').delete().eq('id', id);
+    if (error) showToast(error.message, 'error');
+    else {
+      showToast('Request deleted');
+      fetchData();
+    }
+  };
+
+  const handleDeleteGeneralRequest = async (id) => {
+    if (!confirm('Delete this request?')) return;
+    const { error } = await supabase.from('general_requests').delete().eq('id', id);
+    if (error) showToast(error.message, 'error');
+    else {
+      showToast('Request deleted');
+      fetchData();
+    }
+  };
+
+  const handleDeletePunch = async (punchId) => {
+    if (!confirm('Delete punch entry?')) return;
+    const { error } = await supabase.from('punch_events').delete().eq('id', punchId);
+    if (error) {
+      showToast(error.message, 'error');
+    } else {
+      setPunchEvents((prev) => prev.filter((p) => p.id !== punchId));
+      showToast('Punch deleted');
+      fetchData();
+    }
+  };
+
+  const handleDeleteAttendanceSummary = async (logId, employeeId) => {
+    if (!confirm("Delete this day's attendance record for this employee?")) return;
+    const today = new Date().toISOString().split('T')[0];
+
+    await supabase.from('attendance_logs').delete().eq('id', logId);
+    await supabase.from('punch_events').delete().eq('employee_id', employeeId).eq('work_date', today);
+
+    showToast('Attendance deleted');
+    fetchData();
+  };
+
+  // Save changes and notify employee account
   const handleSaveEmployee = async (formData) => {
     try {
       const payload = {
@@ -292,102 +503,140 @@ export default function App() {
       if (editingEmployee) {
         const { error } = await supabase.from('employees').update(payload).eq('id', editingEmployee.id);
         if (error) throw error;
-        showToast(`Updated profile for ${payload.name}`);
+
+        // Send a notification to the employee's portal about the profile update
+        await supabase.from('employee_notifications').insert([{
+          employee_id: editingEmployee.id,
+          title: 'Profile Updated',
+          message: 'Your profile details and employment dossier have been updated by administration.'
+        }]);
+
+        showToast(`Saved & notified ${payload.name}`);
       } else {
         payload.leave_unpaid_taken = 0;
         payload.status = 'Active';
-        if (!payload.avatar) {
-          payload.avatar = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
-        }
         const { error } = await supabase.from('employees').insert([payload]);
         if (error) throw error;
-        showToast(`Staff member ${payload.name} onboarded!`);
+        showToast(`${payload.name} added!`);
       }
 
       setShowAddModal(false);
       setEditingEmployee(null);
+      setViewingInfoEmployee(null);
       fetchData();
     } catch (err) {
       showToast(err.message, 'error');
     }
   };
 
-  const handleLeaveDecision = async (e) => {
+  const handleCreateEvent = async (e) => {
     e.preventDefault();
-    const { req, action } = leaveDecisionModal;
-    const finalStatus = action === 'Approve' ? 'Approved' : 'Declined';
+    const fd = new FormData(e.target);
+    const { error } = await supabase.from('company_events').insert([{
+      title: fd.get('title'),
+      event_date: fd.get('event_date'),
+      event_type: fd.get('event_type')
+    }]);
 
-    try {
-      const { error } = await supabase
-          .from('leave_requests')
-          .update({
-            status: finalStatus,
-            hr_notes: leaveDecisionNote.trim() || (action === 'Approve' ? 'Approved by HR' : 'Declined by HR')
-          })
-          .eq('id', req.id);
-
-      if (error) throw error;
-
-      if (action === 'Approve') {
-        const emp = employees.find((item) => item.id === req.employee_id);
-        if (emp) {
-          let upd = {};
-          if (req.type === 'Annual Vacation') upd.leave_annual = Math.max(0, (emp.leave_annual || 0) - req.days);
-          else if (req.type === 'Medical / Sick Leave') upd.leave_sick = Math.max(0, (emp.leave_sick || 0) - req.days);
-          else if (req.type === 'Unpaid Leave') upd.leave_unpaid_taken = (emp.leave_unpaid_taken || 0) + req.days;
-          await supabase.from('employees').update(upd).eq('id', emp.id);
-        }
-      }
-
-      showToast(`Leave request ${finalStatus}.`);
-      setLeaveDecisionModal(null);
-      setLeaveDecisionNote('');
+    if (!error) {
+      showToast('Event added');
+      setShowEventModal(false);
       fetchData();
-    } catch (err) {
-      showToast(err.message, 'error');
     }
   };
 
-  const handleRequestDecision = async (e) => {
-    e.preventDefault();
-    const { req, action } = requestDecisionModal;
-    const finalStatus = action === 'Approve' ? 'Approved' : 'Declined';
-
-    try {
-      const { error } = await supabase
-          .from('general_requests')
-          .update({
-            status: finalStatus,
-            hr_feedback: requestDecisionNote.trim() || (action === 'Approve' ? 'Approved by HR' : 'Declined by HR')
-          })
-          .eq('id', req.id);
-
-      if (error) throw error;
-
-      if (action === 'Approve' && req.category === 'Salary Increase' && req.amount > 0) {
-        await supabase.from('employees').update({ salary: parseFloat(req.amount) }).eq('id', req.employee_id);
-      }
-
-      showToast(`Request ${finalStatus}.`);
-      setRequestDecisionModal(null);
-      setRequestDecisionNote('');
-      fetchData();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+  const handleDeleteEvent = async (id) => {
+    await supabase.from('company_events').delete().eq('id', id);
+    showToast('Event removed');
+    fetchData();
   };
 
-  const birthdaysToday = useMemo(() => {
-    const today = new Date();
-    const curM = today.getMonth() + 1;
-    const curD = today.getDate();
+  const changeMonth = (offset) => {
+    setCalendarDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + offset, 1));
+  };
 
-    return employees.filter((emp) => {
-      if (!emp.birth_date) return false;
-      const bDate = new Date(emp.birth_date);
-      return bDate.getMonth() + 1 === curM && bDate.getDate() === curD;
+  const calendarDays = useMemo(() => {
+    const year = calendarDate.getFullYear();
+    const month = calendarDate.getMonth();
+    const firstDay = new Date(year, month, 1).getDay();
+    const totalDays = new Date(year, month + 1, 0).getDate();
+
+    const days = [];
+    for (let i = 0; i < firstDay; i++) days.push(null);
+    for (let d = 1; d <= totalDays; d++) {
+      const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      days.push({ dayNumber: d, dateStr });
+    }
+    return days;
+  }, [calendarDate]);
+
+  // Determine who is currently punched in (clocked in today with no clock out yet)
+  const activePunchedInSet = useMemo(() => {
+    const inSet = new Set();
+    attendanceLogs.forEach((log) => {
+      if (log.clock_in && !log.clock_out) {
+        inSet.add(log.employee_id);
+      }
     });
+    return inSet;
+  }, [attendanceLogs]);
+
+  const totalEmployees = employees.length;
+  const presentToday = activePunchedInSet.size;
+  const attendanceRate = totalEmployees > 0 ? Math.round((presentToday / totalEmployees) * 100) : 0;
+  const pendingLeavesCount = leaveRequests.filter((l) => l.status === 'Pending').length;
+  const pendingRequestsCount = generalRequests.filter((r) => r.status === 'Pending').length;
+  const totalPayroll = employees.reduce((sum, e) => sum + (parseFloat(e.salary) || 0), 0);
+
+  const deptCounts = useMemo(() => {
+    const counts = {};
+    employees.forEach((e) => {
+      const dept = e.department || 'Other';
+      counts[dept] = (counts[dept] || 0) + 1;
+    });
+    return counts;
   }, [employees]);
+
+  const donutSlices = useMemo(() => {
+    let cumulative = 0;
+    const entries = Object.entries(deptCounts);
+    if (totalEmployees === 0 || entries.length === 0) return [];
+
+    return entries.map(([dept, count]) => {
+      const percent = (count / totalEmployees) * 100;
+      const strokeDasharray = `${percent} ${100 - percent}`;
+      const strokeDashoffset = -cumulative;
+      cumulative += percent;
+      return {
+        dept,
+        count,
+        percent: Math.round(percent),
+        color: DEPT_COLORS[dept] || '#64748B',
+        strokeDasharray,
+        strokeDashoffset
+      };
+    });
+  }, [deptCounts, totalEmployees]);
+
+  const teamsGrouped = useMemo(() => {
+    const groups = {};
+    DEPARTMENTS.forEach((d) => (groups[d] = []));
+    groups['Other'] = [];
+
+    employees.forEach((emp) => {
+      const dept = emp.department || 'Other';
+      if (!groups[dept]) groups[dept] = [];
+      groups[dept].push(emp);
+    });
+    return groups;
+  }, [employees]);
+
+  const upcomingEvents = useMemo(() => {
+    const today = new Date().toISOString().split('T')[0];
+    return events
+        .filter((ev) => ev.event_date >= today)
+        .slice(0, 5);
+  }, [events]);
 
   const punchSummary = useMemo(() => {
     const summaryMap = {};
@@ -418,22 +667,6 @@ export default function App() {
     });
   }, [punchEvents]);
 
-  const filteredEmployees = useMemo(() => {
-    return employees.filter((emp) => {
-      const q = searchQuery.toLowerCase();
-      const match =
-          (emp.name || '').toLowerCase().includes(q) ||
-          (emp.emp_code || '').toLowerCase().includes(q);
-      const dept = selectedDept === 'All Departments' || emp.department === selectedDept;
-      return match && dept;
-    });
-  }, [employees, searchQuery, selectedDept]);
-
-  const totalPayroll = employees.reduce((sum, e) => sum + (parseFloat(e.salary) || 0), 0);
-  const clockedInToday = attendanceLogs.filter((a) => a.clock_in && !a.clock_out).length;
-  const pendingLeaves = leaveRequests.filter((l) => l.status === 'Pending').length;
-  const pendingGeneral = generalRequests.filter((r) => r.status === 'Pending').length;
-
   const formatMessageDate = (timestamp) => {
     if (!timestamp) return '';
     const date = new Date(timestamp);
@@ -444,101 +677,344 @@ export default function App() {
     }) + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
+  const RenderAvatar = ({ url, name, className = "h-9 w-9 rounded-xl" }) => {
+    if (url) {
+      return <img src={url} alt={name || 'Avatar'} className={`${className} object-cover`} />;
+    }
+    const initial = name ? name.charAt(0).toUpperCase() : <User className="w-4 h-4" />;
+    return (
+        <div className={`${className} bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold flex items-center justify-center text-xs shrink-0 select-none shadow-sm`}>
+          {initial}
+        </div>
+    );
+  };
+
+  // Sign In Screen
+  if (!currentUser && !authLoading) {
+    return (
+        <div className="flex h-screen w-full bg-[#FBFBFA] font-sans text-stone-800 items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white border border-[#EBE8E2] rounded-3xl p-8 shadow-xl space-y-6">
+            <div className="flex flex-col items-center text-center space-y-2">
+              <div className="h-12 w-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30">
+                <Shield className="w-6 h-6" />
+              </div>
+              <h2 className="text-xl font-bold text-stone-900">Administrator Sign In</h2>
+              <p className="text-xs text-stone-500">Sign in with your administrator account to access the control center</p>
+            </div>
+
+            {authError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{authError}</span>
+                </div>
+            )}
+
+            <form onSubmit={handleAdminLogin} className="space-y-4 text-xs">
+              <div>
+                <label className="text-stone-600 font-semibold block mb-1.5">Email Address</label>
+                <div className="relative">
+                  <input
+                      required
+                      type="email"
+                      placeholder="admin@company.com"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      className="w-full pl-9 pr-4 py-2.5 bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl text-stone-900 outline-none focus:border-indigo-500 transition"
+                  />
+                  <Mail className="w-4 h-4 text-stone-400 absolute left-3 top-3" />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-stone-600 font-semibold block mb-1.5">Password</label>
+                <div className="relative">
+                  <input
+                      required
+                      type="password"
+                      placeholder="••••••••"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      className="w-full pl-9 pr-4 py-2.5 bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl text-stone-900 outline-none focus:border-indigo-500 transition"
+                  />
+                  <Lock className="w-4 h-4 text-stone-400 absolute left-3 top-3" />
+                </div>
+              </div>
+
+              <button
+                  type="submit"
+                  disabled={authLoading}
+                  className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md shadow-indigo-600/20 transition cursor-pointer"
+              >
+                {authLoading ? 'Verifying...' : 'Sign In as Administrator'}
+              </button>
+            </form>
+          </div>
+        </div>
+    );
+  }
+
   return (
-      <div className="flex h-screen w-full bg-slate-950 font-sans text-slate-100 antialiased overflow-hidden select-none">
-        {/* Sidebar Navigation */}
-        <aside className={`fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between transition-transform duration-200 ease-in-out md:static md:translate-x-0 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-          <div>
-            <div className="h-16 flex items-center justify-between px-6 border-b border-slate-800 bg-slate-950/60">
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg">
+      <div className="flex h-screen w-full bg-[#FBFBFA] font-sans text-stone-800 antialiased overflow-hidden select-none">
+        {/* Sidebar */}
+        <aside
+            className={`fixed inset-y-0 left-0 z-40 w-72 lg:w-80 bg-[#F5F4F0] border-r border-[#EBE8E2] flex flex-col justify-between transition-transform duration-200 md:static md:translate-x-0 ${
+                mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}
+        >
+          <div className="flex flex-col h-full overflow-hidden">
+            <div className="h-20 flex items-center justify-between px-6 border-b border-[#EBE8E2] bg-[#EFECE6]/50">
+              <div className="flex items-center gap-3.5">
+                <div className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-600/20">
                   <Shield className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-base font-black text-white tracking-tight">Executive<span className="text-indigo-400">HR</span></span>
+                <span className="text-base font-bold text-stone-900 tracking-tight flex items-center gap-1">
+                  Executive<span className="text-indigo-600">HR</span>
+                </span>
+                  <span className="text-[10px] text-stone-500 font-semibold tracking-wider uppercase block">Workforce Platform</span>
                 </div>
               </div>
-              <button onClick={() => setMobileMenuOpen(false)} className="md:hidden text-slate-400 hover:text-white">
+              <button onClick={() => setMobileMenuOpen(false)} className="md:hidden p-1.5 rounded-lg text-stone-500 hover:text-stone-900">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="px-3.5 py-4 space-y-1 text-xs font-semibold">
-              <button onClick={() => { setActiveTab('dashboard'); setMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl cursor-pointer ${activeTab === 'dashboard' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400 hover:text-white'}`}>
-                <TrendingUp className="w-4 h-4" /> Overview Dashboard
-              </button>
-              <button onClick={() => { setActiveTab('employees'); setMobileMenuOpen(false); }} className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl cursor-pointer ${activeTab === 'employees' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400 hover:text-white'}`}>
-                <div className="flex items-center gap-3"><Users className="w-4 h-4" /> Directory</div>
-                <span className="text-[10px] bg-slate-800 px-2 py-0.5 rounded-full font-mono">{employees.length}</span>
-              </button>
-              <button onClick={() => { setActiveTab('attendance'); setMobileMenuOpen(false); }} className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl cursor-pointer ${activeTab === 'attendance' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400 hover:text-white'}`}>
-                <div className="flex items-center gap-3"><Clock className="w-4 h-4" /> Punches</div>
-                <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">{punchEvents.length} Logs</span>
-              </button>
-              <button onClick={() => { setActiveTab('leaves'); setMobileMenuOpen(false); }} className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl cursor-pointer ${activeTab === 'leaves' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400 hover:text-white'}`}>
-                <div className="flex items-center gap-3"><CalendarCheck className="w-4 h-4" /> Leaves</div>
-                {pendingLeaves > 0 && <span className="text-[10px] bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full font-bold">{pendingLeaves}</span>}
-              </button>
-              <button onClick={() => { setActiveTab('requests'); setMobileMenuOpen(false); }} className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl cursor-pointer ${activeTab === 'requests' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400 hover:text-white'}`}>
-                <div className="flex items-center gap-3"><HandCoins className="w-4 h-4" /> Inquiries</div>
-                {pendingGeneral > 0 && <span className="text-[10px] bg-indigo-500/30 text-indigo-300 px-2 py-0.5 rounded-full font-bold">{pendingGeneral}</span>}
-              </button>
-              <button onClick={() => { setActiveTab('payroll'); setMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl cursor-pointer ${activeTab === 'payroll' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400 hover:text-white'}`}>
-                <DollarSign className="w-4 h-4" /> Payroll
-              </button>
-              <button onClick={() => { setActiveTab('chat'); setMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl cursor-pointer ${activeTab === 'chat' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400 hover:text-white'}`}>
-                <MessageSquare className="w-4 h-4" /> Direct Chat
+            <div className="p-3.5 mx-4 my-3 bg-white border border-[#EBE8E2] rounded-2xl flex items-center justify-between shadow-sm">
+              <div className="flex items-center gap-3 truncate">
+                <RenderAvatar
+                    url={currentUser?.user_metadata?.avatar_url}
+                    name={currentUser?.user_metadata?.name || currentUser?.email}
+                    className="h-10 w-10 rounded-xl"
+                />
+                <div className="truncate">
+                  <h4 className="text-xs font-bold text-stone-900 truncate">
+                    {currentUser?.user_metadata?.name || 'Administrator'}
+                  </h4>
+                  <p className="text-[10px] text-stone-500 font-mono truncate">{currentUser?.email}</p>
+                </div>
+              </div>
+              <button
+                  onClick={handleAdminSignOut}
+                  title="Sign Out"
+                  className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer shrink-0 ml-1"
+              >
+                <LogOut className="w-4 h-4" />
               </button>
             </div>
-          </div>
 
-          <div className="p-4 border-t border-slate-800 text-xs text-slate-400 flex justify-between items-center">
-            <span className="flex items-center gap-2 text-[11px]"><span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" /> Live DB Online</span>
-            <button onClick={fetchData} className="p-1 hover:text-white"><RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /></button>
+            {/* Navigation Links */}
+            <div className="flex-1 overflow-y-auto px-4 py-2 space-y-5 text-xs font-medium">
+              <div className="space-y-1">
+                <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-stone-400 block">General</span>
+                <button
+                    onClick={() => { setActiveTab('dashboard'); setMobileMenuOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition font-medium ${
+                        activeTab === 'dashboard'
+                            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                            : 'text-stone-600 hover:text-stone-900 hover:bg-[#EFECE6]'
+                    }`}
+                >
+                  <TrendingUp className="w-4 h-4" />
+                  <span>Dashboard Overview</span>
+                </button>
+
+                <button
+                    onClick={() => { setActiveTab('calendar'); setMobileMenuOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition font-medium ${
+                        activeTab === 'calendar'
+                            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                            : 'text-stone-600 hover:text-stone-900 hover:bg-[#EFECE6]'
+                    }`}
+                >
+                  <CalendarIcon className="w-4 h-4" />
+                  <span>Calendar & Events</span>
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-stone-400 block">Organization</span>
+                <button
+                    onClick={() => { setActiveTab('employees'); setMobileMenuOpen(false); }}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition font-medium ${
+                        activeTab === 'employees'
+                            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                            : 'text-stone-600 hover:text-stone-900 hover:bg-[#EFECE6]'
+                    }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Users className="w-4 h-4" />
+                    <span>Team Directory</span>
+                  </div>
+                  <span className="text-[10px] bg-stone-200/80 px-2 py-0.5 rounded-full font-mono text-stone-700">
+                  {totalEmployees}
+                </span>
+                </button>
+
+                <button
+                    onClick={() => { setActiveTab('teams'); setMobileMenuOpen(false); }}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition font-medium ${
+                        activeTab === 'teams'
+                            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                            : 'text-stone-600 hover:text-stone-900 hover:bg-[#EFECE6]'
+                    }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Network className="w-4 h-4" />
+                    <span>Org Teams</span>
+                  </div>
+                  <span className="text-[10px] bg-stone-200/80 text-stone-700 px-2 py-0.5 rounded-full font-bold">
+                  {Object.keys(deptCounts).length}
+                </span>
+                </button>
+
+                <button
+                    onClick={() => { setActiveTab('chat'); setMobileMenuOpen(false); }}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition font-medium ${
+                        activeTab === 'chat'
+                            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                            : 'text-stone-600 hover:text-stone-900 hover:bg-[#EFECE6]'
+                    }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <MessageSquare className="w-4 h-4" />
+                    <span>Direct Chat</span>
+                  </div>
+                  <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">Live</span>
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-stone-400 block">Attendance & Leaves</span>
+                <button
+                    onClick={() => { setActiveTab('attendance'); setMobileMenuOpen(false); }}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition font-medium ${
+                        activeTab === 'attendance'
+                            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                            : 'text-stone-600 hover:text-stone-900 hover:bg-[#EFECE6]'
+                    }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Clock className="w-4 h-4" />
+                    <span>Check-in Logs</span>
+                  </div>
+                  <span className="text-[10px] bg-stone-200/80 px-2 py-0.5 rounded-full font-mono text-stone-700">
+                  {punchEvents.length}
+                </span>
+                </button>
+
+                <button
+                    onClick={() => { setActiveTab('leaves'); setMobileMenuOpen(false); }}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition font-medium ${
+                        activeTab === 'leaves'
+                            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                            : 'text-stone-600 hover:text-stone-900 hover:bg-[#EFECE6]'
+                    }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <CalendarCheck className="w-4 h-4" />
+                    <span>Time Off Requests</span>
+                  </div>
+                  {pendingLeavesCount > 0 && (
+                      <span className="text-[10px] bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold">
+                    {pendingLeavesCount}
+                  </span>
+                  )}
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-stone-400 block">Compensation</span>
+                <button
+                    onClick={() => { setActiveTab('requests'); setMobileMenuOpen(false); }}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition font-medium ${
+                        activeTab === 'requests'
+                            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                            : 'text-stone-600 hover:text-stone-900 hover:bg-[#EFECE6]'
+                    }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <HandCoins className="w-4 h-4" />
+                    <span>Money Inquiries</span>
+                  </div>
+                  {pendingRequestsCount > 0 && (
+                      <span className="text-[10px] bg-stone-200/80 text-stone-700 px-2 py-0.5 rounded-full font-bold">
+                    {pendingRequestsCount}
+                  </span>
+                  )}
+                </button>
+
+                <button
+                    onClick={() => { setActiveTab('payroll'); setMobileMenuOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition font-medium ${
+                        activeTab === 'payroll'
+                            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                            : 'text-stone-600 hover:text-stone-900 hover:bg-[#EFECE6]'
+                    }`}
+                >
+                  <Coins className="w-4 h-4" />
+                  <span>Salaries & Payout</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-[#EBE8E2] bg-[#EFECE6]/50 text-xs text-stone-500 flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-[11px] font-medium text-stone-600">Database Synced</span>
+              </div>
+              <button onClick={fetchData} title="Refresh Data" className="p-1.5 hover:bg-stone-200 text-stone-600 rounded-lg transition">
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
           </div>
         </aside>
 
         {/* Main Workspace */}
-        <div className="flex-1 flex flex-col h-full overflow-hidden bg-slate-950">
-          <header className="h-16 bg-slate-900 border-b border-slate-800 px-4 sm:px-6 flex items-center justify-between shrink-0">
+        <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#FBFBFA]">
+          <header className="h-20 bg-white border-b border-[#EBE8E2] px-6 sm:px-8 flex items-center justify-between shrink-0 shadow-sm">
             <div className="flex items-center gap-3">
-              <button onClick={() => setMobileMenuOpen(true)} className="md:hidden p-2 text-slate-400 hover:text-white">
+              <button onClick={() => setMobileMenuOpen(true)} className="md:hidden p-2 text-stone-600">
                 <Menu className="w-5 h-5" />
               </button>
-              <h1 className="text-sm sm:text-base font-bold text-white capitalize truncate">
-                {activeTab} Management
-              </h1>
+              <div>
+                <h1 className="text-base sm:text-lg font-bold text-stone-900 capitalize">
+                  {activeTab === 'dashboard' ? 'Overview' : activeTab === 'teams' ? 'Organizational Teams' : activeTab}
+                </h1>
+                <p className="text-xs text-stone-400">Company operations & administrative management</p>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-3">
               <div className="relative">
                 <button
                     onClick={() => { setShowNotifications(!showNotifications); setUnreadCount(0); }}
-                    className="relative p-2 sm:p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+                    className="relative p-2.5 rounded-xl border border-[#EBE8E2] hover:bg-[#F5F4F0] text-stone-600 transition"
                 >
                   <Bell className="w-4 h-4" />
                   {unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 h-4 w-4 sm:h-5 sm:w-5 rounded-full bg-rose-500 text-[10px] font-bold text-white flex items-center justify-center animate-pulse">
+                      <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-rose-500 text-[10px] font-bold text-white flex items-center justify-center shadow-sm animate-pulse">
                     {unreadCount}
                   </span>
                   )}
                 </button>
 
                 {showNotifications && (
-                    <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl z-50 p-4 space-y-3">
-                      <div className="flex justify-between items-center border-b border-slate-800 pb-2">
-                        <h4 className="font-bold text-xs text-white">Live Punch Activity</h4>
-                        <button onClick={() => setNotifications([])} className="text-[10px] text-slate-400 hover:text-white">Clear</button>
+                    <div className="absolute right-0 mt-2 w-80 bg-white border border-[#EBE8E2] rounded-2xl shadow-xl z-50 p-4 space-y-3">
+                      <div className="flex justify-between items-center border-b border-stone-100 pb-2">
+                        <h4 className="font-bold text-xs text-stone-900">Alerts & Expirations</h4>
+                        <button onClick={() => setNotifications([])} className="text-[10px] text-stone-400 hover:text-stone-700">Clear</button>
                       </div>
-                      <div className="max-h-60 overflow-y-auto space-y-2">
+                      <div className="max-h-64 overflow-y-auto space-y-2">
                         {notifications.length === 0 ? (
-                            <p className="text-[11px] text-slate-500 text-center py-4">No new notifications.</p>
+                            <p className="text-[11px] text-stone-400 text-center py-4">No active notifications.</p>
                         ) : (
                             notifications.map((n, idx) => (
-                                <div key={idx} className="p-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs space-y-0.5">
-                                  <p className="font-bold text-white text-[11px]">{n.title}</p>
-                                  <p className="text-slate-400 text-[11px]">{n.message}</p>
-                                  <span className="text-[9px] text-slate-500">{n.time}</span>
+                                <div key={idx} className="p-2.5 bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl text-xs space-y-0.5">
+                                  <p className="font-bold text-amber-700 text-[11px] flex items-center gap-1.5">
+                                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600" /> {n.title}
+                                  </p>
+                                  <p className="text-stone-600 text-[11px]">{n.message}</p>
+                                  <span className="text-[9px] text-stone-400">{n.time}</span>
                                 </div>
                             ))
                         )}
@@ -547,95 +1023,501 @@ export default function App() {
                 )}
               </div>
 
-              <button onClick={() => { setEditingEmployee(null); setShowAddModal(true); }} className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-lg">
-                <UserPlus className="w-4 h-4" /> <span className="hidden sm:inline">Onboard</span> Staff
+              <button
+                  onClick={() => { setEditingEmployee(null); setShowAddModal(true); }}
+                  className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-600/20 transition cursor-pointer"
+              >
+                <UserPlus className="w-4 h-4" /> <span>Add Member</span>
               </button>
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
-            {birthdaysToday.length > 0 && (
-                <div className="bg-gradient-to-r from-amber-500/15 via-pink-500/15 to-indigo-500/15 border border-amber-500/40 p-4 rounded-2xl flex items-center justify-between shadow-lg">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-amber-500 text-slate-950 rounded-xl shadow-md font-bold">
-                      <Cake className="w-5 h-5" />
+          <main className="flex-1 overflow-y-auto p-6 lg:p-8 space-y-6">
+            {/* TAB 1: DASHBOARD OVERVIEW */}
+            {activeTab === 'dashboard' && (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-white border border-[#EBE8E2] p-5 rounded-2xl flex items-center justify-between shadow-sm hover:shadow-md transition">
+                      <div>
+                        <span className="text-[11px] font-bold text-indigo-600 uppercase tracking-wider">Total Staff</span>
+                        <h3 className="text-2xl font-bold text-stone-900 mt-1">{totalEmployees}</h3>
+                        <p className="text-[11px] text-stone-500 mt-0.5">Active team members</p>
+                      </div>
+                      <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl"><Users className="w-5 h-5" /></div>
                     </div>
-                    <div>
-                      <h3 className="text-xs font-black uppercase text-amber-300 tracking-wider">Birthday Celebration Today</h3>
-                      <p className="text-xs text-white">Today is the birthday of: <strong className="text-amber-200">{birthdaysToday.map((b) => b.name).join(', ')}</strong>! 🎉</p>
+
+                    <div className="bg-white border border-[#EBE8E2] p-5 rounded-2xl flex items-center justify-between shadow-sm hover:shadow-md transition">
+                      <div>
+                        <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Working Today</span>
+                        <h3 className="text-2xl font-bold text-emerald-700 mt-1">{presentToday}</h3>
+                        <p className="text-[11px] text-stone-500 mt-0.5">Clocked in on shift</p>
+                      </div>
+                      <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl"><Clock className="w-5 h-5" /></div>
+                    </div>
+
+                    <div className="bg-white border border-[#EBE8E2] p-5 rounded-2xl flex items-center justify-between shadow-sm hover:shadow-md transition">
+                      <div>
+                        <span className="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Time Off Requests</span>
+                        <h3 className="text-2xl font-bold text-amber-700 mt-1">{pendingLeavesCount}</h3>
+                        <p className="text-[11px] text-stone-500 mt-0.5">Pending approvals</p>
+                      </div>
+                      <div className="p-3 bg-amber-50 text-amber-600 rounded-xl"><CalendarCheck className="w-5 h-5" /></div>
+                    </div>
+
+                    <div className="bg-white border border-[#EBE8E2] p-5 rounded-2xl flex items-center justify-between shadow-sm hover:shadow-md transition">
+                      <div>
+                        <span className="text-[11px] font-bold text-sky-600 uppercase tracking-wider">Monthly Payroll</span>
+                        <h3 className="text-2xl font-bold text-stone-900 mt-1">{totalPayroll > 0 ? (totalPayroll >= 1000 ? `${(totalPayroll / 1000).toFixed(1)}k AED` : `${totalPayroll.toLocaleString()} AED`) : '0 AED'}</h3>
+                        <p className="text-[11px] text-stone-500 mt-0.5">Gross salaries</p>
+                      </div>
+                      <div className="p-3 bg-sky-50 text-sky-600 rounded-xl"><Coins className="w-5 h-5" /></div>
+                    </div>
+                  </div>
+
+                  {/* Visual Charts */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="bg-white border border-[#EBE8E2] rounded-2xl p-6 shadow-sm space-y-4">
+                      <div className="flex justify-between items-center border-b border-stone-100 pb-3">
+                        <div className="flex items-center gap-2">
+                          <PieIcon className="w-4 h-4 text-indigo-600" />
+                          <h3 className="font-bold text-sm text-stone-900">Department Share</h3>
+                        </div>
+                        <span className="text-xs font-mono text-stone-400">{totalEmployees} total staff</span>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row items-center justify-around gap-6 pt-2">
+                        <div className="relative w-40 h-40 flex items-center justify-center shrink-0">
+                          <svg viewBox="0 0 36 36" className="w-36 h-36 -rotate-90">
+                            <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#F5F4F0" strokeWidth="4.5" />
+                            {donutSlices.map((slice, i) => (
+                                <circle
+                                    key={i}
+                                    cx="18"
+                                    cy="18"
+                                    r="15.915"
+                                    fill="transparent"
+                                    stroke={slice.color}
+                                    strokeWidth="4.5"
+                                    strokeDasharray={slice.strokeDasharray}
+                                    strokeDashoffset={slice.strokeDashoffset}
+                                    className="transition-all duration-500 ease-out"
+                                />
+                            ))}
+                          </svg>
+                          <div className="absolute flex flex-col items-center justify-center">
+                            <span className="text-2xl font-bold text-stone-900">{totalEmployees}</span>
+                            <span className="text-[10px] text-stone-400 font-semibold uppercase">Staff</span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2 flex-1 w-full text-xs">
+                          {donutSlices.length === 0 ? (
+                              <p className="text-stone-400 text-center py-4">No department data recorded.</p>
+                          ) : (
+                              donutSlices.map((slice) => (
+                                  <div key={slice.dept} className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: slice.color }} />
+                                      <span className="text-stone-700 font-medium">{slice.dept}</span>
+                                    </div>
+                                    <div className="font-mono text-stone-500">
+                                      <span className="font-bold text-stone-800">{slice.count}</span> ({slice.percent}%)
+                                    </div>
+                                  </div>
+                              ))
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white border border-[#EBE8E2] rounded-2xl p-6 shadow-sm space-y-4">
+                      <div className="flex justify-between items-center border-b border-stone-100 pb-3">
+                        <div className="flex items-center gap-2">
+                          <Clock className="w-4 h-4 text-emerald-600" />
+                          <h3 className="font-bold text-sm text-stone-900">Today's Attendance Rate</h3>
+                        </div>
+                        <span className="text-xs font-mono text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                      {attendanceRate}% Present
+                    </span>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row items-center justify-around gap-6 pt-2">
+                        <div className="relative w-40 h-40 flex items-center justify-center shrink-0">
+                          <svg viewBox="0 0 36 36" className="w-36 h-36 -rotate-90">
+                            <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#F5F4F0" strokeWidth="4.5" />
+                            <circle
+                                cx="18"
+                                cy="18"
+                                r="15.915"
+                                fill="transparent"
+                                stroke="#10B981"
+                                strokeWidth="4.5"
+                                strokeDasharray={`${attendanceRate} ${100 - attendanceRate}`}
+                                strokeDashoffset="0"
+                                strokeLinecap="round"
+                                className="transition-all duration-700 ease-out"
+                            />
+                          </svg>
+                          <div className="absolute flex flex-col items-center justify-center">
+                            <span className="text-2xl font-bold text-emerald-600">{attendanceRate}%</span>
+                            <span className="text-[10px] text-stone-400 font-semibold uppercase">Turnout</span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-3 flex-1 w-full text-xs">
+                          <div>
+                            <div className="flex justify-between text-stone-600 mb-1 font-medium">
+                              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Present on Shift</span>
+                              <span className="font-bold text-stone-900">{presentToday} / {totalEmployees}</span>
+                            </div>
+                            <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
+                              <div className="h-full bg-emerald-500 rounded-full transition-all duration-500" style={{ width: `${attendanceRate}%` }} />
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className="flex justify-between text-stone-600 mb-1 font-medium">
+                              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-400" /> Absent / Not Clocked</span>
+                              <span className="font-bold text-stone-900">{Math.max(0, totalEmployees - presentToday)} / {totalEmployees}</span>
+                            </div>
+                            <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
+                              <div className="h-full bg-rose-400 rounded-full transition-all duration-500" style={{ width: `${100 - attendanceRate}%` }} />
+                            </div>
+                          </div>
+
+                          <p className="text-[11px] text-stone-400 pt-1">Logs automatically sync from virtual employee punch terminals.</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Upcoming Events + Punch Stream Row */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="bg-white border border-[#EBE8E2] rounded-2xl p-5 space-y-4 shadow-sm">
+                      <div className="flex justify-between items-center border-b border-stone-100 pb-3">
+                        <div className="flex items-center gap-2">
+                          <CalendarIcon className="w-4 h-4 text-indigo-600" />
+                          <h3 className="font-bold text-sm text-stone-900">Upcoming Events (Next Days)</h3>
+                        </div>
+                        <button
+                            onClick={() => setShowEventModal(true)}
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-sm transition cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add Event
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        {upcomingEvents.length === 0 ? (
+                            <p className="text-center py-8 text-stone-400 text-xs">No upcoming events scheduled. Click "+ Add Event" above to create one.</p>
+                        ) : (
+                            upcomingEvents.map((ev) => (
+                                <div key={ev.id} className="p-3 bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl flex items-center justify-between text-xs hover:border-stone-300 transition">
+                                  <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-sky-50 text-sky-700 rounded-lg">
+                                      <CalendarIcon className="w-4 h-4" />
+                                    </div>
+                                    <div>
+                                      <p className="font-semibold text-stone-800">{ev.title}</p>
+                                      <span className="text-[10px] text-stone-400">Date: {ev.event_date}</span>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-sky-50 text-sky-700 border border-sky-200">
+                              {ev.event_type}
+                            </span>
+                                    <button
+                                        onClick={() => handleDeleteEvent(ev.id)}
+                                        title="Delete Event"
+                                        className="p-1 text-stone-400 hover:text-rose-600 rounded transition cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                            ))
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="bg-white border border-[#EBE8E2] rounded-2xl p-5 space-y-4 shadow-sm">
+                      <h3 className="font-bold text-sm text-stone-900 flex items-center gap-2 border-b border-stone-100 pb-3">
+                        <Clock className="w-4 h-4 text-emerald-600" /> Recent Punch Stream
+                      </h3>
+
+                      <div className="space-y-2 text-xs">
+                        {punchEvents.slice(0, 5).length === 0 ? (
+                            <p className="text-center py-6 text-stone-400">No check-in actions recorded today.</p>
+                        ) : (
+                            punchEvents.slice(0, 5).map((ev) => (
+                                <div key={ev.id} className="p-3 bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl flex items-center justify-between">
+                                  <div className="flex items-center gap-3">
+                            <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold ${ev.punch_type === 'IN' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                              Clock {ev.punch_type}
+                            </span>
+                                    <span className="font-semibold text-stone-800">{ev.employee_name}</span>
+                                  </div>
+                                  <div className="flex items-center gap-3">
+                                    <span className="text-stone-400 font-mono text-[11px]">{new Date(ev.punched_at).toLocaleTimeString()}</span>
+                                    <button
+                                        onClick={() => handleDeletePunch(ev.id)}
+                                        className="p-1 text-stone-400 hover:text-rose-600 rounded transition cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                            ))
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
             )}
 
-            {/* TAB 1: PUNCH DATA SHEET */}
+            {/* TAB 2: CALENDAR */}
+            {activeTab === 'calendar' && (
+                <div className="space-y-6">
+                  <div className="bg-white border border-[#EBE8E2] rounded-2xl p-6 shadow-sm">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-stone-100 pb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+                          <CalendarIcon className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-sm text-stone-900">Company Calendar</h3>
+                          <p className="text-xs text-stone-400">Scheduled events, meetings, and annual birthdays</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <button
+                            onClick={() => setShowEventModal(true)}
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-sm transition cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add Event
+                        </button>
+
+                        <div className="flex items-center gap-1 bg-[#F5F4F0] border border-[#EBE8E2] rounded-lg p-1">
+                          <button onClick={() => changeMonth(-1)} className="p-1 hover:bg-white text-stone-600 rounded transition cursor-pointer">
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="px-2 text-xs font-semibold text-stone-800 min-w-[110px] text-center">
+                        {calendarDate.toLocaleString('default', { month: 'long', year: 'numeric' })}
+                      </span>
+                          <button onClick={() => changeMonth(1)} className="p-1 hover:bg-white text-stone-600 rounded transition cursor-pointer">
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-2 mt-5 text-center text-xs">
+                      {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+                          <span key={d} className="font-semibold uppercase tracking-wider text-stone-400 text-[10px] pb-1">{d}</span>
+                      ))}
+
+                      {calendarDays.map((d, index) => {
+                        if (!d) return <div key={`empty-${index}`} className="h-28 bg-[#FBFBFA]/50 rounded-xl" />;
+
+                        const dayLeaves = leaveRequests.filter((l) => l.start_date <= d.dateStr && l.end_date >= d.dateStr && l.status === 'Approved');
+                        const dayEvents = events.filter((ev) => ev.event_date === d.dateStr);
+
+                        const dayMonthDay = d.dateStr.slice(5);
+                        const dayBirthdays = employees.filter((e) => {
+                          if (!e.birth_date) return false;
+                          const parts = e.birth_date.split('-');
+                          return parts.length >= 3 && `${parts[1]}-${parts[2]}` === dayMonthDay;
+                        });
+
+                        const isSelected = selectedCalendarDay === d.dateStr;
+
+                        return (
+                            <div
+                                key={d.dateStr}
+                                onClick={() => setSelectedCalendarDay(d.dateStr)}
+                                className={`h-28 p-2 rounded-xl border text-left flex flex-col justify-between transition cursor-pointer ${
+                                    isSelected
+                                        ? 'bg-indigo-50/40 border-indigo-600 ring-1 ring-indigo-600'
+                                        : 'bg-white border-[#EBE8E2] hover:border-stone-300'
+                                }`}
+                            >
+                        <span className={`text-[11px] font-bold ${isSelected ? 'text-indigo-600' : 'text-stone-500'}`}>
+                          {d.dayNumber}
+                        </span>
+
+                              <div className="space-y-1 overflow-y-auto max-h-20 scrollbar-none">
+                                {dayEvents.map((ev) => (
+                                    <div key={ev.id} className="truncate text-[9px] bg-sky-50 text-sky-700 border border-sky-200 px-1 py-0.5 rounded font-bold flex items-center justify-between group">
+                                      <span className="truncate">📅 {ev.title}</span>
+                                      <button
+                                          onClick={(e) => { e.stopPropagation(); handleDeleteEvent(ev.id); }}
+                                          className="hidden group-hover:inline text-sky-400 hover:text-rose-600"
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                ))}
+
+                                {dayBirthdays.map((b) => (
+                                    <div key={b.id} className="truncate text-[9px] bg-rose-50 text-rose-700 border border-rose-200 px-1 py-0.5 rounded font-bold flex items-center gap-1">
+                                      <Cake className="w-2.5 h-2.5 shrink-0" />
+                                      <span className="truncate">{b.name}</span>
+                                    </div>
+                                ))}
+
+                                {dayLeaves.map((l) => (
+                                    <div key={l.id} className="truncate text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-1 py-0.5 rounded font-medium">
+                                      Leave: {l.employee_name}
+                                    </div>
+                                ))}
+                              </div>
+                            </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+            )}
+
+            {/* TAB 3: ORG TEAMS */}
+            {activeTab === 'teams' && (
+                <div className="space-y-6">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white p-5 rounded-2xl border border-[#EBE8E2] shadow-sm">
+                    <div>
+                      <h3 className="font-bold text-sm text-stone-900">Organizational Department Teams</h3>
+                      <p className="text-xs text-stone-400">Team distribution and member listings</p>
+                    </div>
+                    <span className="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold font-mono">
+                  {totalEmployees} Members Total
+                </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {Object.entries(teamsGrouped).map(([dept, members]) => {
+                      if (members.length === 0) return null;
+                      const deptColor = DEPT_COLORS[dept] || '#64748B';
+
+                      return (
+                          <div key={dept} className="bg-white border border-[#EBE8E2] rounded-2xl p-5 space-y-4 shadow-sm hover:shadow-md transition">
+                            <div className="flex justify-between items-center border-b border-stone-100 pb-3">
+                              <div className="flex items-center gap-2.5">
+                                <div className="p-2 rounded-lg" style={{ backgroundColor: `${deptColor}15`, color: deptColor }}>
+                                  <Briefcase className="w-4 h-4" />
+                                </div>
+                                <div>
+                                  <h4 className="font-bold text-sm text-stone-900">{dept}</h4>
+                                  <span className="text-[10px] text-stone-400">{members.length} team members</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="space-y-2">
+                              {members.map((m) => (
+                                  <div key={m.id} className="p-2.5 bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl flex items-center justify-between text-xs hover:border-stone-300 transition">
+                                    <div className="flex items-center gap-3 truncate">
+                                      <RenderAvatar url={m.avatar} name={m.name} className="h-8 w-8 rounded-lg" />
+                                      <div className="truncate">
+                                        <p className="font-semibold text-stone-800 truncate">{m.name}</p>
+                                        <span className="text-[10px] text-stone-400 block truncate">{m.role}</span>
+                                      </div>
+                                    </div>
+                                    <span className="text-[10px] font-mono text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100 shrink-0 ml-2">
+                              {m.emp_code}
+                            </span>
+                                  </div>
+                              ))}
+                            </div>
+                          </div>
+                      );
+                    })}
+                  </div>
+                </div>
+            )}
+
+            {/* TAB 4: ATTENDANCE */}
             {activeTab === 'attendance' && (
                 <div className="space-y-4">
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-900 p-4 rounded-2xl border border-slate-800">
-                    <div className="flex items-center gap-2">
-                      <button onClick={() => setTimesheetMode('summary')} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${timesheetMode === 'summary' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400'}`}>
-                        Daily Summary
-                      </button>
-                      <button onClick={() => setTimesheetMode('raw')} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${timesheetMode === 'raw' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400'}`}>
-                        Raw Punch Stream
-                      </button>
+                  <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-[#EBE8E2] shadow-sm">
+                    <div className="flex gap-2">
+                      <button onClick={() => setTimesheetMode('summary')} className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${timesheetMode === 'summary' ? 'bg-indigo-600 text-white' : 'bg-[#F5F4F0] text-stone-600'}`}>Daily Summary</button>
+                      <button onClick={() => setTimesheetMode('raw')} className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${timesheetMode === 'raw' ? 'bg-indigo-600 text-white' : 'bg-[#F5F4F0] text-stone-600'}`}>Raw Clock Stream</button>
                     </div>
-                    <span className="text-xs text-slate-400 font-mono">Today's Total: <strong className="text-white">{punchEvents.length}</strong></span>
+                    <span className="text-xs text-stone-500">Today: <strong className="text-stone-900">{punchEvents.length} punches</strong></span>
                   </div>
 
                   {timesheetMode === 'summary' ? (
-                      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto text-xs">
-                        <table className="w-full text-left border-collapse text-slate-300 min-w-[600px]">
+                      <div className="bg-white border border-[#EBE8E2] rounded-2xl overflow-x-auto text-xs shadow-sm">
+                        <table className="w-full text-left border-collapse text-stone-600 min-w-[650px]">
                           <thead>
-                          <tr className="border-b border-slate-800 bg-slate-950 text-[11px] font-bold text-slate-400 uppercase">
-                            <th className="p-3.5">Employee</th>
-                            <th className="p-3.5">Punches Logged</th>
+                          <tr className="border-b border-[#EBE8E2] bg-[#F5F4F0]/60 text-[11px] font-bold text-stone-500 uppercase">
+                            <th className="p-3.5">Staff Member</th>
+                            <th className="p-3.5">Total Punches</th>
                             <th className="p-3.5">First In</th>
                             <th className="p-3.5">Last Out</th>
-                            <th className="p-3.5">Date</th>
+                            <th className="p-3.5 text-right">Delete</th>
                           </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-800/60">
+                          <tbody className="divide-y divide-[#EBE8E2]">
                           {punchSummary.length === 0 ? (
-                              <tr><td colSpan="5" className="text-center py-6 text-slate-500">No punches recorded today.</td></tr>
+                              <tr><td colSpan="5" className="text-center py-6 text-stone-400">No punches recorded today.</td></tr>
                           ) : (
-                              punchSummary.map((item) => (
-                                  <tr key={item.employee_id} className="hover:bg-slate-800/40">
-                                    <td className="p-3.5 font-bold text-white">{item.employee_name}</td>
-                                    <td className="p-3.5 font-mono text-indigo-400 font-bold">{item.count} times</td>
-                                    <td className="p-3.5 font-mono text-emerald-400 font-bold">{item.first_in ? new Date(item.first_in).toLocaleTimeString() : '--'}</td>
-                                    <td className="p-3.5 font-mono text-rose-400 font-bold">{item.last_out ? new Date(item.last_out).toLocaleTimeString() : 'On Shift'}</td>
-                                    <td className="p-3.5 text-slate-400">{new Date().toISOString().split('T')[0]}</td>
-                                  </tr>
-                              ))
+                              punchSummary.map((item) => {
+                                const log = attendanceLogs.find((a) => a.employee_id === item.employee_id);
+                                return (
+                                    <tr key={item.employee_id} className="hover:bg-[#FBFBFA]">
+                                      <td className="p-3.5 font-bold text-stone-900">{item.employee_name}</td>
+                                      <td className="p-3.5 font-mono text-indigo-600 font-semibold">{item.count} times</td>
+                                      <td className="p-3.5 font-mono text-emerald-700 font-bold">{item.first_in ? new Date(item.first_in).toLocaleTimeString() : '--'}</td>
+                                      <td className="p-3.5 font-mono text-rose-700 font-bold">{item.last_out ? new Date(item.last_out).toLocaleTimeString() : 'On Shift'}</td>
+                                      <td className="p-3.5 text-right">
+                                        <button
+                                            onClick={() => handleDeleteAttendanceSummary(log?.id, item.employee_id)}
+                                            className="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1 cursor-pointer"
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" /> <span>Delete Day</span>
+                                        </button>
+                                      </td>
+                                    </tr>
+                                );
+                              })
                           )}
                           </tbody>
                         </table>
                       </div>
                   ) : (
-                      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto text-xs">
-                        <table className="w-full text-left border-collapse text-slate-300 min-w-[500px]">
+                      <div className="bg-white border border-[#EBE8E2] rounded-2xl overflow-x-auto text-xs shadow-sm">
+                        <table className="w-full text-left border-collapse text-stone-600 min-w-[500px]">
                           <thead>
-                          <tr className="border-b border-slate-800 bg-slate-950 text-[11px] font-bold text-slate-400 uppercase">
-                            <th className="p-3.5">Employee</th>
+                          <tr className="border-b border-[#EBE8E2] bg-[#F5F4F0]/60 text-[11px] font-bold text-stone-500 uppercase">
+                            <th className="p-3.5">Staff Member</th>
                             <th className="p-3.5">Action</th>
                             <th className="p-3.5">Timestamp</th>
                             <th className="p-3.5">Date</th>
+                            <th className="p-3.5 text-right">Delete</th>
                           </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-800/60">
-                          {punchEvents.map((ev) => (
-                              <tr key={ev.id} className="hover:bg-slate-800/40">
-                                <td className="p-3.5 font-bold text-white">{ev.employee_name}</td>
-                                <td className="p-3.5">
-                            <span className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] ${ev.punch_type === 'IN' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
-                              Clock {ev.punch_type}
-                            </span>
-                                </td>
-                                <td className="p-3.5 font-mono text-white">{new Date(ev.punched_at).toLocaleTimeString()}</td>
-                                <td className="p-3.5 text-slate-400">{ev.work_date}</td>
-                              </tr>
-                          ))}
+                          <tbody className="divide-y divide-[#EBE8E2]">
+                          {punchEvents.length === 0 ? (
+                              <tr><td colSpan="5" className="text-center py-6 text-stone-400">No punch records found.</td></tr>
+                          ) : (
+                              punchEvents.map((ev) => (
+                                  <tr key={ev.id} className="hover:bg-[#FBFBFA]">
+                                    <td className="p-3.5 font-bold text-stone-900">{ev.employee_name}</td>
+                                    <td className="p-3.5"><span className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${ev.punch_type === 'IN' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>Clock {ev.punch_type}</span></td>
+                                    <td className="p-3.5 font-mono text-stone-800">{new Date(ev.punched_at).toLocaleTimeString()}</td>
+                                    <td className="p-3.5 text-stone-500">{ev.work_date}</td>
+                                    <td className="p-3.5 text-right">
+                                      <button
+                                          onClick={() => handleDeletePunch(ev.id)}
+                                          className="p-1 text-stone-400 hover:text-rose-600 rounded transition cursor-pointer"
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                      </button>
+                                    </td>
+                                  </tr>
+                              ))
+                          )}
                           </tbody>
                         </table>
                       </div>
@@ -643,54 +1525,79 @@ export default function App() {
                 </div>
             )}
 
-            {/* TAB 2: DIRECT CHAT (DATE, EDIT, DELETE & PHOTO UPLOAD) */}
+            {/* TAB 5: DIRECT CHAT */}
             {activeTab === 'chat' && (
-                <div className="flex flex-col md:flex-row h-[75vh] bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
-                  <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-slate-800 flex flex-col bg-slate-950/60 max-h-48 md:max-h-full">
-                    <div className="p-3 border-b border-slate-800 text-xs font-bold text-slate-400 uppercase">Staff List</div>
-                    <div className="flex-1 overflow-y-auto divide-y divide-slate-800/60">
-                      {employees.map((e) => (
-                          <button
-                              key={e.id}
-                              onClick={() => setSelectedChatEmp(e)}
-                              className={`w-full p-3 text-left flex items-center gap-3 transition ${selectedChatEmp?.id === e.id ? 'bg-indigo-600/20 border-l-4 border-indigo-500' : 'hover:bg-slate-800/40'}`}
-                          >
-                            <img src={e.avatar} alt="" className="h-8 w-8 rounded-full object-cover" />
-                            <div className="truncate">
-                              <p className="text-xs font-bold text-white truncate">{e.name}</p>
-                              <span className="text-[10px] text-indigo-400 font-mono">{e.emp_code}</span>
-                            </div>
-                          </button>
-                      ))}
+                <div className="flex h-[75vh] bg-white border border-[#EBE8E2] rounded-2xl overflow-hidden shadow-sm">
+                  <div className="w-72 border-r border-[#EBE8E2] flex flex-col bg-[#FBFBFA]">
+                    <div className="p-3.5 border-b border-[#EBE8E2] text-xs font-bold text-stone-500 uppercase tracking-wider">Staff List</div>
+                    <div className="flex-1 overflow-y-auto divide-y divide-[#EBE8E2]">
+                      {employees.map((e) => {
+                        const alertStatus = checkExpiry(e.visa_expiry) || checkExpiry(e.passport_expiry);
+                        return (
+                            <button
+                                key={e.id}
+                                onClick={() => setSelectedChatEmp(e)}
+                                className={`w-full p-3.5 text-left flex items-center justify-between transition ${selectedChatEmp?.id === e.id ? 'bg-[#F5F4F0] border-l-4 border-indigo-600' : 'hover:bg-white'}`}
+                            >
+                              <div className="flex items-center gap-3 truncate">
+                                <RenderAvatar url={e.avatar} name={e.name} className="h-8 w-8 rounded-lg" />
+                                <div className="truncate">
+                                  <div className="flex items-center gap-1.5 truncate">
+                                    <p className="text-xs font-bold text-stone-900 truncate">{e.name}</p>
+                                    {alertStatus && (
+                                        <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0 animate-pulse" title={`Document ${alertStatus.label}`} />
+                                    )}
+                                  </div>
+                                  <span className="text-[10px] text-indigo-600 font-mono">{e.emp_code}</span>
+                                </div>
+                              </div>
+                            </button>
+                        );
+                      })}
                     </div>
                   </div>
 
-                  <div className="flex-1 flex flex-col justify-between bg-slate-900/40 overflow-hidden">
+                  <div className="flex-1 flex flex-col justify-between bg-white overflow-hidden">
                     {selectedChatEmp ? (
                         <>
-                          <div className="p-3 sm:p-4 border-b border-slate-800 bg-slate-900 flex justify-between items-center">
-                            <div className="truncate">
-                              <h4 className="font-bold text-sm text-white truncate">{selectedChatEmp.name}</h4>
-                              <span className="text-[10px] text-indigo-400 font-mono">{selectedChatEmp.emp_code}</span>
+                          <div className="p-4 border-b border-[#EBE8E2] flex justify-between items-center bg-[#FBFBFA]">
+                            <div>
+                              <h4 className="font-bold text-sm text-stone-900 flex items-center gap-2">
+                                {selectedChatEmp.name}
+                                {(checkExpiry(selectedChatEmp.visa_expiry) || checkExpiry(selectedChatEmp.passport_expiry)) && (
+                                    <span className="text-[10px] bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                              <AlertTriangle className="w-3 h-3" /> Expiry Alert
+                            </span>
+                                )}
+                              </h4>
+                              <span className="text-[10px] text-stone-400 font-mono">{selectedChatEmp.emp_code}</span>
                             </div>
+                            <button
+                                onClick={handleClearChat}
+                                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#F5F4F0] hover:bg-rose-50 text-stone-600 hover:text-rose-700 border border-[#EBE8E2] rounded-lg text-xs font-medium transition cursor-pointer"
+                            >
+                              <Eraser className="w-3.5 h-3.5" />
+                              <span>Clear History</span>
+                            </button>
                           </div>
 
-                          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                          <div className="flex-1 overflow-y-auto p-5 space-y-4">
                             {chatMessages.length === 0 ? (
-                                <p className="text-center text-xs text-slate-500 py-10">No messages yet with {selectedChatEmp.name}.</p>
+                                <p className="text-center text-xs text-stone-400 py-10">No messages yet with {selectedChatEmp.name}.</p>
                             ) : (
                                 chatMessages.map((m) => {
                                   const isHR = m.sender === 'HR';
                                   const isEditing = editingMessageId === m.id;
+                                  const isMenuOpen = activeMenuMessageId === m.id;
 
                                   return (
-                                      <div key={m.id} className={`flex flex-col group ${isHR ? 'items-end' : 'items-start'}`}>
-                                        <div className={`relative max-w-xs sm:max-w-md p-3 rounded-2xl text-xs space-y-1.5 shadow-md ${
+                                      <div key={m.id} className={`flex flex-col group relative ${isHR ? 'items-end' : 'items-start'}`}>
+                                        <div className={`relative max-w-xs sm:max-w-md p-3.5 rounded-2xl text-xs space-y-1.5 shadow-sm ${
                                             m.is_deleted
-                                                ? 'bg-slate-800/50 text-slate-500 italic border border-slate-800'
+                                                ? 'bg-[#F5F4F0] text-stone-400 italic border border-[#EBE8E2]'
                                                 : isHR
                                                     ? 'bg-indigo-600 text-white rounded-tr-none'
-                                                    : 'bg-slate-800 text-slate-200 rounded-tl-none'
+                                                    : 'bg-[#F5F4F0] text-stone-800 rounded-tl-none border border-[#EBE8E2]'
                                         }`}>
                                           {isEditing ? (
                                               <div className="space-y-2">
@@ -698,11 +1605,11 @@ export default function App() {
                                                     type="text"
                                                     value={editInput}
                                                     onChange={(e) => setEditInput(e.target.value)}
-                                                    className="w-full bg-slate-900 text-white p-2 rounded-lg border border-slate-700 outline-none text-xs"
+                                                    className="w-full bg-white text-stone-900 p-2 rounded-lg border border-stone-300 outline-none text-xs"
                                                 />
                                                 <div className="flex justify-end gap-2 text-[10px]">
-                                                  <button onClick={() => setEditingMessageId(null)} className="px-2 py-1 bg-slate-700 rounded">Cancel</button>
-                                                  <button onClick={() => handleSaveEdit(m.id)} className="px-2 py-1 bg-emerald-600 font-bold rounded">Save</button>
+                                                  <button onClick={() => setEditingMessageId(null)} className="px-2 py-1 bg-stone-200 text-stone-800 rounded">Cancel</button>
+                                                  <button onClick={() => handleSaveEdit(m.id)} className="px-2 py-1 bg-indigo-600 text-white font-bold rounded">Save</button>
                                                 </div>
                                               </div>
                                           ) : (
@@ -713,31 +1620,56 @@ export default function App() {
                                                       <img
                                                           src={m.photo_url}
                                                           alt="Attachment"
-                                                          className="rounded-xl max-h-52 w-auto object-cover border border-white/20 hover:opacity-95 transition"
+                                                          className="rounded-xl max-h-52 w-auto object-cover border border-stone-200"
                                                       />
                                                     </a>
                                                 )}
                                               </>
                                           )}
 
-                                          {/* Edit & Delete Controls for HR */}
-                                          {isHR && !m.is_deleted && !isEditing && (
-                                              <div className="absolute top-1 -left-14 hidden group-hover:flex items-center gap-1 bg-slate-900/90 border border-slate-800 rounded-lg p-1 shadow-lg">
-                                                {m.text && (
-                                                    <button onClick={() => handleStartEdit(m)} title="Edit Message" className="p-1 hover:text-indigo-400 text-slate-400">
-                                                      <Pencil className="w-3 h-3" />
-                                                    </button>
-                                                )}
-                                                <button onClick={() => handleDeleteMessage(m.id)} title="Delete Message" className="p-1 hover:text-rose-400 text-slate-400">
-                                                  <Trash2 className="w-3 h-3" />
+                                          {!m.is_deleted && !isEditing && (
+                                              <div className={`absolute top-1.5 ${isHR ? '-left-8' : '-right-8'} hidden group-hover:block`}>
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                      e.stopPropagation();
+                                                      setActiveMenuMessageId(isMenuOpen ? null : m.id);
+                                                    }}
+                                                    className="p-1 rounded-lg bg-white border border-[#EBE8E2] text-stone-500 hover:text-stone-900 shadow-sm transition"
+                                                >
+                                                  <MoreVertical className="w-3.5 h-3.5" />
                                                 </button>
+
+                                                {isMenuOpen && (
+                                                    <div
+                                                        onClick={(e) => e.stopPropagation()}
+                                                        className={`absolute z-30 top-6 ${isHR ? 'right-0' : 'left-0'} w-28 bg-white border border-[#EBE8E2] rounded-xl shadow-lg py-1 text-xs`}
+                                                    >
+                                                      {isHR && m.text && (
+                                                          <button
+                                                              onClick={() => handleStartEdit(m)}
+                                                              className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[#F5F4F0] text-stone-700"
+                                                          >
+                                                            <Pencil className="w-3 h-3 text-indigo-600" />
+                                                            <span>Edit</span>
+                                                          </button>
+                                                      )}
+                                                      <button
+                                                          onClick={() => handleDeleteMessage(m.id)}
+                                                          className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-rose-50 text-rose-700"
+                                                      >
+                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                        <span>Delete</span>
+                                                      </button>
+                                                    </div>
+                                                )}
                                               </div>
                                           )}
                                         </div>
 
-                                        <div className="flex items-center gap-1.5 text-[9px] text-slate-500 mt-1 px-1">
+                                        <div className="flex items-center gap-1.5 text-[9px] text-stone-400 mt-1 px-1">
                                           <span>{formatMessageDate(m.created_at)}</span>
-                                          {m.is_edited && !m.is_deleted && <span className="italic text-indigo-400 font-medium">(edited)</span>}
+                                          {m.is_edited && !m.is_deleted && <span className="italic text-indigo-600 font-medium">(edited)</span>}
                                         </div>
                                       </div>
                                   );
@@ -746,240 +1678,267 @@ export default function App() {
                             <div ref={messagesEndRef} />
                           </div>
 
-                          <form onSubmit={sendChatMessage} className="p-3 sm:p-4 bg-slate-900 border-t border-slate-800 flex items-center gap-2">
-                            <input
-                                type="file"
-                                accept="image/*"
-                                ref={chatFileRef}
-                                onChange={handleFileUpload}
-                                className="hidden"
-                            />
+                          <form onSubmit={sendChatMessage} className="p-4 bg-[#FBFBFA] border-t border-[#EBE8E2] flex items-center gap-2">
+                            <input type="file" accept="image/*" ref={chatFileRef} onChange={handleFileUpload} className="hidden" />
                             <button
                                 type="button"
                                 disabled={uploadingFile}
                                 onClick={() => chatFileRef.current?.click()}
-                                title="Upload Photo from Device"
-                                className="p-2 sm:p-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-300 disabled:opacity-50 transition"
+                                className="p-2.5 bg-white border border-[#EBE8E2] text-stone-600 rounded-xl hover:bg-[#F5F4F0] transition cursor-pointer"
                             >
-                              <ImageIcon className={`w-4 h-4 ${uploadingFile ? 'animate-pulse text-indigo-400' : ''}`} />
+                              <ImageIcon className={`w-4 h-4 ${uploadingFile ? 'animate-pulse text-indigo-600' : ''}`} />
                             </button>
                             <input
                                 type="text"
-                                placeholder={uploadingFile ? 'Uploading attachment...' : 'Write a message...'}
+                                placeholder={uploadingFile ? 'Uploading photo...' : 'Type message...'}
                                 value={chatInput}
                                 onChange={(e) => setChatInput(e.target.value)}
-                                className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 sm:py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                className="flex-1 bg-white border border-[#EBE8E2] rounded-xl px-4 py-2.5 text-xs text-stone-800 outline-none focus:border-indigo-400"
                             />
-                            <button type="submit" className="p-2 sm:p-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-white font-bold transition">
+                            <button type="submit" className="p-2.5 bg-indigo-600 hover:bg-indigo-700 rounded-xl text-white font-bold transition cursor-pointer">
                               <Send className="w-4 h-4" />
                             </button>
                           </form>
                         </>
                     ) : (
-                        <div className="flex-1 flex items-center justify-center text-xs text-slate-500">Select an employee to chat.</div>
+                        <div className="flex-1 flex items-center justify-center text-xs text-stone-400">Select member to message.</div>
                     )}
                   </div>
                 </div>
             )}
 
-            {/* TAB 3: PERSONNEL DIRECTORY */}
+            {/* TAB 6: TEAM DIRECTORY (GREEN/RED PUNCH CIRCLE, NO SALARY COLUMN, INFO BUTTON) */}
             {activeTab === 'employees' && (
                 <div className="space-y-4">
-                  <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+                  <div className="bg-white p-4 rounded-2xl border border-[#EBE8E2] flex justify-between items-center gap-3 shadow-sm">
                     <input
                         type="text"
-                        placeholder="Search name or access code..."
+                        placeholder="Search by name, role, code..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full sm:w-80 px-4 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white"
+                        className="w-80 px-4 py-2 text-xs bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl text-stone-800 outline-none focus:border-indigo-400"
                     />
-                    <select value={selectedDept} onChange={(e) => setSelectedDept(e.target.value)} className="text-xs bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-300">
-                      {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-                    </select>
                   </div>
 
-                  <div className="hidden md:block bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto text-xs">
-                    <table className="w-full text-left border-collapse text-slate-300">
+                  <div className="bg-white border border-[#EBE8E2] rounded-2xl overflow-x-auto text-xs shadow-sm">
+                    <table className="w-full text-left border-collapse text-stone-600 min-w-[700px]">
                       <thead>
-                      <tr className="border-b border-slate-800 bg-slate-950 text-[11px] font-bold text-slate-400 uppercase">
-                        <th className="p-3.5">Employee</th>
-                        <th className="p-3.5">Access Code</th>
-                        <th className="p-3.5">Email</th>
-                        <th className="p-3.5">Salary</th>
+                      <tr className="border-b border-[#EBE8E2] bg-[#F5F4F0]/60 text-[11px] font-bold text-stone-500 uppercase">
+                        <th className="p-3.5">Member</th>
+                        <th className="p-3.5">Code</th>
+                        <th className="p-3.5">Department</th>
+                        <th className="p-3.5">Visa Status</th>
                         <th className="p-3.5 text-right">Actions</th>
                       </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/60">
-                      {filteredEmployees.map((emp) => (
-                          <tr key={emp.id} className="hover:bg-slate-800/40">
-                            <td className="p-3.5 flex items-center gap-3">
-                              <img src={emp.avatar} alt="" className="h-8 w-8 rounded-full object-cover" />
-                              <div>
-                                <span onClick={() => setSelectedEmployee(emp)} className="font-bold text-white hover:text-indigo-400 cursor-pointer block">{emp.name}</span>
-                                <span className="text-[10px] text-slate-400">{emp.role}</span>
-                              </div>
-                            </td>
-                            <td className="p-3.5 font-mono text-indigo-400 font-bold">{emp.emp_code}</td>
-                            <td className="p-3.5 text-slate-400">{emp.email}</td>
-                            <td className="p-3.5 font-mono font-bold text-white">${Number(emp.salary).toLocaleString()}</td>
-                            <td className="p-3.5 text-right space-x-2">
-                              <button onClick={() => { setEditingEmployee(emp); setShowAddModal(true); }} className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg">Edit</button>
-                              <button onClick={() => setSelectedEmployee(emp)} className="px-2.5 py-1 bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/30 rounded-lg font-bold">Dossier</button>
-                              <button onClick={() => { setActiveTab('chat'); setSelectedChatEmp(emp); }} className="px-2.5 py-1 bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 rounded-lg font-bold">Chat</button>
-                            </td>
-                          </tr>
-                      ))}
+                      <tbody className="divide-y divide-[#EBE8E2]">
+                      {employees.map((emp) => {
+                        const visaAlert = checkExpiry(emp.visa_expiry);
+                        const passportAlert = checkExpiry(emp.passport_expiry);
+                        const hasAlert = visaAlert || passportAlert;
+                        const isPunchedIn = activePunchedInSet.has(emp.id);
+
+                        return (
+                            <tr key={emp.id} className="hover:bg-[#FBFBFA]">
+                              <td className="p-3.5 flex items-center gap-3">
+                                <RenderAvatar url={emp.avatar} name={emp.name} className="h-9 w-9 rounded-xl" />
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-stone-900 block">{emp.name}</span>
+
+                                    {/* Live Punch Status Dot: Green if IN, Red if OUT */}
+                                    <span
+                                        title={isPunchedIn ? 'Currently Clocked IN' : 'Clocked OUT / Off Shift'}
+                                        className={`h-2.5 w-2.5 rounded-full shrink-0 ${
+                                            isPunchedIn ? 'bg-emerald-500 ring-2 ring-emerald-200' : 'bg-rose-500 ring-2 ring-rose-200'
+                                        }`}
+                                    />
+
+                                    {hasAlert && (
+                                        <span
+                                            title={`Expires soon: ${visaAlert ? `Visa (${visaAlert.label})` : `Passport (${passportAlert.label})`}`}
+                                            className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[9px] font-bold shrink-0"
+                                        >
+                                    <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse" />
+                                    <span>{visaAlert ? 'Visa' : 'ID'} {visaAlert?.label || passportAlert?.label}</span>
+                                  </span>
+                                    )}
+                                  </div>
+                                  <span className="text-[10px] text-stone-400">{emp.role}</span>
+                                </div>
+                              </td>
+                              <td className="p-3.5 font-mono text-indigo-600 font-semibold">{emp.emp_code}</td>
+                              <td className="p-3.5 text-stone-600">{emp.department}</td>
+                              <td className="p-3.5">
+                                <span className="text-stone-800 font-medium">{emp.visa_status || 'Citizen'}</span>
+                                <span className="block text-[10px] text-stone-400">{emp.visa_expiry || 'Permanent'}</span>
+                              </td>
+                              <td className="p-3.5 text-right space-x-2">
+                                {/* "Info" Button instead of Edit & without public salary */}
+                                <button
+                                    onClick={() => setViewingInfoEmployee(emp)}
+                                    className="px-3 py-1.5 bg-[#F5F4F0] hover:bg-stone-200 text-stone-800 rounded-lg font-semibold transition cursor-pointer inline-flex items-center gap-1"
+                                >
+                                  <Info className="w-3.5 h-3.5 text-stone-500" />
+                                  <span>Info</span>
+                                </button>
+                                <button
+                                    onClick={() => { setActiveTab('chat'); setSelectedChatEmp(emp); }}
+                                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold transition cursor-pointer"
+                                >
+                                  Chat
+                                </button>
+                              </td>
+                            </tr>
+                        );
+                      })}
                       </tbody>
                     </table>
                   </div>
-
-                  <div className="grid grid-cols-1 gap-3 md:hidden">
-                    {filteredEmployees.map((emp) => (
-                        <div key={emp.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 text-xs">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <img src={emp.avatar} alt="" className="h-10 w-10 rounded-full object-cover" />
-                              <div>
-                                <h4 className="font-bold text-white text-sm">{emp.name}</h4>
-                                <p className="text-slate-400">{emp.role}</p>
-                              </div>
-                            </div>
-                            <span className="font-mono bg-indigo-950 text-indigo-300 border border-indigo-800 px-2 py-1 rounded-lg font-bold text-xs">{emp.emp_code}</span>
-                          </div>
-                          <div className="flex justify-between items-center text-slate-400 border-t border-slate-800/80 pt-2">
-                            <span>Salary: <strong className="text-white">${Number(emp.salary).toLocaleString()}</strong></span>
-                            <span>{emp.department}</span>
-                          </div>
-                          <div className="flex gap-2 pt-1">
-                            <button onClick={() => { setEditingEmployee(emp); setShowAddModal(true); }} className="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold">Edit</button>
-                            <button onClick={() => setSelectedEmployee(emp)} className="flex-1 py-1.5 bg-indigo-600/20 text-indigo-300 rounded-xl font-bold">Dossier</button>
-                            <button onClick={() => { setActiveTab('chat'); setSelectedChatEmp(emp); }} className="flex-1 py-1.5 bg-emerald-600/20 text-emerald-300 rounded-xl font-bold">Chat</button>
-                          </div>
-                        </div>
-                    ))}
-                  </div>
                 </div>
             )}
 
-            {/* TAB 4: LEAVES */}
+            {/* TAB 7: LEAVES */}
             {activeTab === 'leaves' && (
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 text-xs space-y-4 overflow-x-auto">
-                  <h3 className="font-bold text-sm text-white">Vacation & Medical Leave Requests</h3>
-                  <table className="w-full text-left border-collapse text-slate-300 min-w-[650px]">
+                <div className="bg-white border border-[#EBE8E2] rounded-2xl p-5 text-xs space-y-4 shadow-sm">
+                  <h3 className="font-bold text-sm text-stone-900">Vacation & Medical Leave Requests</h3>
+                  <table className="w-full text-left border-collapse text-stone-600">
                     <thead>
-                    <tr className="border-b border-slate-800 bg-slate-950 text-[11px] font-bold text-slate-400 uppercase">
+                    <tr className="border-b border-[#EBE8E2] bg-[#F5F4F0]/60 text-[11px] font-bold text-stone-500 uppercase">
                       <th className="p-3.5">Staff</th>
-                      <th className="p-3.5">Type</th>
                       <th className="p-3.5">Dates</th>
                       <th className="p-3.5">Reason</th>
-                      <th className="p-3.5">HR Stated Reason</th>
                       <th className="p-3.5">Status</th>
-                      <th className="p-3.5 text-right">Action</th>
+                      <th className="p-3.5 text-right">Actions</th>
                     </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
-                    {leaveRequests.map((req) => (
-                        <tr key={req.id} className="hover:bg-slate-800/40">
-                          <td className="p-3.5 font-bold text-white">{req.employee_name}</td>
-                          <td className="p-3.5 text-indigo-400 font-semibold">{req.type}</td>
-                          <td className="p-3.5">{req.start_date} → {req.end_date} ({req.days}d)</td>
-                          <td className="p-3.5 italic text-slate-400 max-w-xs truncate">{req.reason}</td>
-                          <td className="p-3.5 text-slate-300">{req.hr_notes || '--'}</td>
-                          <td className="p-3.5"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800">{req.status}</span></td>
-                          <td className="p-3.5 text-right space-x-2">
-                            {req.status === 'Pending' && (
-                                <>
-                                  <button onClick={() => setLeaveDecisionModal({ req, action: 'Approve' })} className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-white font-bold">Approve</button>
-                                  <button onClick={() => setLeaveDecisionModal({ req, action: 'Decline' })} className="px-3 py-1 bg-rose-600 hover:bg-rose-500 rounded-lg text-white font-bold">Decline</button>
-                                </>
-                            )}
-                          </td>
-                        </tr>
-                    ))}
+                    <tbody className="divide-y divide-[#EBE8E2]">
+                    {leaveRequests.length === 0 ? (
+                        <tr><td colSpan="5" className="text-center py-6 text-stone-400">No time off requests.</td></tr>
+                    ) : (
+                        leaveRequests.map((req) => (
+                            <tr key={req.id} className="hover:bg-[#FBFBFA]">
+                              <td className="p-3.5 font-bold text-stone-900">{req.employee_name}</td>
+                              <td className="p-3.5">{req.start_date} → {req.end_date}</td>
+                              <td className="p-3.5 italic text-stone-500">{req.reason}</td>
+                              <td className="p-3.5"><span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F5F4F0] text-stone-700">{req.status}</span></td>
+                              <td className="p-3.5 text-right">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {req.status === 'Pending' && (
+                                      <>
+                                        <button
+                                            onClick={() => supabase.from('leave_requests').update({ status: 'Approved' }).eq('id', req.id).then(fetchData)}
+                                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition cursor-pointer"
+                                        >
+                                          Approve
+                                        </button>
+                                        <button
+                                            onClick={() => supabase.from('leave_requests').update({ status: 'Declined' }).eq('id', req.id).then(fetchData)}
+                                            className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold transition cursor-pointer"
+                                        >
+                                          Decline
+                                        </button>
+                                      </>
+                                  )}
+                                  <button
+                                      onClick={() => handleDeleteLeaveRequest(req.id)}
+                                      className="p-1.5 text-stone-400 hover:text-rose-600 rounded transition cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                        ))
+                    )}
                     </tbody>
                   </table>
                 </div>
             )}
 
-            {/* TAB 5: FINANCIAL & SALARY REQUESTS */}
+            {/* TAB 8: REQUESTS */}
             {activeTab === 'requests' && (
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 text-xs space-y-4 overflow-x-auto">
-                  <h3 className="font-bold text-sm text-white">Employee Inquiries: Salary Increases & Advance Loans</h3>
-                  <table className="w-full text-left border-collapse text-slate-300 min-w-[650px]">
+                <div className="bg-white border border-[#EBE8E2] rounded-2xl p-5 text-xs space-y-4 shadow-sm">
+                  <h3 className="font-bold text-sm text-stone-900">Salary Advances & Loan Inquiries</h3>
+                  <table className="w-full text-left border-collapse text-stone-600">
                     <thead>
-                    <tr className="border-b border-slate-800 bg-slate-950 text-[11px] font-bold text-slate-400 uppercase">
+                    <tr className="border-b border-[#EBE8E2] bg-[#F5F4F0]/60 text-[11px] font-bold text-stone-500 uppercase">
                       <th className="p-3.5">Staff</th>
                       <th className="p-3.5">Category</th>
                       <th className="p-3.5">Amount</th>
-                      <th className="p-3.5">Justification</th>
-                      <th className="p-3.5">HR Stated Reason</th>
+                      <th className="p-3.5">Details</th>
                       <th className="p-3.5">Status</th>
-                      <th className="p-3.5 text-right">Action</th>
+                      <th className="p-3.5 text-right">Actions</th>
                     </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
-                    {generalRequests.map((req) => (
-                        <tr key={req.id} className="hover:bg-slate-800/40">
-                          <td className="p-3.5 font-bold text-white">{req.employee_name}</td>
-                          <td className="p-3.5 text-indigo-400 font-semibold">{req.category}</td>
-                          <td className="p-3.5 font-mono font-bold text-emerald-400">{req.amount > 0 ? `$${Number(req.amount).toLocaleString()}` : '--'}</td>
-                          <td className="p-3.5 max-w-xs truncate italic text-slate-400">{req.details}</td>
-                          <td className="p-3.5 text-slate-300">{req.hr_feedback || '--'}</td>
-                          <td className="p-3.5"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800">{req.status}</span></td>
-                          <td className="p-3.5 text-right space-x-2">
-                            {req.status === 'Pending' && (
-                                <>
-                                  <button onClick={() => setRequestDecisionModal({ req, action: 'Approve' })} className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-white font-bold">Approve</button>
-                                  <button onClick={() => setRequestDecisionModal({ req, action: 'Decline' })} className="px-3 py-1 bg-rose-600 hover:bg-rose-500 rounded-lg text-white font-bold">Decline</button>
-                                </>
-                            )}
-                          </td>
-                        </tr>
-                    ))}
+                    <tbody className="divide-y divide-[#EBE8E2]">
+                    {generalRequests.length === 0 ? (
+                        <tr><td colSpan="6" className="text-center py-6 text-stone-400">No requests found.</td></tr>
+                    ) : (
+                        generalRequests.map((req) => (
+                            <tr key={req.id} className="hover:bg-[#FBFBFA]">
+                              <td className="p-3.5 font-bold text-stone-900">{req.employee_name}</td>
+                              <td className="p-3.5 text-stone-700 font-medium">{req.category}</td>
+                              <td className="p-3.5 font-mono font-bold text-emerald-700">{Number(req.amount).toLocaleString()} AED</td>
+                              <td className="p-3.5 text-stone-500">{req.details}</td>
+                              <td className="p-3.5"><span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F5F4F0] text-stone-700">{req.status}</span></td>
+                              <td className="p-3.5 text-right">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {req.status === 'Pending' && (
+                                      <>
+                                        <button
+                                            onClick={() => supabase.from('general_requests').update({ status: 'Approved' }).eq('id', req.id).then(fetchData)}
+                                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition cursor-pointer"
+                                        >
+                                          Approve
+                                        </button>
+                                        <button
+                                            onClick={() => supabase.from('general_requests').update({ status: 'Declined' }).eq('id', req.id).then(fetchData)}
+                                            className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold transition cursor-pointer"
+                                        >
+                                          Decline
+                                        </button>
+                                      </>
+                                  )}
+                                  <button
+                                      onClick={() => handleDeleteGeneralRequest(req.id)}
+                                      className="p-1.5 text-stone-400 hover:text-rose-600 rounded transition cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                        ))
+                    )}
                     </tbody>
                   </table>
                 </div>
             )}
 
-            {/* TAB 6: PAYROLL */}
+            {/* TAB 9: PAYROLL */}
             {activeTab === 'payroll' && (
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 text-xs overflow-x-auto">
-                  <h3 className="font-bold text-sm text-white mb-1">Monthly Compensation & Deductions Ledger</h3>
-                  <p className="text-slate-400 mb-5">Formula: Daily Rate = Base Salary / 30. Unpaid days automatically reduce payout.</p>
-
-                  <table className="w-full text-left border-collapse text-slate-300 min-w-[700px]">
+                <div className="bg-white border border-[#EBE8E2] rounded-2xl p-5 text-xs shadow-sm">
+                  <h3 className="font-bold text-sm text-stone-900 mb-1">Monthly Payroll Compensation</h3>
+                  <p className="text-stone-400 mb-4">Formula: Daily Rate = Base Salary / 30. All values displayed in AED.</p>
+                  <table className="w-full text-left border-collapse text-stone-600">
                     <thead>
-                    <tr className="border-b border-slate-800 bg-slate-950 text-[11px] font-bold text-slate-400 uppercase">
-                      <th className="p-3.5">Staff Member</th>
+                    <tr className="border-b border-[#EBE8E2] bg-[#F5F4F0]/60 text-[11px] font-bold text-stone-500 uppercase">
+                      <th className="p-3.5">Staff</th>
                       <th className="p-3.5">Base Monthly</th>
                       <th className="p-3.5">Daily Rate</th>
-                      <th className="p-3.5">Unpaid Days</th>
-                      <th className="p-3.5">Leave Deductions</th>
                       <th className="p-3.5">Net Payout</th>
-                      <th className="p-3.5 text-right">Payslip</th>
                     </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
+                    <tbody className="divide-y divide-[#EBE8E2]">
                     {employees.map((emp) => {
                       const base = parseFloat(emp.salary) || 0;
-                      const dailyRate = base / 30;
-                      const unpaidDays = emp.leave_unpaid_taken || 0;
-                      const deduction = dailyRate * unpaidDays;
-                      const netPay = Math.max(0, base - deduction);
-
                       return (
-                          <tr key={emp.id} className="hover:bg-slate-800/40">
-                            <td className="p-3.5 font-bold text-white">{emp.name}</td>
-                            <td className="p-3.5 font-mono font-semibold">${base.toLocaleString()}</td>
-                            <td className="p-3.5 font-mono text-slate-400">${dailyRate.toFixed(2)}/day</td>
-                            <td className="p-3.5 font-bold text-rose-400">{unpaidDays} d</td>
-                            <td className="p-3.5 font-mono text-rose-400 font-bold">-${deduction.toFixed(2)}</td>
-                            <td className="p-3.5 font-mono font-bold text-emerald-400 text-sm">${netPay.toFixed(2)}</td>
-                            <td className="p-3.5 text-right">
-                              <button onClick={() => setShowPayslipModal(emp)} className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-white font-medium">
-                                View Payslip
-                              </button>
-                            </td>
+                          <tr key={emp.id} className="hover:bg-[#FBFBFA]">
+                            <td className="p-3.5 font-bold text-stone-900">{emp.name}</td>
+                            <td className="p-3.5 font-mono">{base.toLocaleString()} AED</td>
+                            <td className="p-3.5 font-mono text-stone-400">{(base / 30).toFixed(2)} AED/day</td>
+                            <td className="p-3.5 font-mono font-bold text-emerald-700">{base.toLocaleString()} AED</td>
                           </tr>
                       );
                     })}
@@ -987,64 +1946,134 @@ export default function App() {
                   </table>
                 </div>
             )}
-
-            {/* TAB 7: DASHBOARD */}
-            {activeTab === 'dashboard' && (
-                <div className="space-y-6">
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-                    <div className="bg-slate-900 border border-slate-800 p-4 sm:p-5 rounded-2xl flex items-center justify-between">
-                      <div>
-                        <p className="text-[10px] sm:text-xs text-slate-400 uppercase font-semibold">Total Personnel</p>
-                        <h3 className="text-xl sm:text-2xl font-black text-white mt-1">{employees.length}</h3>
-                      </div>
-                      <div className="p-2.5 bg-slate-800 rounded-xl"><Users className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400" /></div>
-                    </div>
-                    <div className="bg-slate-900 border border-slate-800 p-4 sm:p-5 rounded-2xl flex items-center justify-between">
-                      <div>
-                        <p className="text-[10px] sm:text-xs text-slate-400 uppercase font-semibold">Present on Shift</p>
-                        <h3 className="text-xl sm:text-2xl font-black text-emerald-400 mt-1">{clockedInToday}</h3>
-                      </div>
-                      <div className="p-2.5 bg-slate-800 rounded-xl"><Clock className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" /></div>
-                    </div>
-                    <div className="bg-slate-900 border border-slate-800 p-4 sm:p-5 rounded-2xl flex items-center justify-between">
-                      <div>
-                        <p className="text-[10px] sm:text-xs text-slate-400 uppercase font-semibold">Pending Leaves</p>
-                        <h3 className="text-xl sm:text-2xl font-black text-amber-400 mt-1">{pendingLeaves}</h3>
-                      </div>
-                      <div className="p-2.5 bg-slate-800 rounded-xl"><CalendarCheck className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400" /></div>
-                    </div>
-                    <div className="bg-slate-900 border border-slate-800 p-4 sm:p-5 rounded-2xl flex items-center justify-between">
-                      <div>
-                        <p className="text-[10px] sm:text-xs text-slate-400 uppercase font-semibold">Monthly Gross</p>
-                        <h3 className="text-xl sm:text-2xl font-black text-sky-400 mt-1">${(totalPayroll / 1000).toFixed(1)}k</h3>
-                      </div>
-                      <div className="p-2.5 bg-slate-800 rounded-xl"><DollarSign className="w-4 h-4 sm:w-5 sm:h-5 text-sky-400" /></div>
-                    </div>
-                  </div>
-
-                  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6">
-                    <h3 className="font-bold text-sm text-white mb-3 flex items-center gap-2">
-                      <Shield className="w-4 h-4 text-amber-400" /> Legal & Visa Expiry Watchlist
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {employees.filter((e) => e.visa_expiry).slice(0, 3).map((emp) => (
-                          <div key={emp.id} className="p-4 bg-slate-950 rounded-xl border border-slate-800 text-xs space-y-1">
-                            <div className="flex justify-between font-bold text-white">
-                              <span>{emp.name}</span>
-                              <span className="text-indigo-400">{emp.visa_status}</span>
-                            </div>
-                            <p className="text-slate-400">Passport: {emp.passport_number || 'N/A'}</p>
-                            <p className="text-amber-400 font-semibold">Visa Expires: {emp.visa_expiry}</p>
-                          </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-            )}
           </main>
         </div>
 
-        {/* MODAL: ADD / EDIT EMPLOYEE WITH PHOTO FILE UPLOAD */}
+        {/* MODAL 1: VIEW EMPLOYEE INFO DOSSIER */}
+        {viewingInfoEmployee && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto">
+              <div className="bg-white border border-[#EBE8E2] rounded-3xl w-full max-w-xl p-6 sm:p-8 space-y-5 my-8 text-xs max-h-[90vh] overflow-y-auto shadow-2xl">
+                <div className="flex justify-between items-start border-b border-stone-100 pb-4">
+                  <div className="flex items-center gap-3.5">
+                    <RenderAvatar url={viewingInfoEmployee.avatar} name={viewingInfoEmployee.name} className="h-12 w-12 rounded-2xl" />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-bold text-base text-stone-900">{viewingInfoEmployee.name}</h3>
+                        <span
+                            title={activePunchedInSet.has(viewingInfoEmployee.id) ? 'Currently Clocked IN' : 'Clocked OUT'}
+                            className={`h-2.5 w-2.5 rounded-full ${
+                                activePunchedInSet.has(viewingInfoEmployee.id) ? 'bg-emerald-500 ring-2 ring-emerald-200' : 'bg-rose-500 ring-2 ring-rose-200'
+                            }`}
+                        />
+                      </div>
+                      <p className="text-stone-400">{viewingInfoEmployee.role} • {viewingInfoEmployee.department}</p>
+                    </div>
+                  </div>
+                  <button onClick={() => setViewingInfoEmployee(null)} className="p-1 rounded-lg hover:bg-stone-100 text-stone-400">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {/* Confidential Compensation Badge */}
+                <div className="p-3.5 bg-amber-50/60 border border-amber-200 rounded-2xl flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider block">Monthly Base Salary</span>
+                    <span className="text-base font-bold font-mono text-stone-900">
+                  {viewingInfoEmployee.salary ? `${Number(viewingInfoEmployee.salary).toLocaleString()} AED` : '0 AED'}
+                </span>
+                  </div>
+                  <span className="text-[10px] text-amber-800 bg-amber-100 font-semibold px-2.5 py-1 rounded-lg">
+                Daily: {viewingInfoEmployee.salary ? `${(Number(viewingInfoEmployee.salary) / 30).toFixed(2)} AED` : '0 AED'}
+              </span>
+                </div>
+
+                {/* Employment & Identity Breakdown */}
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3 bg-[#FBFBFA] p-3.5 rounded-2xl border border-[#EBE8E2]">
+                    <div>
+                      <span className="text-stone-400 block text-[10px]">Access Code</span>
+                      <span className="font-mono font-bold text-indigo-600">{viewingInfoEmployee.emp_code}</span>
+                    </div>
+                    <div>
+                      <span className="text-stone-400 block text-[10px]">Email</span>
+                      <span className="font-medium text-stone-800">{viewingInfoEmployee.email}</span>
+                    </div>
+                    <div>
+                      <span className="text-stone-400 block text-[10px]">Phone</span>
+                      <span className="font-medium text-stone-800">{viewingInfoEmployee.phone || '--'}</span>
+                    </div>
+                    <div>
+                      <span className="text-stone-400 block text-[10px]">Date of Birth</span>
+                      <span className="font-medium text-stone-800">{viewingInfoEmployee.birth_date || '--'}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 bg-[#FBFBFA] p-3.5 rounded-2xl border border-[#EBE8E2]">
+                    <div>
+                      <span className="text-stone-400 block text-[10px]">National ID</span>
+                      <span className="font-medium text-stone-800">{viewingInfoEmployee.national_id || '--'}</span>
+                    </div>
+                    <div>
+                      <span className="text-stone-400 block text-[10px]">Passport No. & Expiry</span>
+                      <span className="font-medium text-stone-800">
+                    {viewingInfoEmployee.passport_number || '--'} ({viewingInfoEmployee.passport_expiry || 'Permanent'})
+                  </span>
+                    </div>
+                    <div>
+                      <span className="text-stone-400 block text-[10px]">Visa Status & Expiry</span>
+                      <span className="font-medium text-stone-800">
+                    {viewingInfoEmployee.visa_status || 'Citizen'} ({viewingInfoEmployee.visa_expiry || 'Permanent'})
+                  </span>
+                    </div>
+                    <div>
+                      <span className="text-stone-400 block text-[10px]">Location</span>
+                      <span className="font-medium text-stone-800">{viewingInfoEmployee.location || '--'}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3 bg-[#FBFBFA] p-3.5 rounded-2xl border border-[#EBE8E2]">
+                    <div>
+                      <span className="text-stone-400 block text-[10px]">Work Schedule</span>
+                      <span className="font-medium text-stone-800">{viewingInfoEmployee.work_schedule || '--'}</span>
+                    </div>
+                    <div>
+                      <span className="text-stone-400 block text-[10px]">Annual Leave Quota</span>
+                      <span className="font-bold text-stone-800">{viewingInfoEmployee.leave_annual} Days</span>
+                    </div>
+                    <div>
+                      <span className="text-stone-400 block text-[10px]">Sick Leave Quota</span>
+                      <span className="font-bold text-stone-800">{viewingInfoEmployee.leave_sick} Days</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Modal Bottom Actions */}
+                <div className="flex justify-between items-center pt-3 border-t border-stone-100">
+                  <button
+                      type="button"
+                      onClick={() => setViewingInfoEmployee(null)}
+                      className="px-4 py-2 text-stone-500 hover:text-stone-900 font-medium cursor-pointer"
+                  >
+                    Close
+                  </button>
+                  <button
+                      type="button"
+                      onClick={() => {
+                        setEditingEmployee(viewingInfoEmployee);
+                        setShowAddModal(true);
+                        setViewingInfoEmployee(null);
+                      }}
+                      className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm transition cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>Edit Dossier</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+        )}
+
+        {/* MODAL 2: ADD / EDIT EMPLOYEE ONBOARDING FORM */}
         {showAddModal && (
             <AddEditEmployeeModal
                 employee={editingEmployee}
@@ -1053,63 +2082,32 @@ export default function App() {
             />
         )}
 
-        {/* MODAL: PRINTABLE PAYSLIP */}
-        {showPayslipModal && (
-            <PayslipModal
-                employee={showPayslipModal}
-                onClose={() => setShowPayslipModal(null)}
-            />
-        )}
-
-        {/* DRAWER: COMPLETE EMPLOYEE DOSSIER */}
-        {selectedEmployee && (
-            <EmployeeDossierDrawer
-                employee={selectedEmployee}
-                onClose={() => setSelectedEmployee(null)}
-                onPayslip={() => { setShowPayslipModal(selectedEmployee); setSelectedEmployee(null); }}
-            />
-        )}
-
-        {/* MODAL: LEAVE DECISION */}
-        {leaveDecisionModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 text-xs">
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-4">
-                <h3 className="font-bold text-white">State HR Reason for {leaveDecisionModal.action}</h3>
-                <form onSubmit={handleLeaveDecision} className="space-y-3">
-              <textarea
-                  required
-                  rows="3"
-                  placeholder="State reason visible to employee..."
-                  value={leaveDecisionNote}
-                  onChange={(e) => setLeaveDecisionNote(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-white"
-              />
-                  <div className="flex justify-end gap-2">
-                    <button type="button" onClick={() => setLeaveDecisionModal(null)} className="px-4 py-2 text-slate-400">Cancel</button>
-                    <button type="submit" className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl">Save</button>
+        {/* MODAL 3: CREATE EVENT */}
+        {showEventModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 text-xs">
+              <div className="bg-white border border-[#EBE8E2] rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-xl">
+                <h3 className="font-bold text-sm text-stone-900">Add Company Event</h3>
+                <form onSubmit={handleCreateEvent} className="space-y-3">
+                  <div>
+                    <label className="text-stone-500 block mb-1">Event Title</label>
+                    <input required name="title" placeholder="e.g. Quarterly Sync..." className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-800 outline-none" />
                   </div>
-                </form>
-              </div>
-            </div>
-        )}
-
-        {/* MODAL: GENERAL REQUEST DECISION */}
-        {requestDecisionModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 text-xs">
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-4">
-                <h3 className="font-bold text-white">State HR Reason for {requestDecisionModal.action}</h3>
-                <form onSubmit={handleRequestDecision} className="space-y-3">
-              <textarea
-                  required
-                  rows="3"
-                  placeholder="State formal feedback..."
-                  value={requestDecisionNote}
-                  onChange={(e) => setRequestDecisionNote(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-white"
-              />
-                  <div className="flex justify-end gap-2">
-                    <button type="button" onClick={() => setRequestDecisionModal(null)} className="px-4 py-2 text-slate-400">Cancel</button>
-                    <button type="submit" className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl">Save</button>
+                  <div>
+                    <label className="text-stone-500 block mb-1">Date</label>
+                    <input required type="date" name="event_date" className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-800 outline-none" />
+                  </div>
+                  <div>
+                    <label className="text-stone-500 block mb-1">Type</label>
+                    <select name="event_type" className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-800 outline-none">
+                      <option value="Meeting">Meeting</option>
+                      <option value="Review">Quarterly Review</option>
+                      <option value="Team Event">Team Event</option>
+                      <option value="Company Holiday">Company Holiday</option>
+                    </select>
+                  </div>
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button type="button" onClick={() => setShowEventModal(false)} className="px-3 py-1.5 text-stone-500">Cancel</button>
+                    <button type="submit" className="px-4 py-1.5 bg-indigo-600 text-white font-semibold rounded-xl">Save</button>
                   </div>
                 </form>
               </div>
@@ -1118,7 +2116,7 @@ export default function App() {
 
         {/* Toast Alert */}
         {toast && (
-            <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-2xl text-xs font-semibold shadow-2xl bg-slate-900 text-white border border-slate-700 flex items-center gap-2.5">
+            <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl text-xs font-semibold shadow-lg bg-stone-900 text-white flex items-center gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               <span>{toast.msg}</span>
             </div>
@@ -1133,21 +2131,21 @@ function AddEditEmployeeModal({ employee, onClose, onSave }) {
         emp_code: '',
         name: '',
         email: '',
-        role: 'Software Engineer',
+        role: '',
         department: 'Engineering',
-        location: 'Istanbul, Turkey',
+        location: '',
         phone: '',
         national_id: '',
         passport_number: '',
         passport_expiry: '',
-        visa_status: 'Work Visa Tier-1',
+        visa_status: '',
         visa_expiry: '',
-        contract_type: 'Full-Time Permanent',
-        work_schedule: '09:00 - 18:00',
-        weekends: 'Saturday, Sunday',
-        salary: 50000,
-        birth_date: '2005-04-26',
-        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+        contract_type: '',
+        work_schedule: '',
+        weekends: '',
+        salary: '',
+        birth_date: '',
+        avatar: '',
         leave_annual: 21,
         leave_sick: 14
       }
@@ -1184,260 +2182,155 @@ function AddEditEmployeeModal({ employee, onClose, onSave }) {
   };
 
   return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl p-5 sm:p-7 space-y-5 my-8 shadow-2xl text-xs max-h-[90vh] overflow-y-auto">
-          <div className="flex justify-between items-center text-white border-b border-slate-800 pb-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto">
+        <div className="bg-white border border-[#EBE8E2] rounded-3xl w-full max-w-2xl p-6 sm:p-8 space-y-6 my-8 text-xs max-h-[90vh] overflow-y-auto shadow-2xl">
+          <div className="flex justify-between items-center text-stone-900 border-b border-stone-100 pb-4">
             <div>
-              <h3 className="font-bold text-sm">{employee ? 'Edit Employee Dossier' : 'New Personnel Onboarding'}</h3>
-              <p className="text-xs text-slate-400">Upload portrait, define access code, and specify contract terms</p>
+              <h3 className="font-bold text-base">{employee ? 'Edit Member Dossier' : 'New Member'}</h3>
+              <p className="text-stone-400">Add New Member Information and Employment Terms</p>
             </div>
-            <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>
+            <button onClick={onClose} className="p-1 rounded-lg hover:bg-stone-100 text-stone-400"><X className="w-5 h-5" /></button>
           </div>
 
-          <form onSubmit={(e) => { e.preventDefault(); onSave(form); }} className="space-y-4">
+          <form onSubmit={(e) => { e.preventDefault(); onSave(form); }} className="space-y-5">
             {/* Avatar Upload Container */}
-            <div className="flex items-center gap-4 bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
-              <img src={form.avatar} alt="Avatar" className="h-14 w-14 rounded-2xl object-cover ring-2 ring-indigo-500 shrink-0" />
+            <div className="flex items-center gap-4 bg-[#FBFBFA] p-4 rounded-2xl border border-[#EBE8E2]">
+              {form.avatar ? (
+                  <img src={form.avatar} alt="Avatar" className="h-14 w-14 rounded-2xl object-cover ring-2 ring-indigo-500/20 shrink-0" />
+              ) : (
+                  <div className="h-14 w-14 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold flex items-center justify-center text-lg shrink-0">
+                    {form.name ? form.name.charAt(0).toUpperCase() : <User className="w-6 h-6 text-indigo-400" />}
+                  </div>
+              )}
               <div>
-                <input
-                    type="file"
-                    accept="image/*"
-                    ref={avatarFileRef}
-                    onChange={handleAvatarFile}
-                    className="hidden"
-                />
+                <input type="file" accept="image/*" ref={avatarFileRef} onChange={handleAvatarFile} className="hidden" />
                 <button
                     type="button"
-                    disabled={avatarUploading}
                     onClick={() => avatarFileRef.current?.click()}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold transition disabled:opacity-50"
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white border border-[#EBE8E2] text-stone-800 rounded-xl font-semibold shadow-sm hover:bg-[#F5F4F0] transition cursor-pointer"
                 >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{avatarUploading ? 'Uploading...' : 'Choose Photo from Device'}</span>
+                  <Upload className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>{avatarUploading ? 'Uploading...' : 'Choose photo from Device'}</span>
                 </button>
-                <p className="text-[10px] text-slate-500 mt-1">Accepts JPG, PNG, or WEBP photos</p>
+                <p className="text-[10px] text-stone-400 mt-1">Accepts JPG, PNG, or WEBP photos</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-slate-400 block mb-1 font-semibold">Access Code (Employee Login Code) *</label>
-                <input required type="text" placeholder="e.g. EMP-101" value={form.emp_code} onChange={(e) => setForm({ ...form, emp_code: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-indigo-400 font-mono font-bold uppercase" />
+            {/* Section: Personal Info */}
+            <div>
+              <span className="font-bold text-[11px] text-stone-400 uppercase tracking-wider block mb-2">Personal Identity</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-stone-600 block mb-1 font-semibold">Access Code</label>
+                  <input required placeholder="employee code-101" value={form.emp_code} onChange={(e) => setForm({ ...form, emp_code: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 font-mono font-bold uppercase text-indigo-600 outline-none focus:border-indigo-400" />
+                </div>
+                <div>
+                  <label className="text-stone-600 block mb-1 font-semibold">Full Legal Name</label>
+                  <input required placeholder="Full Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none focus:border-indigo-400" />
+                </div>
               </div>
-              <div>
-                <label className="text-slate-400 block mb-1 font-semibold">Full Legal Name *</label>
-                <input required type="text" placeholder="e.g. Omar Haidari" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white" />
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+                <div>
+                  <label className="text-stone-600 block mb-1 font-semibold">Email</label>
+                  <input required type="email" placeholder="Email.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none focus:border-indigo-400" />
+                </div>
+                <div>
+                  <label className="text-stone-600 block mb-1 font-semibold">Date of Birth</label>
+                  <input required type="date" value={form.birth_date} onChange={(e) => setForm({ ...form, birth_date: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none focus:border-indigo-400" />
+                </div>
+                <div>
+                  <label className="text-stone-600 block mb-1 font-semibold">Phone Number</label>
+                  <input type="text" placeholder="+971..." value={form.phone || ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none focus:border-indigo-400" />
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="text-slate-400 block mb-1 font-semibold">Email *</label>
-                <input required type="email" placeholder="staff@company.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white" />
-              </div>
-              <div>
-                <label className="text-slate-400 block mb-1 font-semibold">Date of Birth *</label>
-                <input required type="date" value={form.birth_date} onChange={(e) => setForm({ ...form, birth_date: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white" />
-              </div>
-              <div>
-                <label className="text-slate-400 block mb-1 font-semibold">Phone Number</label>
-                <input type="text" placeholder="+90 5..." value={form.phone || ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white" />
-              </div>
-            </div>
-
-            <div className="border-t border-slate-800 pt-3">
-              <span className="font-bold text-[11px] text-indigo-400 block mb-2 uppercase tracking-wider">Legal Compliance & Travel</span>
+            {/* Section: Legal Compliance & Travel */}
+            <div className="border-t border-stone-100 pt-4">
+              <span className="font-bold text-[11px] text-stone-400 uppercase tracking-wider block mb-2">Legal Information</span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="text-slate-400 block mb-1">National ID / Resident ID</label>
-                  <input type="text" placeholder="9928..." value={form.national_id || ''} onChange={(e) => setForm({ ...form, national_id: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white" />
+                  <label className="text-stone-600 block mb-1">National ID</label>
+                  <input placeholder="National ID No." value={form.national_id || ''} onChange={(e) => setForm({ ...form, national_id: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none" />
                 </div>
                 <div>
-                  <label className="text-slate-400 block mb-1">Passport Number</label>
-                  <input type="text" placeholder="N9832..." value={form.passport_number || ''} onChange={(e) => setForm({ ...form, passport_number: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white font-mono" />
+                  <label className="text-stone-600 block mb-1">Passport Number</label>
+                  <input placeholder="Passport No." value={form.passport_number || ''} onChange={(e) => setForm({ ...form, passport_number: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 font-mono outline-none" />
                 </div>
                 <div>
-                  <label className="text-slate-400 block mb-1">Passport Expiry</label>
-                  <input type="date" value={form.passport_expiry || ''} onChange={(e) => setForm({ ...form, passport_expiry: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white" />
+                  <label className="text-stone-600 block mb-1">Passport Expiry Date</label>
+                  <input type="date" value={form.passport_expiry || ''} onChange={(e) => setForm({ ...form, passport_expiry: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none" />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
                 <div>
-                  <label className="text-slate-400 block mb-1">Visa / Residency Permit Status</label>
-                  <input type="text" placeholder="Work Permit / Citizen" value={form.visa_status || ''} onChange={(e) => setForm({ ...form, visa_status: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white" />
+                  <label className="text-stone-600 block mb-1">Visa / Residence Permit</label>
+                  <input placeholder="Visa Type / Citizen" value={form.visa_status || ''} onChange={(e) => setForm({ ...form, visa_status: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none" />
                 </div>
                 <div>
-                  <label className="text-slate-400 block mb-1">Visa Expiry Date</label>
-                  <input type="date" value={form.visa_expiry || ''} onChange={(e) => setForm({ ...form, visa_expiry: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white" />
+                  <label className="text-stone-600 block mb-1">Visa Expiry Date</label>
+                  <input type="date" value={form.visa_expiry || ''} onChange={(e) => setForm({ ...form, visa_expiry: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none" />
                 </div>
               </div>
             </div>
 
-            <div className="border-t border-slate-800 pt-3">
-              <span className="font-bold text-[11px] text-indigo-400 block mb-2 uppercase tracking-wider">Employment Terms</span>
+            {/* Section: Employment Terms */}
+            <div className="border-t border-stone-100 pt-4">
+              <span className="font-bold text-[11px] text-stone-400 uppercase tracking-wider block mb-2">Employment Terms</span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="text-slate-400 block mb-1 font-semibold">Role *</label>
-                  <input required type="text" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white" />
+                  <label className="text-stone-600 block mb-1 font-semibold">Job Role</label>
+                  <input required placeholder="Software Engineer" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none focus:border-indigo-400" />
                 </div>
                 <div>
-                  <label className="text-slate-400 block mb-1 font-semibold">Department</label>
-                  <select value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
-                    {DEPARTMENTS.filter((d) => d !== 'All Departments').map((d) => (
-                        <option key={d} value={d}>{d}</option>
-                    ))}
+                  <label className="text-stone-600 block mb-1 font-semibold">Department</label>
+                  <select value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none focus:border-indigo-400">
+                    {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="text-slate-400 block mb-1 font-semibold">Base Monthly Salary ($) *</label>
-                  <input required type="number" value={form.salary} onChange={(e) => setForm({ ...form, salary: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white font-mono" />
+                  <label className="text-stone-600 block mb-1 font-semibold">Monthly Salary (AED)</label>
+                  <input required type="number" placeholder="50000" value={form.salary} onChange={(e) => setForm({ ...form, salary: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 font-mono outline-none focus:border-indigo-400" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+                <div>
+                  <label className="text-stone-600 block mb-1">Location</label>
+                  <input placeholder="Dubai, UAE" value={form.location || ''} onChange={(e) => setForm({ ...form, location: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none" />
+                </div>
+                <div>
+                  <label className="text-stone-600 block mb-1">Work Schedule</label>
+                  <input placeholder="09:00 - 18:00" value={form.work_schedule || ''} onChange={(e) => setForm({ ...form, work_schedule: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none" />
+                </div>
+                <div>
+                  <label className="text-stone-600 block mb-1">Contract Type</label>
+                  <input placeholder="Full-Time Permanent" value={form.contract_type || ''} onChange={(e) => setForm({ ...form, contract_type: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none" />
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 border-t border-slate-800 pt-3">
+            {/* Section: Leave Quotas */}
+            <div className="grid grid-cols-2 gap-3 border-t border-stone-100 pt-4">
               <div>
-                <label className="text-slate-400 block mb-1">Annual Paid Vacation (Days)</label>
-                <input type="number" value={form.leave_annual} onChange={(e) => setForm({ ...form, leave_annual: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white" />
+                <label className="text-stone-600 block mb-1">Annual Leave (Days)</label>
+                <input type="number" placeholder="21" value={form.leave_annual} onChange={(e) => setForm({ ...form, leave_annual: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none" />
               </div>
               <div>
-                <label className="text-slate-400 block mb-1">Medical / Sick Quota (Days)</label>
-                <input type="number" value={form.leave_sick} onChange={(e) => setForm({ ...form, leave_sick: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white" />
+                <label className="text-stone-600 block mb-1">Sick Leave (Days)</label>
+                <input type="number" placeholder="14" value={form.leave_sick} onChange={(e) => setForm({ ...form, leave_sick: e.target.value })} className="w-full bg-[#FBFBFA] border border-[#EBE8E2] rounded-xl p-2.5 text-stone-900 outline-none" />
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
-              <button type="button" onClick={onClose} className="px-4 py-2.5 text-slate-400 hover:text-white">Cancel</button>
-              <button type="submit" className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition">
-                Save Employee Dossier
+            <div className="flex justify-end gap-3 pt-4 border-t border-stone-100">
+              <button type="button" onClick={onClose} className="px-4 py-2.5 text-stone-500 hover:text-stone-900 font-medium cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-600/20 transition cursor-pointer">
+                Save Employee Information
               </button>
             </div>
           </form>
-        </div>
-      </div>
-  );
-}
-
-function EmployeeDossierDrawer({ employee, onClose, onPayslip }) {
-  return (
-      <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
-        <div className="w-full max-w-md bg-slate-900 border-l border-slate-800 h-full p-6 flex flex-col justify-between overflow-y-auto">
-          <div className="space-y-4 text-xs">
-            <div className="flex justify-between items-start">
-              <span className="text-[10px] font-mono text-indigo-400 font-bold uppercase">{employee.emp_code}</span>
-              <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <img src={employee.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'} alt="" className="h-16 w-16 rounded-2xl object-cover ring-2 ring-indigo-500 shadow-md" />
-              <div>
-                <h2 className="text-base font-bold text-white">{employee.name}</h2>
-                <p className="text-slate-400">{employee.role}</p>
-                <p className="text-indigo-400 font-semibold">{employee.department}</p>
-              </div>
-            </div>
-
-            <div className="p-3.5 bg-slate-950 rounded-xl space-y-2 border border-slate-800/80">
-              <div className="font-bold uppercase text-[10px] tracking-wider text-slate-400">Access & Birthday</div>
-              <div className="flex justify-between"><span>Login Access Code:</span> <span className="text-emerald-400 font-mono font-bold">{employee.emp_code}</span></div>
-              <div className="flex justify-between"><span>Date of Birth:</span> <span className="text-white">{employee.birth_date || 'N/A'}</span></div>
-              <div className="flex justify-between"><span>Email:</span> <span className="text-white">{employee.email || 'N/A'}</span></div>
-            </div>
-
-            <div className="p-3.5 bg-slate-950 rounded-xl space-y-2 border border-slate-800/80">
-              <div className="font-bold uppercase text-[10px] tracking-wider text-slate-400">Legal Identity</div>
-              <div className="flex justify-between"><span>Passport:</span> <span className="text-white font-mono">{employee.passport_number || 'N/A'}</span></div>
-              <div className="flex justify-between"><span>Visa Status:</span> <span className="text-indigo-400 font-semibold">{employee.visa_status}</span></div>
-              <div className="flex justify-between"><span>Visa Expiry:</span> <span className="text-amber-400 font-semibold">{employee.visa_expiry || 'Permanent'}</span></div>
-            </div>
-
-            <div className="p-3.5 bg-slate-950 rounded-xl space-y-2 border border-slate-800/80">
-              <div className="font-bold uppercase text-[10px] tracking-wider text-slate-400">Remaining Quotas</div>
-              <div className="grid grid-cols-3 gap-2 text-center pt-1">
-                <div className="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
-                  <span className="block text-[10px] text-slate-500">Annual</span>
-                  <span className="font-bold text-emerald-400">{employee.leave_annual}d</span>
-                </div>
-                <div className="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
-                  <span className="block text-[10px] text-slate-500">Sick</span>
-                  <span className="font-bold text-indigo-400">{employee.leave_sick}d</span>
-                </div>
-                <div className="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
-                  <span className="block text-[10px] text-slate-500">Unpaid</span>
-                  <span className="font-bold text-rose-400">{employee.leave_unpaid_taken || 0}d</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-slate-800">
-            <button onClick={onPayslip} className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition shadow-md">
-              Generate Official Pay Statement
-            </button>
-          </div>
-        </div>
-      </div>
-  );
-}
-
-function PayslipModal({ employee, onClose }) {
-  const base = parseFloat(employee.salary) || 0;
-  const dailyRate = base / 30;
-  const unpaidDays = employee.leave_unpaid_taken || 0;
-  const deduction = dailyRate * unpaidDays;
-  const taxes = base * 0.15;
-  const net = Math.max(0, base - deduction - taxes);
-
-  return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div className="bg-white text-slate-900 rounded-3xl w-full max-w-lg p-5 sm:p-7 space-y-5 text-xs shadow-2xl">
-          <div className="flex justify-between items-start border-b pb-4">
-            <div>
-              <h2 className="text-base font-black uppercase tracking-tight">Executive HR Global Ltd.</h2>
-              <p className="text-slate-500">Monthly Compensation Statement</p>
-            </div>
-            <button onClick={() => window.print()} className="px-3.5 py-1.5 bg-slate-900 text-white rounded-xl font-bold">
-              Print / PDF
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 bg-slate-50 p-3.5 rounded-2xl">
-            <div>
-              <span className="text-[10px] text-slate-400 uppercase font-bold block">Staff Member</span>
-              <p className="font-bold text-slate-900">{employee.name}</p>
-              <p className="text-slate-600">{employee.role} • {employee.emp_code}</p>
-            </div>
-            <div className="text-right">
-              <span className="text-[10px] text-slate-400 uppercase font-bold block">Accounting Cycle</span>
-              <p className="font-bold">Monthly Run</p>
-              <p className="text-slate-500">Visa: {employee.visa_status}</p>
-            </div>
-          </div>
-
-          <div className="space-y-2 border-b pb-4">
-            <div className="flex justify-between">
-              <span>Base Contract Salary</span>
-              <span className="font-bold">${base.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between text-rose-600">
-              <span>Unpaid Absences ({unpaidDays} days @ ${dailyRate.toFixed(2)}/day)</span>
-              <span className="font-bold">-${deduction.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between text-slate-500">
-              <span>Estimated Standard Withholding (15%)</span>
-              <span>-${taxes.toFixed(2)}</span>
-            </div>
-          </div>
-
-          <div className="flex justify-between items-center text-sm font-black text-indigo-700 bg-indigo-50 p-4 rounded-2xl">
-            <span>Net Disbursed Amount</span>
-            <span>${net.toFixed(2)}</span>
-          </div>
-
-          <button onClick={onClose} className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl font-bold transition">
-            Dismiss
-          </button>
         </div>
       </div>
   );
