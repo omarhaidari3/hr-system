@@ -1,4 +1,157 @@
 @import "tailwindcss";
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/fraunces";
+
+/* =====================================================================
+   Brand palette
+   brand = brick red  #A52A2A   (primary actions, identity)
+   sage  = sage green #8F9779   (success, "on shift", approvals)
+   sand  = tan        #D2B48C   (accents, pending / warnings)
+   cream = cream      #F2EBE2   (backgrounds)
+   ink   = warm neutral text & lines, mixed from the same family
+   ===================================================================== */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+
+  --color-brand-50: #fbf3f2;
+  --color-brand-100: #f6e3e1;
+  --color-brand-200: #edc5c1;
+  --color-brand-300: #de9c95;
+  --color-brand-400: #c96a61;
+  --color-brand-500: #b6463c;
+  --color-brand-600: #a52a2a;
+  --color-brand-700: #8a2222;
+  --color-brand-800: #6f1c1c;
+  --color-brand-900: #561717;
+  --color-brand-950: #300b0b;
+
+  --color-sage-50: #f5f6f1;
+  --color-sage-100: #e9ebe1;
+  --color-sage-200: #d4d8c6;
+  --color-sage-300: #b9bfa4;
+  --color-sage-400: #a2aa8c;
+  --color-sage-500: #8f9779;
+  --color-sage-600: #6f775b;
+  --color-sage-700: #585f47;
+  --color-sage-800: #454a38;
+  --color-sage-900: #34382b;
+
+  --color-sand-50: #fbf7f1;
+  --color-sand-100: #f5ebdd;
+  --color-sand-200: #ead8be;
+  --color-sand-300: #d2b48c;
+  --color-sand-400: #c09b6b;
+  --color-sand-500: #ad8550;
+  --color-sand-600: #8f6b3e;
+  --color-sand-700: #735532;
+  --color-sand-800: #5a4329;
+  --color-sand-900: #463420;
+
+  --color-cream-50: #fcfaf7;
+  --color-cream-100: #f7f2eb;
+  --color-cream-200: #f2ebe2;
+  --color-cream-300: #e8ddcf;
+  --color-cream-400: #d9c9b6;
+
+  --color-ink-50: #f8f6f3;
+  --color-ink-100: #efebe6;
+  --color-ink-200: #e2dcd4;
+  --color-ink-300: #cbc2b7;
+  --color-ink-400: #a39889;
+  --color-ink-500: #7d7265;
+  --color-ink-600: #5f564b;
+  --color-ink-700: #4a423a;
+  --color-ink-800: #342e28;
+  --color-ink-900: #241f1b;
+  --color-ink-950: #15120f;
+
+  /* "danger" uses the brand red so the palette stays to your four colors */
+  --color-danger-50: #fbf3f2;
+  --color-danger-100: #f6e3e1;
+  --color-danger-200: #edc5c1;
+  --color-danger-300: #de9c95;
+  --color-danger-400: #c96a61;
+  --color-danger-500: #b6463c;
+  --color-danger-600: #a52a2a;
+  --color-danger-700: #8a2222;
+  --color-danger-800: #6f1c1c;
+  --color-danger-950: #300b0b;
+
+  --shadow-card: 0 1px 2px rgb(52 46 40 / 0.04), 0 4px 16px -4px rgb(52 46 40 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(52 46 40 / 0.05), 0 12px 32px -8px rgb(52 46 40 / 0.16);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-cream-100 text-ink-800 font-sans;
+    /* Soft paper grain over the cream background */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.32 0 0 0 0 0.24 0 0 0 0 0.16 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+    font-optical-sizing: auto;
+  }
+
+  ::selection {
+    @apply bg-sand-200 text-ink-900;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Slim, warm scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-cream-400) transparent;
+  }
+}
+
+@layer components {
+  /* Linen texture for the dark brand panels (sidebar, sign-in) */
+  .texture-linen {
+    background-image:
+      repeating-linear-gradient(45deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 7px),
+      repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.05) 0 1px, transparent 1px 7px),
+      radial-gradient(120% 80% at 0% 0%, rgb(255 255 255 / 0.08), transparent 60%);
+  }
+
+  .card {
+    @apply bg-white/90 border border-cream-300 rounded-2xl shadow-card backdrop-blur-[2px];
+  }
+}
+
+/* Printing: only the official letter is printed, nothing else on the page. */
+@media print {
+  body {
+    background: white;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

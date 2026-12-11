@@ -1,0 +1,121 @@
+import { useCallback, useEffect, useState } from 'react';
+import { supabase } from './lib/supabase';
+import { isManagementRole } from './lib/config';
+import { useToast } from './components/toastContext';
+import { FullScreenMessage } from './components/FullScreenMessage';
+import { SERVER_UNREACHABLE, isNetworkError } from './lib/errors';
+import ManagementWorkspace from './management/ManagementWorkspace';
+import EmployeeWorkspace from './employee/EmployeeWorkspace';
+
+// Find the employee record for the signed-in user.
+async function loadProfile(user) {
+  const byUser = await supabase.from('employees').select('*').eq('user_id', user.id).maybeSingle();
+  if (byUser.error) throw byUser.error;
+  if (byUser.data) return byUser.data;
+
+  // First sign-in: link the login to the employee record with the same email.
+  // (Database function from supabase/migrations; safe to call every time.)
+  const claimed = await supabase.rpc('claim_employee_profile');
+  if (!claimed.error) {
+    const row = Array.isArray(claimed.data) ? claimed.data[0] : claimed.data;
+    if (row) return row;
+    return null;
+  }
+
+  // The database migration hasn't been run yet: fall back to matching by email.
+  const byEmail = await supabase.from('employees').select('*').eq('email', user.email.toLowerCase()).maybeSingle();
+  if (byEmail.error) throw byEmail.error;
+  return byEmail.data;
+}
+
+export default function Workspace({ session }) {
+  const showToast = useToast();
+  const [state, setState] = useState({ status: 'loading', profile: null, error: '' });
+  // Management users can switch to their own employee view (to clock in, request leave...)
+  const [employeeView, setEmployeeView] = useState(false);
+
+  const user = session.user;
+
+  useEffect(() => {
+    let active = true;
+    loadProfile(user)
+      .then((profile) => active && setState({ status: profile ? 'ready' : 'unlinked', profile, error: '' }))
+      .catch((err) => active && setState({ status: 'error', profile: null, error: err.message }));
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  // Keep the profile fresh (e.g. leave balance changes after HR approves leave).
+  const profileId = state.profile?.id;
+  const refreshProfile = useCallback(async () => {
+    if (!profileId) return;
+    const { data } = await supabase.from('employees').select('*').eq('id', profileId).maybeSingle();
+    if (data) setState((s) => ({ ...s, profile: data }));
+  }, [profileId]);
+
+  useEffect(() => {
+    if (!profileId) return;
+    const channel = supabase
+      .channel(`my-profile-${profileId}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'employees', filter: `id=eq.${profileId}` }, refreshProfile)
+      .subscribe();
+    return () => supabase.removeChannel(channel);
+  }, [profileId, refreshProfile]);
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    showToast('Signed out');
+  };
+
+  if (state.status === 'loading') return <FullScreenMessage loading title="Opening your workspace..." />;
+
+  if (state.status === 'error') {
+    const offline = isNetworkError(state.error);
+    return (
+      <FullScreenMessage
+        offline={offline}
+        title={offline ? "Can't reach the server" : "Couldn't load your profile"}
+        message={offline ? SERVER_UNREACHABLE : state.error}
+        onRetry={() => window.location.reload()}
+        onSignOut={signOut}
+      />
+    );
+  }
+
+  if (state.status === 'unlinked') {
+    return (
+      <FullScreenMessage
+        title="No employee record found"
+        message={`You're signed in as ${user.email}, but HR hasn't added an employee record with this email yet. Please ask HR to add you, then sign in again.`}
+        onSignOut={signOut}
+      />
+    );
+  }
+
+  const profile = state.profile;
+
+  if (profile.is_activated === false) {
+    return (
+      <FullScreenMessage
+        title="Account deactivated"
+        message="Your access has been turned off. Please contact HR if you think this is a mistake."
+        onSignOut={signOut}
+      />
+    );
+  }
+
+  const role = profile.system_role || 'employee';
+
+  if (isManagementRole(role) && !employeeView) {
+    return <ManagementWorkspace profile={profile} role={role} onSignOut={signOut} onSwitchToEmployeeView={() => setEmployeeView(true)} />;
+  }
+
+  return (
+    <EmployeeWorkspace
+      profile={profile}
+      onSignOut={signOut}
+      onSwitchToManagement={isManagementRole(role) ? () => setEmployeeView(false) : null}
+    />
+  );
+}

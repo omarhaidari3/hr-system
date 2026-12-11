@@ -1,0 +1,456 @@
+import { useMemo, useRef, useState } from 'react';
+import { BadgeCheck, Briefcase, Check, ChevronLeft, ChevronRight, Crown, FileText, IdCard, Mail, ShieldCheck, UserCog, UserRound, Users, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { CURRENCY, DEPARTMENTS, ROLES, formatMoney, roleLabel } from '../lib/config';
+import { useToast } from '../components/toastContext';
+import { Avatar, inputClass } from '../components/ui';
+import { buttonClass } from '../components/styles';
+import { sendInvite } from './invite';
+
+// Only these columns are written, so ids, timestamps and login links are never overwritten.
+const FIELDS = {
+  emp_code: '',
+  name: '',
+  email: '',
+  phone: '',
+  role: '',
+  department: DEPARTMENTS[0],
+  system_role: 'employee',
+  location: 'Dubai, UAE',
+  work_schedule: 'Mon–Fri, 9:00–18:00',
+  salary: '',
+  leave_annual: 21,
+  leave_sick: 14,
+  birth_date: '',
+  national_id: '',
+  passport_number: '',
+  passport_expiry: '',
+  visa_status: '',
+  visa_expiry: '',
+  is_activated: true
+};
+
+const DATE_FIELDS = ['birth_date', 'passport_expiry', 'visa_expiry'];
+
+const STEPS = [
+  { id: 'personal', label: 'Personal details', hint: 'Name and contact', icon: UserRound },
+  { id: 'job', label: 'Job & pay', hint: 'Position, salary, leave', icon: Briefcase },
+  { id: 'access', label: 'System access', hint: 'What they can see', icon: ShieldCheck },
+  { id: 'documents', label: 'Identity documents', hint: 'Optional, can be added later', icon: IdCard },
+  { id: 'review', label: 'Review & invite', hint: 'Check and confirm', icon: BadgeCheck }
+];
+
+const ROLE_INFO = {
+  employee: { icon: UserRound, text: 'Clocks in and out, requests leave, advances and letters, and chats with HR.' },
+  manager: { icon: Users, text: 'Everything an employee can do, plus team attendance, leave approvals and staff chat.' },
+  hr_admin: { icon: UserCog, text: 'Runs HR: adds staff, sees salaries, issues documents and approves requests.' },
+  ceo: { icon: Briefcase, text: 'Sees the whole company, salaries and reports, and approves requests and documents.' },
+  owner: { icon: Crown, text: 'Full control of the system, including adding other owners.' }
+};
+
+// Suggests the next free code, e.g. EMP-004 after EMP-003.
+function nextEmployeeCode(employees = []) {
+  let prefix = 'EMP-';
+  let width = 3;
+  let max = 0;
+  employees.forEach((e) => {
+    const match = /^(.*?)(\d+)$/.exec(e.emp_code || '');
+    if (!match) return;
+    const n = parseInt(match[2], 10);
+    if (n > max) {
+      max = n;
+      prefix = match[1];
+      width = match[2].length;
+    }
+  });
+  return `${prefix}${String(max + 1).padStart(width, '0')}`;
+}
+
+function Field({ label, hint, required, optional, children, wide }) {
+  return (
+    <label className={`block ${wide ? 'sm:col-span-2' : ''}`}>
+      <span className="flex items-baseline justify-between mb-1.5">
+        <span className="text-ink-700 font-semibold">
+          {label}
+          {required && <span className="text-brand-600"> *</span>}
+        </span>
+        {optional && <span className="text-[10px] text-ink-400">Optional</span>}
+      </span>
+      {children}
+      {hint && <span className="text-[10px] text-ink-400 block mt-1">{hint}</span>}
+    </label>
+  );
+}
+
+function SummaryRow({ label, value }) {
+  return (
+    <div className="flex justify-between gap-4 py-2 border-b border-cream-200 last:border-0">
+      <span className="text-ink-500">{label}</span>
+      <span className="font-semibold text-ink-900 text-right">{value || <span className="text-ink-300 font-normal">Not set</span>}</span>
+    </div>
+  );
+}
+
+export default function EmployeeFormModal({ employee, employees = [], currentRole, onClose, onSaved }) {
+  const showToast = useToast();
+  const isNew = !employee;
+  const formRef = useRef(null);
+  const suggestedCode = useMemo(() => nextEmployeeCode(employees), [employees]);
+  const [form, setForm] = useState(() => {
+    const initial = Object.fromEntries(Object.entries(FIELDS).map(([key, fallback]) => [key, employee?.[key] ?? fallback]));
+    if (isNew) initial.emp_code = suggestedCode;
+    return initial;
+  });
+  const [step, setStep] = useState(0);
+  const [sendInviteEmail, setSendInviteEmail] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+
+  // Only an owner can create or promote another owner.
+  const roleOptions = ROLES.filter((r) => r.value !== 'owner' || currentRole === 'owner' || employee?.system_role === 'owner');
+  const codeTaken = employees.some((e) => e.id !== employee?.id && e.emp_code?.toUpperCase() === form.emp_code.trim().toUpperCase());
+  const emailTaken = employees.some((e) => e.id !== employee?.id && e.email?.toLowerCase() === form.email.trim().toLowerCase());
+
+  const isLast = step === STEPS.length - 1;
+  const current = STEPS[step];
+
+  // Checks the fields on the visible step before moving on.
+  const validStep = () => {
+    if (!formRef.current.reportValidity()) return false;
+    if (current.id === 'personal' && (codeTaken || emailTaken)) {
+      showToast(codeTaken ? 'That employee code is already used.' : 'Someone already has that email.', 'error');
+      return false;
+    }
+    return true;
+  };
+
+  const goTo = (index) => {
+    // When adding, you can go back freely but must finish each step to go forward.
+    if (isNew && index > step && !validStep()) return;
+    if (isNew && index > step + 1) return;
+    setStep(index);
+  };
+
+  const save = async () => {
+    const payload = {
+      ...form,
+      emp_code: form.emp_code.trim().toUpperCase(),
+      name: form.name.trim(),
+      email: form.email.trim().toLowerCase(),
+      salary: parseFloat(form.salary) || 0,
+      leave_annual: parseInt(form.leave_annual, 10) || 0,
+      leave_sick: parseInt(form.leave_sick, 10) || 0
+    };
+    DATE_FIELDS.forEach((key) => {
+      if (!payload[key]) payload[key] = null;
+    });
+
+    setBusy(true);
+    try {
+      if (isNew) {
+        const { error } = await supabase.from('employees').insert([{ ...payload, status: 'Active', leave_unpaid_taken: 0 }]);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('employees').update(payload).eq('id', employee.id);
+        if (error) throw error;
+      }
+      onSaved();
+    } catch (err) {
+      setBusy(false);
+      return showToast(err.message, 'error');
+    }
+
+    if (isNew && sendInviteEmail) {
+      try {
+        await sendInvite(payload.email);
+        showToast(`${payload.name} added. Invitation emailed to ${payload.email}.`);
+      } catch (err) {
+        showToast(`${payload.name} was added, but the invitation email failed: ${err.message}. You can resend it from the directory.`, 'error');
+      }
+    } else {
+      showToast(isNew ? `${payload.name} added` : `${payload.name} updated`);
+    }
+    setBusy(false);
+    onClose();
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!validStep()) return;
+    if (isNew && !isLast) return setStep(step + 1);
+    save();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-ink-950/45 backdrop-blur-[3px] p-3 sm:p-6 overflow-y-auto"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      onKeyDown={(e) => e.key === 'Escape' && onClose()}
+    >
+      <div role="dialog" aria-modal="true" aria-label={isNew ? 'Add a team member' : `Edit ${employee.name}`} className="w-full max-w-5xl my-4 grid md:grid-cols-[17rem_1fr] rounded-3xl overflow-hidden shadow-lift border border-cream-300 bg-cream-50 text-xs">
+        {/* Left: steps and live preview */}
+        <aside className="relative p-6 text-cream-50 bg-gradient-to-b from-brand-800 via-brand-900 to-brand-950 texture-linen flex flex-col gap-6">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.16em] text-sand-300/80">{isNew ? 'New team member' : 'Edit team member'}</p>
+            <h2 className="font-display text-2xl font-semibold mt-1">{isNew ? 'Add a member' : 'Update details'}</h2>
+          </div>
+
+          <ol className="space-y-1">
+            {STEPS.map((s, i) => {
+              const done = isNew ? i < step : false;
+              const active = i === step;
+              return (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    onClick={() => goTo(i)}
+                    className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-left transition cursor-pointer ${active ? 'bg-cream-100 text-brand-900 shadow-md shadow-black/20' : 'hover:bg-white/[0.07]'}`}
+                  >
+                    <span
+                      className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 text-[11px] font-bold ring-1 ${
+                        active ? 'bg-brand-600 text-white ring-brand-600' : done ? 'bg-sage-500 text-white ring-sage-400' : 'ring-white/25 text-cream-200'
+                      }`}
+                    >
+                      {done ? <Check className="w-3.5 h-3.5" /> : i + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span className={`block font-semibold ${active ? '' : 'text-cream-50'}`}>{s.label}</span>
+                      <span className={`block text-[10px] truncate ${active ? 'text-ink-500' : 'text-cream-200/60'}`}>{s.hint}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+
+          {/* Live preview card */}
+          <div className="mt-auto hidden md:block rounded-2xl bg-cream-50 text-ink-800 p-4 shadow-lg shadow-black/20 space-y-3">
+            <p className="text-[9px] uppercase tracking-[0.16em] text-ink-400">Preview</p>
+            <div className="flex items-center gap-3">
+              <Avatar name={form.name} url={employee?.avatar} className="h-11 w-11 rounded-xl" />
+              <div className="min-w-0">
+                <p className="font-display text-sm font-semibold text-ink-900 truncate">{form.name || 'Full name'}</p>
+                <p className="text-[10px] text-ink-500 truncate">{form.role || 'Job title'}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <span className="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100 font-mono text-[10px]">{form.emp_code || 'CODE'}</span>
+              <span className="px-2 py-0.5 rounded-full bg-sage-50 text-sage-700 ring-1 ring-inset ring-sage-200 text-[10px]">{form.department}</span>
+              <span className="px-2 py-0.5 rounded-full bg-sand-50 text-sand-700 ring-1 ring-inset ring-sand-200 text-[10px]">{roleLabel(form.system_role)}</span>
+            </div>
+          </div>
+        </aside>
+
+        {/* Right: the current step */}
+        <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col min-h-[34rem]">
+          <header className="flex items-start justify-between gap-3 px-6 sm:px-8 pt-6 pb-4 border-b border-cream-300">
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.14em] text-brand-600 font-semibold">
+                Step {step + 1} of {STEPS.length}
+              </p>
+              <h3 className="font-display text-xl font-semibold text-ink-900 mt-0.5">{current.label}</h3>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg text-ink-400 hover:text-ink-700 hover:bg-cream-200 cursor-pointer">
+              <X className="w-5 h-5" />
+            </button>
+          </header>
+          <div className="h-1 bg-cream-200">
+            <div className="h-full bg-gradient-to-r from-brand-600 to-sand-300 transition-all duration-300" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+          </div>
+
+          <div className="flex-1 px-6 sm:px-8 py-6">
+            {current.id === 'personal' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Full legal name" required wide>
+                  <input required autoFocus placeholder="As written on the passport" value={form.name} onChange={set('name')} className={inputClass} />
+                </Field>
+                <Field label="Work email" required hint={isNew ? 'They will sign in with this email.' : 'Changing this does not change their login email.'}>
+                  <input required type="email" placeholder="name@company.com" value={form.email} onChange={set('email')} className={`${inputClass} ${emailTaken ? '!border-brand-400' : ''}`} />
+                  {emailTaken && <span className="text-[10px] text-brand-700 block mt-1">Someone already has this email.</span>}
+                </Field>
+                <Field label="Phone" optional>
+                  <input type="tel" placeholder="+971 50 000 0000" value={form.phone} onChange={set('phone')} className={inputClass} />
+                </Field>
+                <Field label="Employee code" required hint={isNew ? `Suggested automatically. You can change it.` : undefined}>
+                  <input required placeholder="EMP-101" value={form.emp_code} onChange={set('emp_code')} className={`${inputClass} font-mono uppercase ${codeTaken ? '!border-brand-400' : ''}`} />
+                  {codeTaken && <span className="text-[10px] text-brand-700 block mt-1">This code is already used.</span>}
+                </Field>
+                <Field label="Date of birth" optional hint="Used for birthday reminders.">
+                  <input type="date" value={form.birth_date || ''} onChange={set('birth_date')} className={inputClass} />
+                </Field>
+              </div>
+            )}
+
+            {current.id === 'job' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Job title" required>
+                  <input required autoFocus placeholder="e.g. Accountant" value={form.role} onChange={set('role')} className={inputClass} />
+                </Field>
+                <Field label="Department" required>
+                  <select value={form.department} onChange={set('department')} className={inputClass}>
+                    {DEPARTMENTS.map((d) => (
+                      <option key={d}>{d}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Work location">
+                  <input value={form.location} onChange={set('location')} className={inputClass} />
+                </Field>
+                <Field label="Work schedule">
+                  <input placeholder="Mon–Fri, 9:00–18:00" value={form.work_schedule} onChange={set('work_schedule')} className={inputClass} />
+                </Field>
+                <Field label="Monthly salary" required wide>
+                  <span className="relative block">
+                    <input required type="number" min="0" step="any" placeholder="0" value={form.salary} onChange={set('salary')} className={`${inputClass} font-mono pr-14 text-sm`} />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 font-semibold">{CURRENCY}</span>
+                  </span>
+                </Field>
+                <Field label="Annual leave days" hint="Days they can still take this year.">
+                  <input type="number" min="0" value={form.leave_annual} onChange={set('leave_annual')} className={inputClass} />
+                </Field>
+                <Field label="Sick leave days">
+                  <input type="number" min="0" value={form.leave_sick} onChange={set('leave_sick')} className={inputClass} />
+                </Field>
+              </div>
+            )}
+
+            {current.id === 'access' && (
+              <div className="space-y-4">
+                <p className="text-ink-500">Choose what this person can see and do after they sign in. You can change it at any time.</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="System access level">
+                  {roleOptions.map((r) => {
+                    const info = ROLE_INFO[r.value];
+                    const Icon = info.icon;
+                    const selected = form.system_role === r.value;
+                    return (
+                      <button
+                        key={r.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => setForm({ ...form, system_role: r.value })}
+                        className={`relative text-left p-4 rounded-2xl border transition cursor-pointer ${
+                          selected ? 'bg-white border-brand-400 ring-4 ring-brand-100 shadow-card' : 'bg-white/60 border-cream-300 hover:border-sand-300 hover:bg-white'
+                        }`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <span className={`p-2 rounded-xl ${selected ? 'bg-brand-600 text-white' : 'bg-cream-200 text-ink-600'}`}>
+                            <Icon className="w-4 h-4" />
+                          </span>
+                          <span className="font-display text-[15px] font-semibold text-ink-900">{r.label}</span>
+                          {selected && <Check className="w-4 h-4 text-brand-600 ml-auto" />}
+                        </span>
+                        <span className="block text-ink-500 mt-2 leading-relaxed">{info.text}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <label className="flex items-center gap-3 p-3.5 rounded-xl bg-white border border-cream-300 cursor-pointer">
+                  <input type="checkbox" checked={form.is_activated} onChange={set('is_activated')} className="h-4 w-4 accent-brand-600" />
+                  <span>
+                    <span className="block font-semibold text-ink-800">Account active</span>
+                    <span className="block text-[10px] text-ink-400">Untick to block this person from signing in.</span>
+                  </span>
+                </label>
+              </div>
+            )}
+
+            {current.id === 'documents' && (
+              <div className="space-y-4">
+                <p className="text-ink-500 flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-sand-500" /> These are optional. The system reminds HR 30 days before a passport or visa expires.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field label="National ID / Emirates ID" optional>
+                    <input value={form.national_id} onChange={set('national_id')} className={`${inputClass} font-mono`} />
+                  </Field>
+                  <Field label="Visa status" optional>
+                    <input placeholder="Employment visa / Citizen" value={form.visa_status} onChange={set('visa_status')} className={inputClass} />
+                  </Field>
+                  <Field label="Passport number" optional>
+                    <input value={form.passport_number} onChange={set('passport_number')} className={`${inputClass} font-mono uppercase`} />
+                  </Field>
+                  <Field label="Passport expiry" optional>
+                    <input type="date" value={form.passport_expiry || ''} onChange={set('passport_expiry')} className={inputClass} />
+                  </Field>
+                  <Field label="Visa expiry" optional>
+                    <input type="date" value={form.visa_expiry || ''} onChange={set('visa_expiry')} className={inputClass} />
+                  </Field>
+                </div>
+              </div>
+            )}
+
+            {current.id === 'review' && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="card p-4">
+                  <p className="font-display text-sm font-semibold text-ink-900 mb-1">Person</p>
+                  <SummaryRow label="Name" value={form.name} />
+                  <SummaryRow label="Email" value={form.email} />
+                  <SummaryRow label="Phone" value={form.phone} />
+                  <SummaryRow label="Employee code" value={form.emp_code.toUpperCase()} />
+                  <SummaryRow label="Date of birth" value={form.birth_date} />
+                </div>
+                <div className="card p-4">
+                  <p className="font-display text-sm font-semibold text-ink-900 mb-1">Job</p>
+                  <SummaryRow label="Job title" value={form.role} />
+                  <SummaryRow label="Department" value={form.department} />
+                  <SummaryRow label="Salary" value={form.salary !== '' ? formatMoney(form.salary) : ''} />
+                  <SummaryRow label="Leave" value={`${form.leave_annual} annual · ${form.leave_sick} sick`} />
+                  <SummaryRow label="Access" value={roleLabel(form.system_role)} />
+                </div>
+                {isNew && (
+                  <label
+                    className={`lg:col-span-2 flex items-start gap-3 p-4 rounded-2xl border cursor-pointer transition ${
+                      sendInviteEmail ? 'bg-sage-50 border-sage-200' : 'bg-white border-cream-300'
+                    }`}
+                  >
+                    <input type="checkbox" checked={sendInviteEmail} onChange={(e) => setSendInviteEmail(e.target.checked)} className="h-4 w-4 mt-0.5 accent-sage-600" />
+                    <span>
+                      <span className="flex items-center gap-2 font-semibold text-ink-900">
+                        <Mail className="w-4 h-4 text-sage-600" /> Send a welcome invitation to {form.email || 'their email'}
+                      </span>
+                      <span className="block text-ink-500 mt-1">They get an email with a link to choose their own password and sign in. You can also send it later from the team directory.</span>
+                    </span>
+                  </label>
+                )}
+              </div>
+            )}
+          </div>
+
+          <footer className="flex items-center justify-between gap-2 px-6 sm:px-8 py-4 border-t border-cream-300 bg-cream-100/60">
+            {isNew ? (
+              <button type="button" onClick={() => (step ? setStep(step - 1) : onClose())} className={buttonClass.ghost}>
+                {step ? (
+                  <>
+                    <ChevronLeft className="w-4 h-4" /> Back
+                  </>
+                ) : (
+                  'Cancel'
+                )}
+              </button>
+            ) : (
+              <button type="button" onClick={onClose} className={buttonClass.ghost}>
+                Cancel
+              </button>
+            )}
+            <div className="flex gap-2">
+              {!isNew && !isLast && (
+                <button type="button" onClick={() => goTo(step + 1)} className={buttonClass.secondary}>
+                  Next section <ChevronRight className="w-4 h-4" />
+                </button>
+              )}
+              <button type="submit" disabled={busy} className={buttonClass.primary}>
+                {busy ? 'Saving...' : !isNew ? 'Save changes' : isLast ? (sendInviteEmail ? 'Add & send invite' : 'Add member') : (
+                  <>
+                    Continue <ChevronRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            </div>
+          </footer>
+        </form>
+      </div>
+    </div>
+  );
+}

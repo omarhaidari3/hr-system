@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 .env
 .env.*
+
+# Allow the example env file
+!.env.example
