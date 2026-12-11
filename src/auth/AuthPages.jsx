@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, KeyRound, Lock, Mail, Shield } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { COMPANY } from '../lib/config';
+import { clearPasswordLink } from './passwordLink';
 import { SERVER_UNREACHABLE, isNetworkError } from '../lib/errors';
 
 const inputClass =
@@ -212,6 +213,11 @@ export function SetPasswordPage({ session }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // A dead link has been shown once; don't keep redirecting here.
+  useEffect(() => {
+    if (!session) clearPasswordLink();
+  }, [session]);
+
   if (!session) {
     return (
       <AuthCard icon={<KeyRound className="w-6 h-6" />} title="Link expired" subtitle="This link is invalid or has already been used">
@@ -234,7 +240,10 @@ export function SetPasswordPage({ session }) {
     const { error: updateError } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (updateError) setError(friendlyError(updateError.message));
-    else navigate('/', { replace: true });
+    else {
+      clearPasswordLink();
+      navigate('/', { replace: true });
+    }
   };
 
   return (

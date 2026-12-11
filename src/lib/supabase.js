@@ -1,3 +1,5 @@
+// Must run before the client is created: it reads the invite/reset marker from the address.
+import '../auth/passwordLink';
 import { createClient } from '@supabase/supabase-js';
 
 // The project address and the public "anon" key are safe to ship to the browser:

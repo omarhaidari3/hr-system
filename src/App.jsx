@@ -5,6 +5,7 @@ import Workspace from './Workspace';
 import { FullScreenMessage } from './components/FullScreenMessage';
 import { SERVER_UNREACHABLE } from './lib/errors';
 import { supabaseUrl } from './lib/supabase';
+import { mustSetPassword, passwordLinkExpired } from './auth/passwordLink';
 
 // One website for everyone. After sign-in, Workspace decides what each person sees
 // based on their role in the employees table.
@@ -30,12 +31,21 @@ export default function App() {
     );
   }
 
+  const guard = (element) => <PasswordGate session={session}>{element}</PasswordGate>;
+
   return (
     <Routes>
-      <Route path="/login" element={session ? <Navigate to="/" replace /> : <LoginPage />} />
+      <Route path="/login" element={guard(session ? <Navigate to="/" replace /> : <LoginPage />)} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/set-password" element={<SetPasswordPage session={session} />} />
-      <Route path="/*" element={session ? <Workspace key={session.user.id} session={session} /> : <Navigate to="/login" replace />} />
+      <Route path="/*" element={guard(session ? <Workspace key={session.user.id} session={session} /> : <Navigate to="/login" replace />)} />
     </Routes>
   );
+}
+
+// Opened from an invite or reset email: choose a password before anything else.
+// Checked on every render (not once), so it stops as soon as the password is saved.
+function PasswordGate({ session, children }) {
+  const toSetPassword = session ? mustSetPassword() : passwordLinkExpired();
+  return toSetPassword ? <Navigate to="/set-password" replace /> : children;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { markMustSetPassword } from './passwordLink';
 
 const CONNECT_TIMEOUT_MS = 10000;
 
@@ -39,7 +40,10 @@ export function useSession() {
         setLoading(false);
       });
 
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => setSession(newSession));
+    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (event === 'PASSWORD_RECOVERY') markMustSetPassword();
+      setSession(newSession);
+    });
     return () => {
       clearTimeout(timer);
       data.subscription.unsubscribe();
