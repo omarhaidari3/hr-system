@@ -2,27 +2,31 @@ import { CalendarCheck, Clock, Coins, FileText, PieChart, Users } from 'lucide-r
 import { DEPT_COLORS, can, formatMoney } from '../../lib/config';
 
 const TONES = {
-  brand: { bar: 'from-brand-500 to-brand-700', chip: 'bg-brand-50 text-brand-600 ring-brand-100', label: 'text-brand-700' },
-  sage: { bar: 'from-sage-400 to-sage-600', chip: 'bg-sage-50 text-sage-600 ring-sage-100', label: 'text-sage-700' },
-  sand: { bar: 'from-sand-300 to-sand-500', chip: 'bg-sand-50 text-sand-600 ring-sand-100', label: 'text-sand-700' },
-  ink: { bar: 'from-ink-300 to-ink-500', chip: 'bg-cream-100 text-ink-600 ring-cream-300', label: 'text-ink-600' }
+  brand: { bar: 'border-l-brand-600', icon: 'text-brand-600' },
+  sage: { bar: 'border-l-sage-600', icon: 'text-sage-700' },
+  sand: { bar: 'border-l-sand-400', icon: 'text-sand-700' },
+  ink: { bar: 'border-l-ink-400', icon: 'text-ink-500' }
 };
 
 function Kpi({ label, value, note, icon, tone = 'brand', onClick }) {
   const t = TONES[tone];
+  // "39,000 AED" -> big number, small currency
+  const [number, unit] = String(value).split(' ');
   return (
     <button
       onClick={onClick}
       disabled={!onClick}
-      className="group card relative overflow-hidden p-5 pt-6 flex items-start justify-between text-left transition enabled:hover:-translate-y-0.5 enabled:hover:shadow-lift enabled:cursor-pointer"
+      className={`group card border-l-4 ${t.bar} p-5 flex items-start justify-between text-left transition-colors enabled:hover:bg-white enabled:hover:border-ink-300 enabled:cursor-pointer`}
     >
-      <span className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${t.bar}`} />
       <div className="min-w-0">
-        <span className={`text-[10px] font-semibold uppercase tracking-[0.12em] ${t.label}`}>{label}</span>
-        <h3 className={`font-display font-semibold text-ink-900 mt-1.5 tabular-nums truncate ${String(value).length > 7 ? 'text-2xl' : 'text-3xl'}`} title={String(value)}>{value}</h3>
+        <span className="text-xs font-semibold text-ink-600">{label}</span>
+        <h3 className={`font-mono font-medium text-ink-900 mt-1.5 tabular-nums whitespace-nowrap ${number.length > 4 ? 'text-2xl' : 'text-3xl'}`} title={String(value)}>
+          {number}
+          {unit && <span className="ml-1 text-xs font-sans font-semibold text-ink-500">{unit}</span>}
+        </h3>
         <p className="text-[11px] text-ink-500 mt-1">{note}</p>
       </div>
-      <div className={`p-2.5 rounded-xl ring-1 ring-inset ${t.chip}`}>{icon}</div>
+      <div className={`pt-0.5 ${t.icon}`}>{icon}</div>
     </button>
   );
 }
@@ -82,7 +86,7 @@ export default function DashboardTab({ data, role, goTo }) {
           {total === 0 ? (
             <p className="text-center text-xs text-ink-400 py-8">No employees yet.</p>
           ) : (
-            <div className="flex flex-col sm:flex-row items-center justify-around gap-6 pt-2">
+            <div className="flex flex-col xl:flex-row items-center justify-around gap-6 pt-2">
               <div className="relative w-40 h-40 flex items-center justify-center shrink-0">
                 <svg viewBox="0 0 36 36" className="w-36 h-36 -rotate-90" role="img" aria-label="Employees by department">
                   <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#F2EBE2" strokeWidth="4.5" />
@@ -92,7 +96,7 @@ export default function DashboardTab({ data, role, goTo }) {
                 </svg>
                 <div className="absolute flex flex-col items-center">
                   <span className="font-display text-3xl font-semibold text-ink-900">{total}</span>
-                  <span className="text-[10px] text-ink-400 uppercase font-semibold">People</span>
+                  <span className="text-[11px] text-ink-500 font-display italic">people</span>
                 </div>
               </div>
               <div className="space-y-2 flex-1 w-full text-xs">
@@ -102,7 +106,7 @@ export default function DashboardTab({ data, role, goTo }) {
                       <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
                       {s.dept}
                     </span>
-                    <span className="font-mono text-ink-500">
+                    <span className="font-mono text-ink-500 whitespace-nowrap pl-3">
                       <strong className="text-ink-800">{s.count}</strong> ({s.percent}%)
                     </span>
                   </div>

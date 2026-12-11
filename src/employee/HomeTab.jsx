@@ -5,21 +5,22 @@ import { formatMoney } from '../lib/config';
 import { formatDate, formatDuration, formatTime, getLocalDateString } from '../lib/dates';
 import { useToast } from '../components/toastContext';
 import { Card, StatusBadge } from '../components/ui';
+import { buttonClass } from '../components/styles';
 
 function QuickAction({ icon, color, title, subtitle, onClick }) {
   return (
     <button
       onClick={onClick}
-      className="group card p-5 flex items-center justify-between text-left transition hover:-translate-y-0.5 hover:shadow-lift hover:border-sand-300 cursor-pointer"
+      className="group card p-5 flex items-center justify-between text-left transition-colors hover:bg-white hover:border-ink-400 cursor-pointer"
     >
       <div className="flex items-center gap-3.5">
-        <div className={`p-3 rounded-xl ring-1 ring-inset ring-black/5 ${color}`}>{icon}</div>
+        <div className={`p-2.5 rounded-md border border-current/20 ${color}`}>{icon}</div>
         <div>
-          <h3 className="font-display font-semibold text-[15px] text-ink-900">{title}</h3>
-          <p className="text-xs text-ink-400">{subtitle}</p>
+          <h3 className="font-display font-semibold text-base text-ink-900">{title}</h3>
+          <p className="text-xs text-ink-500">{subtitle}</p>
         </div>
       </div>
-      <ChevronRight className="w-4 h-4 text-ink-300 group-hover:text-brand-600 group-hover:translate-x-0.5 transition" />
+      <ChevronRight className="w-4 h-4 text-ink-300 group-hover:text-brand-600 transition-colors" />
     </button>
   );
 }
@@ -79,17 +80,16 @@ function ShiftCard({ profile, data }) {
   };
 
   return (
-    <div className="card rounded-3xl relative overflow-hidden p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-      <div aria-hidden className={`pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full border-[18px] ${isWorking ? 'border-sage-100' : 'border-cream-200'}`} />
+    <div className={`card ruled relative overflow-hidden p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 border-l-4 ${isWorking ? '!border-l-sage-600' : '!border-l-ink-300'}`}>
       <div className="space-y-2 text-center sm:text-left">
         <div className="flex items-center gap-2 justify-center sm:justify-start">
-          <span className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-[0.12em] ring-1 ring-inset ${isWorking ? 'bg-sage-50 text-sage-700 ring-sage-200' : 'bg-cream-100 text-ink-500 ring-cream-300'}`}>
-            <span className={`h-2 w-2 rounded-full ${isWorking ? 'bg-sage-500 animate-pulse' : 'bg-ink-300'}`} />
+          <span className={`stamp ${isWorking ? 'bg-sage-50 text-sage-800 border-sage-500' : 'bg-cream-100 text-ink-600 border-ink-300'}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${isWorking ? 'bg-sage-600' : 'bg-ink-300'}`} />
             {isWorking ? 'On shift' : 'Off duty'}
           </span>
         </div>
-        <h2 className="font-display text-5xl sm:text-6xl font-semibold text-ink-900 tabular-nums tracking-tight">{duration}</h2>
-        <p className="text-xs text-ink-400">
+        <h2 className="font-mono text-5xl sm:text-6xl font-medium text-ink-900 tabular-nums tracking-tight">{duration}</h2>
+        <p className="text-xs text-ink-500">
           {isWorking
             ? `Shift started at ${formatTime(attendanceToday.clock_in)}`
             : attendanceToday?.clock_out
@@ -100,11 +100,7 @@ function ShiftCard({ profile, data }) {
       <button
         disabled={busy}
         onClick={handleClock}
-        className={`relative px-9 py-4 rounded-2xl font-semibold text-sm text-white ring-1 ring-inset ring-white/15 shadow-lg transition active:translate-y-px cursor-pointer flex items-center gap-2.5 disabled:opacity-60 bg-gradient-to-b ${
-          isWorking
-            ? 'from-brand-500 to-brand-700 hover:from-brand-600 hover:to-brand-800 shadow-brand-900/25'
-            : 'from-sage-500 to-sage-700 hover:from-sage-600 hover:to-sage-800 shadow-sage-900/25'
-        }`}
+        className={`${isWorking ? buttonClass.primary : buttonClass.success} !px-9 !py-4 text-sm`}
       >
         <Clock className="w-5 h-5" />
         {busy ? 'Saving...' : isWorking ? 'Clock out' : 'Clock in'}

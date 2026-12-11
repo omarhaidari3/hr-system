@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, Home, Info, KeyRound, LogOut, MessageSquare, Printer } from 'lucide-react';
+import { Home, Info, KeyRound, LogOut, MessageSquare, Printer } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Avatar, Modal } from '../components/ui';
 import ChatPanel from '../components/ChatPanel';
@@ -7,56 +7,27 @@ import OfficialLetter from '../components/OfficialLetter';
 import ProfileModal from '../components/ProfileModal';
 import ChangePasswordModal from '../components/ChangePasswordModal';
 import HomeTab from './HomeTab';
+import NotificationsPanel from '../components/NotificationsPanel';
+import { timeAgo } from '../lib/dates';
 import { DocumentRequestModal, GeneralRequestModal, LeaveRequestModal } from './RequestModals';
 import { useEmployeeData } from './useEmployeeData';
 
 function NotificationBell({ notifications, onOpen }) {
-  const [open, setOpen] = useState(false);
-  const unread = notifications.filter((n) => !n.is_read).length;
-
+  const items = notifications.map((n) => ({
+    id: n.id,
+    title: n.title,
+    message: n.message,
+    tone: 'info',
+    unread: !n.is_read,
+    time: timeAgo(n.created_at)
+  }));
   return (
-    <div className="relative">
-      <button
-        aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
-        onClick={() => {
-          setOpen(!open);
-          if (!open && unread) onOpen();
-        }}
-        className="relative p-2.5 rounded-xl text-cream-100 hover:bg-white/10 transition cursor-pointer"
-      >
-        <Bell className="w-4 h-4" />
-        {unread > 0 && (
-          <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-brand-600 ring-2 ring-cream-50 text-[10px] font-bold text-white flex items-center justify-center">
-            {unread}
-          </span>
-        )}
-      </button>
-      {open && (
-        <div className="absolute right-0 mt-2 w-80 card !bg-white text-ink-800 shadow-lift z-40 p-4 space-y-3">
-          <div className="flex justify-between items-center border-b border-ink-100 pb-2">
-            <h4 className="font-bold text-xs text-ink-900">Notifications</h4>
-            <span className="text-[10px] text-ink-400">{notifications.length} total</span>
-          </div>
-          <div className="max-h-72 overflow-y-auto space-y-2">
-            {notifications.length === 0 ? (
-              <p className="text-[11px] text-ink-400 text-center py-4">No notifications yet.</p>
-            ) : (
-              notifications.map((n) => (
-                <div key={n.id} className="p-2.5 bg-cream-50 border border-cream-300 rounded-xl text-xs space-y-0.5">
-                  <p className="font-bold text-brand-600 text-[11px] flex items-center gap-1.5">
-                    <Info className="w-3.5 h-3.5" /> {n.title}
-                  </p>
-                  <p className="text-ink-600 text-[11px]">{n.message}</p>
-                  <span className="text-[9px] text-ink-400">
-                    {new Date(n.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-    </div>
+    <NotificationsPanel
+      variant="dark"
+      items={items}
+      onOpen={() => items.some((i) => i.unread) && onOpen()}
+      emptyText="No notifications yet. Replies from HR will show up here."
+    />
   );
 }
 
@@ -85,10 +56,10 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
   return (
     <div className="flex h-screen w-full font-sans text-ink-800 antialiased overflow-hidden">
       <div className="flex-1 flex flex-col h-full overflow-hidden">
-        <header className="relative shrink-0 px-4 sm:px-10 text-cream-50 bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 texture-linen">
+        <header className="relative shrink-0 px-4 sm:px-10 text-cream-50 bg-brand-800 texture-linen">
           <div className="max-w-5xl mx-auto pt-5 pb-14 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-              <Avatar url={profile.avatar} name={profile.name} className="h-12 w-12 rounded-2xl ring-2 ring-sand-300/60" />
+              <Avatar url={profile.avatar} name={profile.name} className="h-12 w-12 rounded-full ring-2 ring-sand-300/60" />
               <div className="min-w-0">
                 <p className="text-[11px] text-sand-200/80">{greeting}</p>
                 <div className="flex items-center gap-2">
@@ -108,7 +79,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
               {onSwitchToManagement && (
                 <button
                   onClick={onSwitchToManagement}
-                  className="px-3 py-2 bg-sand-300 text-brand-900 hover:bg-sand-200 text-xs font-semibold rounded-xl cursor-pointer transition"
+                  className="px-3 py-2 bg-sand-300 text-brand-900 border border-sand-500 hover:bg-sand-200 text-xs font-semibold rounded-md cursor-pointer transition-colors"
                 >
                   ← Management
                 </button>
@@ -136,13 +107,13 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
 
         <nav className="relative z-10 -mt-7 px-4 sm:px-10">
           <div className="max-w-5xl mx-auto flex">
-            <div className="inline-flex gap-1 p-1 rounded-2xl bg-cream-50 ring-1 ring-cream-300 shadow-card">
+            <div className="inline-flex rounded-md bg-cream-50 border border-ink-300 shadow-paper overflow-hidden divide-x divide-ink-200">
               {[...TABS, { id: 'profile', label: 'My profile', icon: Info }].map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
                   onClick={() => (id === 'profile' ? setModal('profile') : setTab(id))}
-                  className={`px-4 py-2 text-xs font-semibold rounded-xl transition flex items-center gap-1.5 cursor-pointer ${
-                    tab === id ? 'bg-brand-600 text-white shadow-sm' : 'text-ink-600 hover:bg-cream-200'
+                  className={`px-4 py-2.5 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    tab === id ? 'bg-brand-600 text-cream-50' : 'text-ink-700 hover:bg-cream-200'
                   }`}
                 >
                   {Icon && <Icon className="w-3.5 h-3.5" />}
@@ -157,7 +128,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
           {tab === 'home' && <HomeTab profile={profile} data={data} onOpen={setModal} onPrint={setPrintingDoc} />}
 
           {tab === 'chat' && (
-            <div className="flex h-[72vh] max-w-4xl mx-auto card rounded-3xl overflow-hidden flex-col">
+            <div className="flex h-[72vh] max-w-4xl mx-auto card overflow-hidden flex-col">
               <ChatPanel
                 key={profile.id}
                 employeeId={profile.id}
@@ -194,7 +165,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
           actions={
             <button
               onClick={() => window.print()}
-              className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-bold flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-cream-50 border border-brand-800 rounded-md font-semibold flex items-center gap-2 cursor-pointer"
             >
               <Printer className="w-4 h-4" /> Print / Save PDF
             </button>

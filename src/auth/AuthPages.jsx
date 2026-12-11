@@ -7,9 +7,9 @@ import { clearPasswordLink } from './passwordLink';
 import { SERVER_UNREACHABLE, isNetworkError } from '../lib/errors';
 
 const inputClass =
-  'w-full pl-10 pr-4 py-3 bg-white border border-cream-300 rounded-xl text-ink-900 placeholder:text-ink-300 outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100';
+  'w-full pl-10 pr-4 py-3 bg-white border border-ink-300 rounded-md text-ink-900 placeholder:text-ink-300 outline-none transition-colors focus:border-brand-600 focus:shadow-[inset_0_-2px_0_var(--color-brand-600)]';
 const buttonClass =
-  'w-full py-3 rounded-xl font-semibold text-white bg-gradient-to-b from-brand-500 to-brand-700 hover:from-brand-600 hover:to-brand-800 ring-1 ring-inset ring-white/10 shadow-lg shadow-brand-900/20 active:translate-y-px disabled:opacity-60 transition cursor-pointer';
+  'w-full py-3 rounded-md font-semibold text-cream-50 bg-brand-600 border border-brand-800 hover:bg-brand-700 shadow-[0_2px_0_var(--color-brand-900)] active:shadow-none active:translate-y-px disabled:opacity-60 transition-colors cursor-pointer';
 
 const friendlyError = (message = '') => {
   if (isNetworkError({ message })) return SERVER_UNREACHABLE;
@@ -22,50 +22,66 @@ const friendlyError = (message = '') => {
   return message || 'Something went wrong. Please try again.';
 };
 
+const OFFICE_DESK = [
+  ['Clock in & out', 'every day'],
+  ['Leave & time off', 'approved by HR'],
+  ['Official letters', 'signed & stamped'],
+  ['Advances & loans', 'on request']
+];
+
+// The company's initials, e.g. "Executive Enterprises LLC" -> "EE".
+const initials = COMPANY.name
+  .split(/\s+/)
+  .filter((w) => /^[A-Z]/.test(w) && !/^(LLC|LTD|INC|FZE|FZCO|CO)\.?$/i.test(w))
+  .slice(0, 2)
+  .map((w) => w[0])
+  .join('');
+
 function AuthCard({ icon, title, subtitle, children }) {
   return (
-    <div className="min-h-screen w-full grid lg:grid-cols-[1.05fr_1fr] font-sans text-ink-800">
-      {/* Brand panel */}
-      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden p-12 text-cream-50 bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 texture-linen">
-        <div aria-hidden className="absolute -right-32 -bottom-32 h-[28rem] w-[28rem] rounded-full border-[40px] border-sand-300/10" />
-        <div aria-hidden className="absolute right-24 bottom-24 h-40 w-40 rounded-full border-[14px] border-sage-400/20" />
-        <div className="relative flex items-center gap-3">
-          <div className="h-11 w-11 rounded-full bg-cream-100 text-brand-700 flex items-center justify-center ring-2 ring-sand-300/60 ring-offset-2 ring-offset-brand-800">
-            <Shield className="w-5 h-5" />
+    <div className="min-h-screen w-full grid lg:grid-cols-[1fr_1fr] font-sans text-ink-800">
+      {/* Letterhead panel */}
+      <aside className="relative hidden lg:flex flex-col justify-between p-12 xl:p-16 text-cream-100 bg-brand-800 texture-linen">
+        <div className="flex items-center gap-4">
+          <div className="h-14 w-14 rounded-full border-2 border-sand-300/80 outline outline-1 outline-offset-[3px] outline-sand-300/40 flex items-center justify-center font-display text-xl text-sand-200 -rotate-6">
+            {initials || 'HR'}
           </div>
-          <div className="leading-tight">
-            <span className="font-display text-lg font-semibold block">HR Workspace</span>
-            <span className="text-[10px] uppercase tracking-[0.16em] text-sand-300/80">{COMPANY.name}</span>
+          <div className="leading-snug">
+            <span className="font-display text-xl block text-cream-50">{COMPANY.name}</span>
+            <span className="text-xs text-sand-200/80">Staff office</span>
           </div>
         </div>
-        <div className="relative max-w-md space-y-5">
-          <span className="block h-1 w-12 rounded-full bg-sand-300" />
-          <h2 className="font-display text-4xl xl:text-5xl font-medium leading-[1.1]">
-            Your people, <em className="text-sand-200 font-normal">beautifully</em> organised.
+
+        <div className="max-w-md space-y-6">
+          <h2 className="font-display text-4xl xl:text-[2.75rem] leading-[1.15] text-cream-50">
+            The front desk
+            <br />
+            for everyone who works here.
           </h2>
-          <p className="text-sm text-cream-200/80 leading-relaxed">
-            Attendance, leave, documents and requests for the whole team, in one calm place.
-          </p>
+          <ul className="font-mono text-[12.5px] text-cream-200/90 space-y-2.5">
+            {OFFICE_DESK.map(([what, how]) => (
+              <li key={what} className="flex items-baseline gap-2">
+                <span>{what}</span>
+                <span aria-hidden className="flex-1 border-b border-dotted border-cream-200/35 translate-y-[-3px]" />
+                <span className="text-sand-200">{how}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="relative flex items-center gap-6 text-[11px] text-cream-200/70">
-          <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-sage-400" /> Secure sign-in</span>
-          <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-sand-300" /> Live updates</span>
-          <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-cream-200" /> {COMPANY.country}</span>
-        </div>
+
+        <p className="text-[11px] text-cream-200/60 border-t border-cream-200/15 pt-4 max-w-md">{COMPANY.address}</p>
       </aside>
 
       {/* Form */}
       <main className="flex items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-sm space-y-7">
           <div className="space-y-3">
-            <div className="h-12 w-12 rounded-2xl bg-gradient-to-b from-brand-500 to-brand-700 text-white flex items-center justify-center shadow-lg shadow-brand-900/20 ring-1 ring-inset ring-white/10">
-              {icon}
-            </div>
-            <h1 className="font-display text-3xl font-semibold text-ink-900">{title}</h1>
-            <p className="text-sm text-ink-500">{subtitle}</p>
+            <div className="h-11 w-11 rounded-full border-2 border-brand-600 text-brand-700 flex items-center justify-center">{icon}</div>
+            <h1 className="font-display text-3xl font-semibold text-ink-900"><span className="hand-underline">{title}</span></h1>
+            <p className="text-sm text-ink-600 leading-relaxed">{subtitle}</p>
           </div>
           {children}
-          <p className="text-[11px] text-ink-400 pt-4 border-t border-cream-300 lg:hidden">{COMPANY.name}</p>
+          <p className="text-[11px] text-ink-400 pt-4 border-t border-ink-200 lg:hidden">{COMPANY.name}</p>
         </div>
       </main>
     </div>
@@ -77,7 +93,7 @@ function Message({ type, children }) {
   return (
     <div
       role={isError ? 'alert' : 'status'}
-      className={`p-3 rounded-xl border text-xs flex items-start gap-2 ${
+      className={`p-3 rounded-md border-l-4 border text-xs flex items-start gap-2 ${
         isError ? 'bg-brand-50 border-brand-200 text-brand-800' : 'bg-sage-50 border-sage-200 text-sage-800'
       }`}
     >
@@ -118,7 +134,7 @@ export function LoginPage() {
   };
 
   return (
-    <AuthCard icon={<Shield className="w-6 h-6" />} title="Welcome back" subtitle={`Sign in to the ${COMPANY.name} workspace with your work email.`}>
+    <AuthCard icon={<Shield className="w-5 h-5" />} title="Welcome back" subtitle="Use your work email and the password you chose.">
       {error && <Message type="error">{error}</Message>}
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <IconInput
@@ -174,7 +190,7 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <AuthCard icon={<KeyRound className="w-6 h-6" />} title="Reset your password" subtitle="We'll email you a link to choose a new password">
+    <AuthCard icon={<KeyRound className="w-5 h-5" />} title="Reset your password" subtitle="We'll email you a link to choose a new password">
       {error && <Message type="error">{error}</Message>}
       {sent ? (
         <Message type="success">If an account exists for {email}, a reset link is on its way. Check your inbox (and spam folder).</Message>
@@ -220,7 +236,7 @@ export function SetPasswordPage({ session }) {
 
   if (!session) {
     return (
-      <AuthCard icon={<KeyRound className="w-6 h-6" />} title="Link expired" subtitle="This link is invalid or has already been used">
+      <AuthCard icon={<KeyRound className="w-5 h-5" />} title="Link expired" subtitle="This link is invalid or has already been used">
         <Message type="error">Please request a new link. Links only work once and expire after a while.</Message>
         <p className="text-center text-xs">
           <Link to="/forgot-password" className="text-brand-600 hover:text-brand-700 font-semibold">
@@ -248,7 +264,7 @@ export function SetPasswordPage({ session }) {
 
   return (
     <AuthCard
-      icon={<KeyRound className="w-6 h-6" />}
+      icon={<KeyRound className="w-5 h-5" />}
       title={`Welcome to ${COMPANY.name}`}
       subtitle={`Choose a password for ${session.user.email}. You will use it with this email every time you sign in.`}
     >

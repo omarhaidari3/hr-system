@@ -214,13 +214,13 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-ink-950/45 backdrop-blur-[3px] p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-ink-950/50 p-3 sm:p-6 overflow-y-auto"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-label={isNew ? 'Add a team member' : `Edit ${employee.name}`} className="w-full max-w-5xl my-4 grid md:grid-cols-[17rem_1fr] rounded-3xl overflow-hidden shadow-lift border border-cream-300 bg-cream-50 text-xs">
+      <div role="dialog" aria-modal="true" aria-label={isNew ? 'Add a team member' : `Edit ${employee.name}`} className="w-full max-w-5xl my-4 grid md:grid-cols-[17rem_1fr] rounded-md overflow-hidden shadow-[4px_5px_0_rgb(21_18_15/0.25)] border border-ink-300 bg-cream-50 text-xs">
         {/* Left: steps and live preview */}
-        <aside className="relative p-6 text-cream-50 bg-gradient-to-b from-brand-800 via-brand-900 to-brand-950 texture-linen flex flex-col gap-6">
+        <aside className="relative p-6 text-cream-50 bg-brand-800 texture-linen flex flex-col gap-6">
           <div>
             <p className="text-[10px] uppercase tracking-[0.16em] text-sand-300/80">{isNew ? 'New team member' : 'Edit team member'}</p>
             <h2 className="font-display text-2xl font-semibold mt-1">{isNew ? 'Add a member' : 'Update details'}</h2>
@@ -286,7 +286,7 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
             </button>
           </header>
           <div className="h-1 bg-cream-200">
-            <div className="h-full bg-gradient-to-r from-brand-600 to-sand-300 transition-all duration-300" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+            <div className="h-full bg-brand-600 transition-all duration-300" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
           </div>
 
           <div className="flex-1 px-6 sm:px-8 py-6">
@@ -488,8 +488,8 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
           </footer>
 
           {confirmRemove && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center bg-ink-950/40 backdrop-blur-[2px] p-4 rounded-3xl">
-              <div role="alertdialog" aria-label={`Remove ${employee.name}`} className="w-full max-w-md bg-cream-50 border border-cream-300 rounded-2xl shadow-lift p-6 space-y-4">
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-ink-950/45 p-4">
+              <div role="alertdialog" aria-label={`Remove ${employee.name}`} className="w-full max-w-md bg-cream-50 border border-ink-300 rounded-md shadow-paper p-6 space-y-4">
                 <div className="flex items-start gap-3">
                   <span className="p-2.5 rounded-xl bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100">
                     <UserX className="w-5 h-5" />

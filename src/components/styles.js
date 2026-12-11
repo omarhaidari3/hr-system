@@ -1,21 +1,20 @@
-// Shared button styles (brand palette)
+// Shared button styles. Flat ink colours with a firm edge, like a printed form.
+const base = 'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md font-semibold border transition-colors cursor-pointer disabled:opacity-60 active:translate-y-px';
+
 export const buttonClass = {
-  primary:
-    'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-white bg-gradient-to-b from-brand-500 to-brand-700 shadow-sm shadow-brand-900/20 ring-1 ring-inset ring-white/10 hover:from-brand-600 hover:to-brand-800 active:translate-y-px transition cursor-pointer disabled:opacity-60',
-  success:
-    'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-white bg-gradient-to-b from-sage-500 to-sage-700 shadow-sm shadow-sage-900/20 ring-1 ring-inset ring-white/10 hover:from-sage-600 hover:to-sage-800 active:translate-y-px transition cursor-pointer disabled:opacity-60',
-  secondary:
-    'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-ink-700 bg-white border border-cream-300 shadow-sm hover:bg-cream-100 hover:border-cream-400 active:translate-y-px transition cursor-pointer disabled:opacity-60',
-  danger:
-    'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-brand-700 bg-white border border-brand-200 hover:bg-brand-50 active:translate-y-px transition cursor-pointer disabled:opacity-60',
-  ghost: 'inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg font-semibold text-ink-500 hover:text-ink-800 hover:bg-cream-100 transition cursor-pointer'
+  primary: `${base} text-cream-50 bg-brand-600 border-brand-800 hover:bg-brand-700 shadow-[0_2px_0_var(--color-brand-900)] active:shadow-none`,
+  success: `${base} text-cream-50 bg-sage-600 border-sage-800 hover:bg-sage-700 shadow-[0_2px_0_var(--color-sage-900)] active:shadow-none`,
+  secondary: `${base} text-ink-800 bg-cream-50 border-ink-300 hover:bg-cream-200 hover:border-ink-400`,
+  danger: `${base} text-brand-700 bg-cream-50 border-brand-300 hover:bg-brand-50`,
+  ghost: 'inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-md font-semibold text-ink-600 hover:text-ink-900 hover:bg-cream-200 transition-colors cursor-pointer'
 };
 
 // Small table buttons
+const small = 'px-3 py-1.5 rounded-md font-semibold border transition-colors cursor-pointer disabled:opacity-60';
 export const smallButton = {
-  primary: 'px-3 py-1.5 rounded-lg font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition cursor-pointer disabled:opacity-60',
-  approve: 'px-3 py-1.5 rounded-lg font-semibold text-white bg-sage-600 hover:bg-sage-700 shadow-sm transition cursor-pointer disabled:opacity-60',
-  decline: 'px-3 py-1.5 rounded-lg font-semibold text-brand-700 bg-white border border-brand-200 hover:bg-brand-50 transition cursor-pointer disabled:opacity-60',
-  neutral: 'px-3 py-1.5 rounded-lg font-semibold text-ink-700 bg-cream-100 hover:bg-cream-200 border border-cream-300 transition cursor-pointer disabled:opacity-60',
-  warn: 'px-3 py-1.5 rounded-lg font-semibold text-sand-800 bg-sand-50 hover:bg-sand-100 border border-sand-200 transition cursor-pointer disabled:opacity-60'
+  primary: `${small} text-cream-50 bg-brand-600 border-brand-800 hover:bg-brand-700`,
+  approve: `${small} text-cream-50 bg-sage-600 border-sage-800 hover:bg-sage-700`,
+  decline: `${small} text-brand-700 bg-cream-50 border-brand-300 hover:bg-brand-50`,
+  neutral: `${small} text-ink-700 bg-cream-50 border-ink-300 hover:bg-cream-200`,
+  warn: `${small} text-sand-800 bg-sand-50 border-sand-300 hover:bg-sand-100`
 };

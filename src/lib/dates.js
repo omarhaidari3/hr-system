@@ -31,3 +31,16 @@ export const daysUntil = (value) => {
   if (!value) return null;
   return Math.ceil((new Date(value) - new Date()) / 86400000);
 };
+
+// "5 min ago", "yesterday", "3 days ago", then a short date.
+export const timeAgo = (value) => {
+  if (!value) return '';
+  const minutes = Math.round((Date.now() - new Date(value).getTime()) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return days === 1 ? 'yesterday' : `${days} days ago`;
+  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+};

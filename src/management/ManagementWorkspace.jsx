@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   BarChart3,
-  Bell,
   CalendarCheck,
   CalendarDays,
   Clock,
@@ -24,7 +22,8 @@ import {
   X
 } from 'lucide-react';
 import { COMPANY, can, roleLabel } from '../lib/config';
-import { daysUntil } from '../lib/dates';
+import { daysUntil, formatDate } from '../lib/dates';
+import NotificationsPanel from '../components/NotificationsPanel';
 import { Avatar } from '../components/ui';
 import { buttonClass } from '../components/styles';
 import { useManagementData } from './useManagementData';
@@ -56,65 +55,52 @@ function useAlerts(employees) {
         const days = daysUntil(date);
         if (days !== null && days <= 30) {
           alerts.push({
-            id: `${label}-${emp.id}`,
-            title: `${label} ${days < 0 ? 'expired' : 'expiring'}: ${emp.name}`,
-            message: days < 0 ? `Expired on ${date}.` : `Expires in ${days} day(s), on ${date}.`
+            id: `${label}-${emp.id}-${date}`,
+            employee: emp,
+            tone: 'warning',
+            sort: days,
+            title: `${emp.name}: ${label.toLowerCase()} ${days < 0 ? 'has expired' : 'expires soon'}`,
+            message: days < 0 ? `Expired on ${formatDate(date)}. Renew it and update the record.` : `Expires on ${formatDate(date)}.`,
+            time: days < 0 ? `${-days} d overdue` : days === 0 ? 'today' : `in ${days} d`
           });
         }
       });
       if (emp.birth_date && emp.birth_date.slice(5, 10) === monthDay) {
-        alerts.push({ id: `bday-${emp.id}`, title: '🎂 Birthday today', message: `Today is ${emp.name}'s birthday!` });
+        alerts.push({ id: `bday-${emp.id}-${today.getFullYear()}`, employee: emp, tone: 'birthday', sort: -1000, title: `${emp.name}'s birthday`, message: 'It is their birthday today.', time: 'today' });
       }
     });
-    return alerts;
+    return alerts.sort((x, y) => x.sort - y.sort);
   }, [employees]);
 }
 
-function AlertsBell({ alerts }) {
-  const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState(0);
-  const unread = Math.max(0, alerts.length - seen);
+const SEEN_KEY = 'hr-alerts-seen';
+const readSeen = () => {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'));
+  } catch {
+    return new Set();
+  }
+};
+
+// The bell in the top bar. Remembers what you have already seen on this device.
+function AlertsBell({ alerts, onPerson }) {
+  const [seen, setSeen] = useState(readSeen);
+  const items = alerts.map((a) => ({ ...a, unread: !seen.has(a.id), onClick: () => onPerson(a.employee) }));
+
+  const markSeen = () => {
+    const next = new Set(alerts.map((a) => a.id));
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...next]));
+    setSeen(next);
+  };
 
   return (
-    <div className="relative">
-      <button
-        aria-label={`Alerts${unread ? `, ${unread} new` : ''}`}
-        onClick={() => {
-          setOpen(!open);
-          setSeen(alerts.length);
-        }}
-        className="relative p-2.5 rounded-xl bg-white border border-cream-300 shadow-sm hover:bg-cream-100 text-ink-600 transition cursor-pointer"
-      >
-        <Bell className="w-4 h-4" />
-        {unread > 0 && (
-          <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-brand-600 ring-2 ring-cream-50 text-[10px] font-bold text-white flex items-center justify-center">
-            {unread}
-          </span>
-        )}
-      </button>
-      {open && (
-        <div className="absolute right-0 mt-2 w-80 card !bg-white shadow-lift z-40 p-4 space-y-3">
-          <div className="flex justify-between items-center border-b border-ink-100 pb-2">
-            <h4 className="font-bold text-xs text-ink-900">Alerts</h4>
-            <span className="text-[10px] text-ink-400">{alerts.length} active</span>
-          </div>
-          <div className="max-h-72 overflow-y-auto space-y-2">
-            {alerts.length === 0 ? (
-              <p className="text-[11px] text-ink-400 text-center py-4">Nothing needs attention.</p>
-            ) : (
-              alerts.map((a) => (
-                <div key={a.id} className="p-2.5 bg-cream-50 border border-cream-300 rounded-xl text-xs space-y-0.5">
-                  <p className="font-bold text-sand-700 text-[11px] flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5" /> {a.title}
-                  </p>
-                  <p className="text-ink-600 text-[11px]">{a.message}</p>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-    </div>
+    <NotificationsPanel
+      title="Alerts"
+      items={items}
+      onOpen={markSeen}
+      emptyText="Nothing needs your attention."
+      footer={alerts.length ? 'Expiring visas and passports (next 30 days) and birthdays. Click one to open the person.' : null}
+    />
   );
 }
 
@@ -175,21 +161,21 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
 
   return (
     <div className="flex h-screen w-full font-sans text-ink-800 antialiased overflow-hidden">
-      {menuOpen && <div className="fixed inset-0 z-30 bg-ink-950/40 backdrop-blur-[2px] md:hidden" onClick={() => setMenuOpen(false)} />}
+      {menuOpen && <div className="fixed inset-0 z-30 bg-ink-950/40 md:hidden" onClick={() => setMenuOpen(false)} />}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 ${mini ? 'md:w-20' : ''} flex flex-col text-cream-100 bg-gradient-to-b from-brand-800 via-brand-900 to-brand-950 texture-linen shadow-xl md:shadow-none transition-all duration-200 md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-72 ${mini ? 'md:w-20' : ''} flex flex-col text-cream-100 bg-brand-800 texture-linen shadow-xl md:shadow-none transition-all duration-200 md:static md:translate-x-0 ${
           menuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className={`h-20 flex items-center justify-between border-b border-white/10 ${mini ? 'md:px-0 md:justify-center' : ''} px-6`}>
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 shrink-0 rounded-full bg-cream-100 ring-2 ring-sand-300/70 ring-offset-2 ring-offset-brand-900 flex items-center justify-center text-brand-700 shadow-md">
+            <div className="h-10 w-10 shrink-0 rounded-full border-2 border-sand-300/80 outline outline-1 outline-offset-2 outline-sand-300/40 flex items-center justify-center text-sand-200 -rotate-6">
               <Shield className="w-5 h-5" />
             </div>
             <div className={`leading-tight ${hideWhenMini}`}>
-              <span className="font-display text-lg font-semibold text-cream-50 block">HR Workspace</span>
-              <span className="text-[10px] text-sand-300/80 font-semibold tracking-[0.14em] uppercase">{COMPANY.name}</span>
+              <span className="font-display text-[15px] font-semibold text-cream-50 block">{COMPANY.name}</span>
+              <span className="text-[11px] text-sand-200/80">Staff office</span>
             </div>
           </div>
           <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className="md:hidden p-1.5 text-cream-200">
@@ -207,7 +193,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
             </button>
           </div>
         ) : (
-          <div className="p-3.5 mx-4 my-4 rounded-2xl bg-white/[0.06] ring-1 ring-inset ring-white/10 space-y-3">
+          <div className="p-3.5 mx-4 my-4 rounded-md border border-white/15 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
                 <Avatar url={profile.avatar} name={profile.name} className="h-10 w-10 rounded-xl text-xs" />
@@ -227,7 +213,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
             </div>
             <button
               onClick={onSwitchToEmployeeView}
-              className="w-full px-2.5 py-2 rounded-lg bg-sand-300 text-brand-900 hover:bg-sand-200 font-semibold text-[11px] cursor-pointer transition"
+              className="w-full px-2.5 py-2 rounded-md bg-sand-300 text-brand-900 border border-sand-500 hover:bg-sand-200 font-semibold text-[11px] cursor-pointer transition-colors"
             >
               My employee view · clock in, leave →
             </button>
@@ -237,7 +223,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
         <nav className={`flex-1 overflow-y-auto py-1 space-y-5 text-xs font-medium ${mini ? 'md:px-3' : ''} px-4`}>
           {sections.map((section) => (
             <div key={section} className="space-y-1">
-              <span className={`px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-sand-300/60 block ${hideWhenMini}`}>{section}</span>
+              <span className={`px-3 pb-1 font-display italic text-[13px] text-sand-200/70 block ${hideWhenMini}`}>{section}</span>
               {mini && <span className="hidden md:block mx-3 mb-2 border-t border-white/10" />}
               {NAV.filter((n) => n.section === section).map(({ id, label, icon: Icon, count, badge }) => (
                 <button
@@ -247,8 +233,8 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
                     setTab(id);
                     setMenuOpen(false);
                   }}
-                  className={`relative w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition cursor-pointer ${mini ? 'md:justify-center md:px-0' : ''} ${
-                    tab === id ? 'bg-cream-100 text-brand-800 font-semibold shadow-md shadow-black/20' : 'text-cream-200/85 hover:bg-white/[0.07] hover:text-white'
+                  className={`relative w-full flex items-center justify-between px-3.5 py-2.5 rounded-md transition-colors cursor-pointer ${mini ? 'md:justify-center md:px-0' : ''} ${
+                    tab === id ? 'bg-cream-50 text-brand-800 font-semibold' : 'text-cream-200/85 hover:bg-white/[0.07] hover:text-white'
                   }`}
                 >
                   {tab === id && <span className={`absolute top-2 bottom-2 w-1 rounded-r-full bg-sand-300 ${mini ? '-left-3' : '-left-4'}`} />}
@@ -259,7 +245,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
                     mini ? (
                       <span className="hidden md:block absolute top-1.5 right-2.5 h-2 w-2 rounded-full bg-sand-300 ring-2 ring-brand-900" />
                     ) : (
-                      <span className="text-[10px] min-w-5 text-center bg-sand-300 text-brand-900 px-1.5 py-0.5 rounded-full font-bold">{badge}</span>
+                      <span className="text-[10px] min-w-5 text-center bg-sand-300 text-brand-900 px-1.5 py-0.5 rounded-sm font-mono font-medium">{badge}</span>
                     )
                   ) : count !== undefined && !mini ? (
                     <span className={`text-[10px] px-2 py-0.5 rounded-full tabular-nums ${tab === id ? 'bg-brand-50 text-brand-700' : 'bg-white/10 text-cream-200'}`}>{count}</span>
@@ -273,8 +259,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
         <div className={`py-3 border-t border-white/10 text-xs flex items-center gap-1 ${mini ? 'md:flex-col md:px-0' : ''} px-4`}>
           <span className={`text-[11px] text-cream-200/80 flex items-center gap-2 mr-auto pl-1 ${hideWhenMini}`}>
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-sage-400 opacity-60 animate-ping" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-sage-400" />
+                            <span className="relative inline-flex h-2 w-2 rounded-full bg-sage-400" />
             </span>
             Live updates on
           </span>
@@ -303,31 +288,31 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
       </aside>
 
       <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
-        <header className="h-20 bg-cream-50/80 backdrop-blur border-b border-cream-300 px-4 sm:px-8 flex items-center justify-between gap-3 shrink-0">
+        <header className="h-20 bg-cream-100 border-b border-ink-200 px-4 sm:px-8 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <button onClick={() => setMenuOpen(true)} aria-label="Open menu" className="md:hidden p-2 text-ink-600">
               <Menu className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <p className="text-[11px] text-ink-400 truncate">{today}</p>
-              <h1 className="font-display text-xl sm:text-2xl font-semibold text-ink-900 truncate leading-tight">
-                {current.id === 'dashboard' ? `${greeting}, ${profile.name.split(' ')[0]}` : current.label}
+              <p className="text-[11px] text-ink-500 truncate">{today}</p>
+              <h1 className="font-display text-lg sm:text-2xl font-semibold text-ink-900 truncate leading-tight">
+                <span className="hand-underline">{current.id === 'dashboard' ? `${greeting}, ${profile.name.split(' ')[0]}` : current.label}</span>
               </h1>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={() => setSearchOpen(true)}
-              className="flex items-center gap-2 p-2.5 lg:pl-3 lg:pr-2 lg:w-64 rounded-xl bg-white border border-cream-300 shadow-sm text-ink-400 hover:border-sand-300 transition cursor-pointer text-xs"
+              className="flex items-center gap-2 p-2.5 xl:pl-3 xl:pr-2 xl:w-64 rounded-md bg-white border border-ink-300 text-ink-500 hover:border-ink-400 transition-colors cursor-pointer text-xs"
               aria-label="Search"
             >
               <Search className="w-4 h-4" />
-              <span className="hidden lg:inline flex-1 text-left">Search people or pages...</span>
-              <kbd className="hidden lg:inline text-[10px] border border-cream-300 rounded px-1.5 py-0.5 bg-cream-50">Ctrl K</kbd>
+              <span className="hidden xl:inline flex-1 text-left">Search people or pages...</span>
+              <kbd className="hidden xl:inline text-[10px] font-mono border border-ink-300 border-b-2 rounded px-1.5 py-0.5 bg-cream-50">Ctrl K</kbd>
             </button>
-            <AlertsBell alerts={alerts} />
+            <AlertsBell alerts={alerts} onPerson={setViewing} />
             {can(role, 'manageEmployees') && (
-              <button onClick={() => setEditing({})} className={`${buttonClass.primary} text-xs py-2.5`}>
+              <button onClick={() => setEditing({})} className={`${buttonClass.primary} text-xs py-2.5 whitespace-nowrap`}>
                 <UserPlus className="w-4 h-4" /> <span className="hidden sm:inline">Add member</span>
               </button>
             )}

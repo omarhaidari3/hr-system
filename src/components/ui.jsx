@@ -4,10 +4,10 @@ import { buttonClass } from './styles';
 
 // ---- Shared style strings -------------------------------------------------
 export const inputClass =
-  'w-full bg-cream-50 border border-cream-300 rounded-xl px-3 py-2.5 text-ink-800 placeholder:text-ink-300 outline-none transition focus:bg-white focus:border-brand-400 focus:ring-4 focus:ring-brand-100';
+  'w-full bg-white border border-ink-300 rounded-md px-3 py-2.5 text-ink-800 placeholder:text-ink-300 outline-none transition-colors focus:border-brand-600 focus:shadow-[inset_0_-2px_0_var(--color-brand-600)]';
 
 export const tableClass = 'w-full text-left border-collapse text-ink-600 min-w-[700px]';
-export const theadRowClass = 'border-b border-cream-300 bg-cream-100/70 text-[10px] font-semibold tracking-[0.08em] text-ink-500 uppercase';
+export const theadRowClass = 'border-b-2 border-ink-800/80 bg-cream-100 text-[11px] font-semibold text-ink-700';
 
 // ---- Components -----------------------------------------------------------
 export function Field({ label, hint, children }) {
@@ -32,24 +32,23 @@ export function Modal({ title, subtitle, onClose, size = 'md', actions, children
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-ink-950/45 backdrop-blur-[3px] p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-ink-950/50 p-4 overflow-y-auto"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative bg-cream-50 border border-cream-300 rounded-3xl w-full ${MODAL_SIZES[size]} my-8 text-xs shadow-lift max-h-[92vh] overflow-y-auto`}
+        className={`relative bg-cream-50 border border-ink-300 rounded-md w-full ${MODAL_SIZES[size]} my-8 text-xs shadow-[4px_5px_0_rgb(21_18_15/0.25)] max-h-[92vh] overflow-y-auto`}
       >
-        <div className="sticky top-0 z-10 flex justify-between items-start gap-3 px-6 pt-5 pb-4 bg-cream-50/95 backdrop-blur border-b border-cream-300">
+        <div className="sticky top-0 z-10 flex justify-between items-start gap-3 px-6 pt-5 pb-4 bg-cream-50 border-b border-ink-200">
           <div>
-            <span className="block h-1 w-8 rounded-full bg-brand-600 mb-2.5" />
-            <h3 className="font-display font-semibold text-lg text-ink-900 leading-tight">{title}</h3>
+                        <h3 className="font-display font-semibold text-xl text-ink-900 leading-tight">{title}</h3>
             {subtitle && <p className="text-ink-500 mt-0.5">{subtitle}</p>}
           </div>
           <div className="flex items-center gap-2">
             {actions}
-            <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg text-ink-400 hover:text-ink-700 hover:bg-cream-200 cursor-pointer">
+            <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-md text-ink-400 hover:text-ink-700 hover:bg-cream-200 cursor-pointer">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -74,31 +73,21 @@ export function ModalFooter({ onCancel, submitLabel = 'Save', busy = false }) {
 }
 
 const STATUS_STYLES = {
-  Approved: 'bg-sage-50 text-sage-700 ring-sage-200',
-  Declined: 'bg-brand-50 text-brand-700 ring-brand-200',
-  Rejected: 'bg-brand-50 text-brand-700 ring-brand-200',
-  Pending: 'bg-sand-50 text-sand-700 ring-sand-200'
+  Approved: 'bg-sage-50 text-sage-800 border-sage-500',
+  Declined: 'bg-brand-50 text-brand-700 border-brand-500',
+  Rejected: 'bg-brand-50 text-brand-700 border-brand-500',
+  Pending: 'bg-sand-50 text-sand-800 border-sand-400'
 };
-const STATUS_DOTS = { Approved: 'bg-sage-500', Declined: 'bg-brand-500', Rejected: 'bg-brand-500', Pending: 'bg-sand-400' };
-
+// Looks like an ink stamp on paper.
 export function StatusBadge({ status, label }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold ring-1 ring-inset whitespace-nowrap ${
-        STATUS_STYLES[status] || 'bg-ink-100 text-ink-600 ring-ink-200'
-      }`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOTS[status] || 'bg-ink-400'}`} />
-      {label || status}
-    </span>
-  );
+  return <span className={`stamp whitespace-nowrap ${STATUS_STYLES[status] || 'bg-ink-50 text-ink-600 border-ink-300'}`}>{label || status}</span>;
 }
 
 export function Avatar({ url, name, className = 'h-11 w-11 rounded-2xl' }) {
   if (url) return <img src={url} alt={name || 'Avatar'} className={`${className} object-cover`} />;
   return (
     <div
-      className={`${className} bg-gradient-to-br from-sand-200 to-sand-300 text-brand-800 ring-1 ring-inset ring-sand-400/40 font-display font-semibold flex items-center justify-center text-sm shrink-0`}
+      className={`${className} bg-sand-200 text-brand-800 border border-sand-400/60 font-display font-semibold flex items-center justify-center text-sm shrink-0`}
     >
       {name ? name.charAt(0).toUpperCase() : <User className="w-5 h-5" />}
     </div>
@@ -109,8 +98,8 @@ export function Card({ title, icon, right, children, className = '' }) {
   return (
     <div className={`card p-5 space-y-4 ${className}`}>
       {(title || right) && (
-        <div className="flex justify-between items-center gap-3 border-b border-cream-300 pb-3">
-          <h3 className="font-display font-semibold text-[15px] text-ink-900 flex items-center gap-2">
+        <div className="flex justify-between items-center gap-3 border-b border-ink-200 pb-3">
+          <h3 className="font-display font-semibold text-base text-ink-900 flex items-center gap-2">
             {icon}
             {title}
           </h3>
@@ -135,13 +124,13 @@ export function EmptyRow({ colSpan, children }) {
 // Segmented filter control (Pending / Approved / ...)
 export function Segmented({ options, value, onChange }) {
   return (
-    <div className="inline-flex items-center gap-1 bg-cream-200/70 p-1 rounded-xl ring-1 ring-inset ring-cream-300 text-xs">
+    <div className="inline-flex items-stretch border border-ink-300 rounded-md overflow-hidden text-xs bg-cream-50 divide-x divide-ink-300">
       {options.map(([id, label]) => (
         <button
           key={id}
           onClick={() => onChange(id)}
-          className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-            value === id ? 'bg-white text-ink-900 shadow-sm ring-1 ring-cream-300' : 'text-ink-500 hover:text-ink-800'
+          className={`px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
+            value === id ? 'bg-ink-800 text-cream-50' : 'text-ink-600 hover:bg-cream-200'
           }`}
         >
           {label}
