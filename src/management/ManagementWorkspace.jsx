@@ -352,6 +352,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
           employees={data.employees}
           employee={editing.id ? editing : null}
           currentRole={role}
+          currentEmployeeId={profile.id}
           onClose={() => setEditing(null)}
           onSaved={() => data.reload('employees')}
         />

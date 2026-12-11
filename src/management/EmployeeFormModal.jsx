@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { BadgeCheck, Briefcase, Check, ChevronLeft, ChevronRight, Crown, FileText, IdCard, Mail, ShieldCheck, UserCog, UserRound, Users, X } from 'lucide-react';
+import { BadgeCheck, Briefcase, Check, ChevronLeft, ChevronRight, Crown, FileText, IdCard, Mail, ShieldCheck, Trash2, UserCog, UserRound, UserX, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { CURRENCY, DEPARTMENTS, ROLES, formatMoney, roleLabel } from '../lib/config';
 import { useToast } from '../components/toastContext';
@@ -91,7 +91,7 @@ function SummaryRow({ label, value }) {
   );
 }
 
-export default function EmployeeFormModal({ employee, employees = [], currentRole, onClose, onSaved }) {
+export default function EmployeeFormModal({ employee, employees = [], currentRole, currentEmployeeId, onClose, onSaved }) {
   const showToast = useToast();
   const isNew = !employee;
   const formRef = useRef(null);
@@ -104,6 +104,36 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
   const [step, setStep] = useState(0);
   const [sendInviteEmail, setSendInviteEmail] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+
+  // Only owners can remove people, and never themselves.
+  const canRemove = !isNew && currentRole === 'owner' && String(employee.id) !== String(currentEmployeeId);
+
+  const deactivate = async () => {
+    setBusy(true);
+    const { error } = await supabase.from('employees').update({ is_activated: false }).eq('id', employee.id);
+    setBusy(false);
+    if (error) return showToast(error.message, 'error');
+    onSaved();
+    showToast(`${employee.name} deactivated. They can no longer sign in, and their history is kept.`);
+    onClose();
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    const { data: removed, error } = await supabase.from('employees').delete().eq('id', employee.id).select('id');
+    setBusy(false);
+    if (error) {
+      if (error.code === '23503') {
+        return showToast(`${employee.name} has records (attendance, requests or documents) that depend on them, so they can't be deleted. Use "Deactivate instead" to hide them and block sign-in.`, 'error');
+      }
+      return showToast(error.message, 'error');
+    }
+    if (!removed?.length) return showToast('Only an owner can remove members.', 'error');
+    onSaved();
+    showToast(`${employee.name} removed from the team.`);
+    onClose();
+  };
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
 
@@ -243,7 +273,7 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
         </aside>
 
         {/* Right: the current step */}
-        <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col min-h-[34rem]">
+        <form ref={formRef} onSubmit={handleSubmit} className="relative flex flex-col min-h-[34rem]">
           <header className="flex items-start justify-between gap-3 px-6 sm:px-8 pt-6 pb-4 border-b border-cream-300">
             <div>
               <p className="text-[10px] uppercase tracking-[0.14em] text-brand-600 font-semibold">
@@ -430,9 +460,16 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
                 )}
               </button>
             ) : (
-              <button type="button" onClick={onClose} className={buttonClass.ghost}>
-                Cancel
-              </button>
+              <div className="flex items-center gap-1">
+                <button type="button" onClick={onClose} className={buttonClass.ghost}>
+                  Cancel
+                </button>
+                {canRemove && (
+                  <button type="button" onClick={() => setConfirmRemove(true)} className={`${buttonClass.ghost} !text-brand-700 hover:!bg-brand-50`}>
+                    <Trash2 className="w-4 h-4" /> Remove member
+                  </button>
+                )}
+              </div>
             )}
             <div className="flex gap-2">
               {!isNew && !isLast && (
@@ -449,6 +486,43 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
               </button>
             </div>
           </footer>
+
+          {confirmRemove && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-ink-950/40 backdrop-blur-[2px] p-4 rounded-3xl">
+              <div role="alertdialog" aria-label={`Remove ${employee.name}`} className="w-full max-w-md bg-cream-50 border border-cream-300 rounded-2xl shadow-lift p-6 space-y-4">
+                <div className="flex items-start gap-3">
+                  <span className="p-2.5 rounded-xl bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100">
+                    <UserX className="w-5 h-5" />
+                  </span>
+                  <div>
+                    <h4 className="font-display text-lg font-semibold text-ink-900">Remove {employee.name}?</h4>
+                    <p className="text-ink-500 mt-1 leading-relaxed">
+                      This permanently deletes their employee record. It cannot be undone.
+                    </p>
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-sand-50 border border-sand-200 text-sand-800 leading-relaxed">
+                  <strong>Tip:</strong> if they left the company, <strong>Deactivate</strong> is usually better: they can't sign in and disappear from counts, but their attendance and documents stay on file.
+                </div>
+                {employee.user_id && (
+                  <p className="text-ink-500">Their login stays in Supabase until you also delete it under Authentication → Users.</p>
+                )}
+                <div className="flex flex-wrap justify-end gap-2 pt-1">
+                  <button type="button" onClick={() => setConfirmRemove(false)} className={buttonClass.ghost}>
+                    Keep
+                  </button>
+                  {employee.is_activated !== false && (
+                    <button type="button" disabled={busy} onClick={deactivate} className={buttonClass.secondary}>
+                      Deactivate instead
+                    </button>
+                  )}
+                  <button type="button" disabled={busy} onClick={remove} className={`${buttonClass.primary}`}>
+                    <Trash2 className="w-4 h-4" /> {busy ? 'Removing...' : 'Remove permanently'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </form>
       </div>
     </div>
