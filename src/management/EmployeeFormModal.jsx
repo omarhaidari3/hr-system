@@ -8,6 +8,7 @@ import { Avatar, inputClass } from '../components/ui';
 import { buttonClass } from '../components/styles';
 import { sendInvite } from './invite';
 import { AiFillSummary, DocumentDropZone } from '../ai/DocumentReader';
+import { useAiEnabled } from '../ai/useAiEnabled';
 
 // Labels for the fields the AI can read from documents.
 const AI_LABELS = {
@@ -158,7 +159,8 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
   const [busy, setBusy] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [aiSummary, setAiSummary] = useState(null);
-  const canReadDocuments = ['owner', 'hr_admin'].includes(currentRole);
+  const aiOn = useAiEnabled();
+  const canReadDocuments = aiOn && ['owner', 'hr_admin'].includes(currentRole);
 
   // Puts what the AI read into the form. Nothing is saved until "Save".
   const applyAi = ({ fields = {}, documents = [], warnings = [] }) => {

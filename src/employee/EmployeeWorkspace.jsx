@@ -14,6 +14,7 @@ import { timeAgo } from '../lib/dates';
 import { DocumentRequestModal, GeneralRequestModal, LeaveRequestModal } from './RequestModals';
 import { useEmployeeData } from './useEmployeeData';
 import AiChat from '../ai/AiChat';
+import { useAiEnabled } from '../ai/useAiEnabled';
 import { COMPANY } from '../lib/config';
 
 function NotificationBell({ notifications, onOpen }) {
@@ -53,6 +54,8 @@ const STAFF_SUGGESTIONS = [
 export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManagement }) {
   const data = useEmployeeData(profile.id);
   const [tab, setTab] = useState('home');
+  const aiOn = useAiEnabled();
+  const tabs = TABS.filter((t) => t.id !== 'assistant' || aiOn);
   const [modal, setModal] = useState(null); // 'leave' | 'request' | 'document' | 'profile'
   const [printingDoc, setPrintingDoc] = useState(null);
   const [payslip, setPayslip] = useState(null);
@@ -122,7 +125,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
         <nav className="relative z-10 -mt-7 px-4 sm:px-10">
           <div className="max-w-5xl mx-auto flex">
             <div className="inline-flex rounded-md bg-cream-50 border border-ink-300 shadow-paper overflow-hidden divide-x divide-ink-200">
-              {[...TABS, { id: 'profile', label: 'My profile', icon: Info }].map(({ id, label, icon: Icon }) => (
+              {[...tabs, { id: 'profile', label: 'My profile', icon: Info }].map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
                   onClick={() => (id === 'profile' ? setModal('profile') : setTab(id))}
@@ -141,7 +144,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
         <main className="flex-1 overflow-y-auto px-4 sm:px-10 pt-6 pb-10">
           {tab === 'home' && <HomeTab profile={profile} data={data} onOpen={setModal} onPrint={setPrintingDoc} onPayslip={setPayslip} />}
 
-          {tab === 'assistant' && (
+          {tab === 'assistant' && aiOn && (
             <div className="flex h-[72vh] max-w-4xl mx-auto card overflow-hidden flex-col">
               <AiChat
                 action="assistant"

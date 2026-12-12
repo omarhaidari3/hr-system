@@ -13,6 +13,7 @@ import Payslip from '../../components/Payslip';
 import { notifyEmployee } from '../useManagementData';
 import { callAI } from '../../lib/ai';
 import PayrollCheck from '../../ai/PayrollCheck';
+import { useAiEnabled } from '../../ai/useAiEnabled';
 
 const money = (v) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const isMissingTable = (error) => error && (error.code === '42P01' || error.code === 'PGRST205' || /does not exist|schema cache/i.test(error.message));
@@ -97,6 +98,7 @@ export default function PayrollTab({ data, role }) {
   const [confirmClose, setConfirmClose] = useState(false);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState('month'); // 'month' | 'gratuity'
+  const aiOn = useAiEnabled();
   const [aiCheck, setAiCheck] = useState(null); // { period, busy, error, result }
 
   const fetchMonth = useCallback(
@@ -309,9 +311,11 @@ export default function PayrollTab({ data, role }) {
                   <Plus className="w-4 h-4" /> Bonus / deduction
                 </button>
               )}
-              <button onClick={runAiCheck} disabled={missing || rows.length === 0 || aiCheck?.busy} className={`${buttonClass.secondary} text-xs`}>
-                <Sparkles className="w-4 h-4" /> AI check
-              </button>
+              {aiOn && (
+                <button onClick={runAiCheck} disabled={missing || rows.length === 0 || aiCheck?.busy} className={`${buttonClass.secondary} text-xs`}>
+                  <Sparkles className="w-4 h-4" /> AI check
+                </button>
+              )}
               <button onClick={exportCsv} className={`${buttonClass.secondary} text-xs`}>
                 <Download className="w-4 h-4" /> Bank transfer list
               </button>

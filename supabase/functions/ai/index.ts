@@ -406,6 +406,8 @@ Deno.serve(async (req) => {
   }
 
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY')?.trim();
+  // The app asks this on load, to show AI buttons only when a key is set up.
+  if (body.action === 'status') return json({ enabled: Boolean(apiKey) });
   if (!apiKey) return json({ error: 'AI is not switched on yet. The owner needs to add the ANTHROPIC_API_KEY secret in Supabase.' }, 503);
   // Supabase stops a function after ~150 s, and that bare error shows up in the
   // browser as a "CORS" failure. Give up well before, so people get a clear message.

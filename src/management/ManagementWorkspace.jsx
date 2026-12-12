@@ -45,6 +45,7 @@ import RequestsTab from './tabs/RequestsTab';
 import ReportsTab from './tabs/ReportsTab';
 import PayrollTab from './tabs/PayrollTab';
 import AskDataTab from './tabs/AskDataTab';
+import { useAiEnabled } from '../ai/useAiEnabled';
 import WriterTab from './tabs/WriterTab';
 
 // Expiring documents and birthdays, shown in the bell.
@@ -156,6 +157,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
     setCollapsed(!collapsed);
   };
 
+  const aiOn = useAiEnabled();
   const pending = (rows) => rows.filter((r) => r.status === 'Pending').length;
 
   const NAV = [
@@ -169,8 +171,8 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
     { section: 'Finance', id: 'requests', label: 'Advances & loans', icon: HandCoins, show: can(role, 'approveRequests'), badge: pending(data.generalRequests) },
     { section: 'Finance', id: 'payroll', label: 'Payroll', icon: Wallet, show: can(role, 'viewSalaries') },
     { section: 'Finance', id: 'reports', label: 'Reports', icon: BarChart3, show: can(role, 'viewReports') },
-    { section: 'AI tools', id: 'ask', label: 'Ask your data', icon: Sparkles, show: can(role, 'viewSalaries') },
-    { section: 'AI tools', id: 'writer', label: 'Writing helper', icon: PenLine, show: true }
+    { section: 'AI tools', id: 'ask', label: 'Ask your data', icon: Sparkles, show: aiOn && can(role, 'viewSalaries') },
+    { section: 'AI tools', id: 'writer', label: 'Writing helper', icon: PenLine, show: aiOn }
   ].filter((item) => item.show);
 
   const sections = [...new Set(NAV.map((n) => n.section))];
