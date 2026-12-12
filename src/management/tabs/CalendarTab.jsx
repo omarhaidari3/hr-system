@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarDays, Cake, ChevronLeft, ChevronRight, FileWarning, Flag, Plane, Plus, Settings2, Sparkles, Trash2 } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Cake, ChevronLeft, ChevronRight, FileWarning, Flag, Plane, Plus, Settings2, Sparkles, Trash2, Video } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { can } from '../../lib/config';
 import { getLocalDateString } from '../../lib/dates';
@@ -8,8 +8,13 @@ import { UAE_FIXED_HOLIDAYS, WEEKDAYS, datesBetween, isoDay } from '../../lib/wo
 import { useToast } from '../../components/toastContext';
 import { Field, Modal, ModalFooter, inputClass } from '../../components/ui';
 import { buttonClass } from '../../components/styles';
+import { useCalls } from '../../calls/callContext';
+import { meetingIsOpen } from '../../calls/meetingEngine';
+import { useNow } from '../../calls/format';
+import ScheduleMeetingModal from '../../calls/ScheduleMeetingModal';
 
 const KINDS = {
+  meeting: { label: 'Meeting', dot: 'bg-ink-900', chip: 'bg-ink-900 text-cream-50 border-ink-900', icon: Video },
   event: { label: 'Company event', dot: 'bg-brand-600', chip: 'bg-brand-50 text-brand-800 border-brand-200', icon: Sparkles },
   holiday: { label: 'Public holiday', dot: 'bg-ink-700', chip: 'bg-ink-100 text-ink-800 border-ink-300', icon: Flag },
   leave: { label: 'On leave', dot: 'bg-sage-500', chip: 'bg-sage-50 text-sage-800 border-sage-200', icon: Plane },
@@ -27,13 +32,16 @@ const EXPIRY_FIELDS = [
 ];
 
 // Everything that happens between two dates, by day.
-function buildItems({ from, to, events, holidays, leaveRequests, employees }) {
+const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+function buildItems({ from, to, events, holidays, leaveRequests, employees, meetings = [] }) {
   const items = {};
   const add = (date, item) => {
     if (date >= from && date <= to) items[date] = [...(items[date] || []), item];
   };
 
   holidays.forEach((h) => add(String(h.holiday_date).slice(0, 10), { kind: 'holiday', id: `h${h.id}`, title: h.name, sub: 'Public holiday', raw: h }));
+  meetings.forEach((m) => add(getLocalDateString(new Date(m.starts_at)), { kind: 'meeting', id: `m${m.id}`, title: m.title, sub: `${clock(m.starts_at)}–${clock(m.ends_at)} · Meeting`, raw: m }));
   events.forEach((ev) => add(ev.event_date, { kind: 'event', id: `e${ev.id}`, title: ev.title || ev.name, sub: ev.event_type, raw: ev }));
 
   const names = new Map(employees.map((e) => [String(e.id), e.name]));
@@ -216,6 +224,10 @@ export default function CalendarTab({ data, role, onPerson }) {
   const [adding, setAdding] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const canEdit = can(role, 'manageEmployees');
+  const { meetings, myResponse, inRoom, joinMeeting } = useCalls();
+  const now = useNow();
+  const [scheduling, setScheduling] = useState(null);
+  const myMeetings = meetings.filter((m) => !m.cancelled && myResponse(m) !== 'declined');
 
   const { year, month } = cursor;
   const monthStart = getLocalDateString(new Date(year, month, 1));
@@ -225,7 +237,7 @@ export default function CalendarTab({ data, role, onPerson }) {
   const soon = getLocalDateString(soonDate);
   const rangeFrom = monthStart < today ? monthStart : today;
   const rangeTo = monthEnd > soon ? monthEnd : soon;
-  const items = buildItems({ from: rangeFrom, to: rangeTo, events: data.events, holidays: calendar.holidays, leaveRequests: data.leaveRequests, employees: data.employees });
+  const items = buildItems({ from: rangeFrom, to: rangeTo, events: data.events, holidays: calendar.holidays, leaveRequests: data.leaveRequests, employees: data.employees, meetings: myMeetings });
 
   const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7; // Monday first
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -370,6 +382,14 @@ export default function CalendarTab({ data, role, onPerson }) {
                     <span className="block font-semibold text-ink-900 truncate">{it.title}</span>
                     <span className="block text-[11px] text-ink-500">{it.sub || KINDS[it.kind].label}</span>
                   </span>
+                  {it.kind === 'meeting' && meetingIsOpen(it.raw, now) && !inRoom && (
+                    <button
+                      onClick={() => joinMeeting(it.raw, { video: true })}
+                      className={`${buttonClass.success} !px-3 !py-1.5 text-xs`}
+                    >
+                      <Video className="w-4 h-4" /> Join
+                    </button>
+                  )}
                   {it.kind === 'event' && canEdit && (
                     <button
                       onClick={(e) => {
@@ -386,6 +406,9 @@ export default function CalendarTab({ data, role, onPerson }) {
               );
             })
           )}
+          <button onClick={() => setScheduling(selected)} className={`${buttonClass.secondary} w-full text-xs`}>
+            <CalendarPlus className="w-4 h-4" /> Schedule a meeting on this day
+          </button>
           {canEdit && (
             <button onClick={() => setAdding(selected)} className={`${buttonClass.secondary} w-full text-xs`}>
               <Plus className="w-4 h-4" /> Add event on this day
@@ -432,6 +455,7 @@ export default function CalendarTab({ data, role, onPerson }) {
         </div>
       </div>
 
+      {scheduling && <ScheduleMeetingModal mode="schedule" date={scheduling} onClose={() => setScheduling(null)} />}
       {adding && <AddEventModal date={adding} onClose={() => setAdding(null)} />}
       {settingsOpen && <WorkCalendarModal calendar={calendar} year={year} onClose={() => setSettingsOpen(false)} />}
     </div>

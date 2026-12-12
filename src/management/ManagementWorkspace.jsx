@@ -13,6 +13,7 @@ import {
   PanelLeftClose,
   PenLine,
   Phone,
+  CalendarClock,
   PanelLeftOpen,
   RefreshCw,
   Search,
@@ -48,6 +49,7 @@ import PayrollTab from './tabs/PayrollTab';
 import AskDataTab from './tabs/AskDataTab';
 import { useAiEnabled } from '../ai/useAiEnabled';
 import CallsTab from '../calls/CallsTab';
+import MeetingsTab from '../calls/MeetingsTab';
 import { useCalls } from '../calls/callContext';
 import WriterTab from './tabs/WriterTab';
 
@@ -161,7 +163,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
   };
 
   const aiOn = useAiEnabled();
-  const { missed } = useCalls();
+  const { missed, pendingInvites } = useCalls();
   const pending = (rows) => rows.filter((r) => r.status === 'Pending').length;
 
   const NAV = [
@@ -171,6 +173,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
     { section: 'Workforce', id: 'documents', label: 'Official documents', icon: FileCheck2, show: can(role, 'certifyDocuments'), badge: pending(data.officialDocs) },
     { section: 'Workforce', id: 'chat', label: 'Chat with staff', icon: MessageSquare, show: can(role, 'chat') },
     { section: 'Workforce', id: 'calls', label: 'Calls', icon: Phone, show: true, badge: missed },
+    { section: 'Workforce', id: 'meetings', label: 'Meetings', icon: CalendarClock, show: true, badge: pendingInvites },
     { section: 'Attendance & leave', id: 'attendance', label: 'Attendance today', icon: Clock, show: true, count: data.punchEvents.length },
     { section: 'Attendance & leave', id: 'leaves', label: 'Leave requests', icon: CalendarCheck, show: can(role, 'approveLeave'), badge: pending(data.leaveRequests) },
     { section: 'Finance', id: 'requests', label: 'Advances & loans', icon: HandCoins, show: can(role, 'approveRequests'), badge: pending(data.generalRequests) },
@@ -364,6 +367,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
           {current.id === 'reports' && <ReportsTab {...tabProps} />}
           {current.id === 'payroll' && <PayrollTab {...tabProps} />}
           {current.id === 'calls' && <CallsTab />}
+          {current.id === 'meetings' && <MeetingsTab />}
           {current.id === 'ask' && <AskDataTab {...tabProps} />}
           {current.id === 'writer' && <WriterTab {...tabProps} />}
         </main>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Home, Info, KeyRound, LogOut, MessageSquare, Phone, Printer, Sparkles } from 'lucide-react';
+import { CalendarClock, Home, Info, KeyRound, LogOut, MessageSquare, Phone, Printer, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Avatar, Modal } from '../components/ui';
 import ChatPanel from '../components/ChatPanel';
@@ -16,6 +16,7 @@ import { useEmployeeData } from './useEmployeeData';
 import AiChat from '../ai/AiChat';
 import { useAiEnabled } from '../ai/useAiEnabled';
 import CallsTab from '../calls/CallsTab';
+import MeetingsTab from '../calls/MeetingsTab';
 import { useCalls } from '../calls/callContext';
 import { COMPANY } from '../lib/config';
 
@@ -42,7 +43,8 @@ const TABS = [
   { id: 'home', label: 'My workspace', icon: Home },
   { id: 'assistant', label: 'Ask AI', icon: Sparkles },
   { id: 'chat', label: 'Chat with HR', icon: MessageSquare },
-  { id: 'calls', label: 'Calls', icon: Phone }
+  { id: 'calls', label: 'Calls', icon: Phone },
+  { id: 'meetings', label: 'Meetings', icon: CalendarClock }
 ];
 
 const STAFF_SUGGESTIONS = [
@@ -58,7 +60,8 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
   const data = useEmployeeData(profile.id);
   const [tab, setTab] = useState('home');
   const aiOn = useAiEnabled();
-  const { missed } = useCalls();
+  const { missed, pendingInvites } = useCalls();
+  const badges = { calls: missed, meetings: pendingInvites };
   const tabs = TABS.filter((t) => t.id !== 'assistant' || aiOn);
   const [modal, setModal] = useState(null); // 'leave' | 'request' | 'document' | 'profile'
   const [printingDoc, setPrintingDoc] = useState(null);
@@ -139,8 +142,8 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
                 >
                   {Icon && <Icon className="w-3.5 h-3.5" />}
                   {label}
-                  {id === 'calls' && missed > 0 && (
-                    <span className="ml-0.5 min-w-4 px-1 rounded-sm bg-brand-600 text-cream-50 text-[10px] font-mono leading-4 text-center">{missed}</span>
+                  {badges[id] > 0 && (
+                    <span className="ml-0.5 min-w-4 px-1 rounded-sm bg-sand-300 text-brand-900 text-[10px] font-mono leading-4 text-center">{badges[id]}</span>
                   )}
                 </button>
               ))}
@@ -167,6 +170,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
           )}
 
           {tab === 'calls' && <CallsTab />}
+          {tab === 'meetings' && <MeetingsTab />}
 
           {tab === 'chat' && (
             <div className="flex h-[72vh] max-w-4xl mx-auto card overflow-hidden flex-col">
