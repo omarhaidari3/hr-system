@@ -396,18 +396,20 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
-  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!apiKey) return json({ error: 'AI is not switched on yet. The owner needs to add the ANTHROPIC_API_KEY secret in Supabase.' }, 503);
-  // Supabase stops a function after ~150 s, and that bare error shows up in the
-  // browser as a "CORS" failure. Give up well before, so people get a clear message.
-  anthropic ??= new Anthropic({ apiKey, timeout: 110_000, maxRetries: 0 });
-
+  // Read the whole request first: replying before a large upload (a photo) has
+  // been read makes the connection hang until Supabase's time limit.
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return json({ error: 'Invalid request.' }, 400);
   }
+
+  const apiKey = Deno.env.get('ANTHROPIC_API_KEY')?.trim();
+  if (!apiKey) return json({ error: 'AI is not switched on yet. The owner needs to add the ANTHROPIC_API_KEY secret in Supabase.' }, 503);
+  // Supabase stops a function after ~150 s, and that bare error shows up in the
+  // browser as a "CORS" failure. Give up well before, so people get a clear message.
+  anthropic ??= new Anthropic({ apiKey, timeout: 110_000, maxRetries: 0 });
   const action = String(body.action ?? '');
   if (!(action in ROLES)) return json({ error: 'Unknown AI action.' }, 400);
 
