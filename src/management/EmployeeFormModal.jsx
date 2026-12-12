@@ -7,6 +7,29 @@ import { getLocalDateString } from '../lib/dates';
 import { Avatar, inputClass } from '../components/ui';
 import { buttonClass } from '../components/styles';
 import { sendInvite } from './invite';
+import { AiFillSummary, DocumentDropZone } from '../ai/DocumentReader';
+
+// Labels for the fields the AI can read from documents.
+const AI_LABELS = {
+  name: 'Full name',
+  birth_date: 'Date of birth',
+  national_id: 'Emirates ID',
+  passport_number: 'Passport number',
+  passport_expiry: 'Passport expiry',
+  visa_status: 'Visa type',
+  visa_expiry: 'Visa expiry',
+  email: 'Email',
+  phone: 'Phone',
+  role: 'Job title',
+  contract_start: 'Joining date',
+  contract_type: 'Contract type',
+  contract_end: 'Contract end',
+  salary: 'Basic salary',
+  housing_allowance: 'Housing allowance',
+  transport_allowance: 'Transport allowance',
+  other_allowance: 'Other allowance',
+  iban: 'IBAN'
+};
 
 // Only these columns are written, so ids, timestamps and login links are never overwritten.
 const FIELDS = {
@@ -134,6 +157,33 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
   const [sendInviteEmail, setSendInviteEmail] = useState(true);
   const [busy, setBusy] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [aiSummary, setAiSummary] = useState(null);
+  const canReadDocuments = ['owner', 'hr_admin'].includes(currentRole);
+
+  // Puts what the AI read into the form. Nothing is saved until "Save".
+  const applyAi = ({ fields = {}, documents = [], warnings = [] }) => {
+    const next = { ...form };
+    const changes = [];
+    Object.entries(fields).forEach(([key, raw]) => {
+      if (!(key in AI_LABELS)) return;
+      let value = String(raw).trim();
+      if (DATE_FIELDS.includes(key) && !/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
+      if (MONEY_FIELDS.includes(key)) {
+        value = String(parseFloat(value.replace(/[^\d.]/g, '')) || '');
+        if (!value) return;
+      }
+      if (key === 'contract_type' && !['Limited', 'Unlimited'].includes(value)) return;
+      if (key === 'iban') value = value.replace(/\s+/g, '').toUpperCase();
+      if (key === 'email') value = value.toLowerCase();
+      if (String(next[key] ?? '') === value) return;
+      changes.push({ key, label: AI_LABELS[key], before: next[key] ? String(next[key]) : '', after: value });
+      next[key] = value;
+    });
+    if (next.contract_end && fields.contract_type !== 'Unlimited') next.contract_type = 'Limited';
+    if (next.contract_start && !next.probation_end && isNew) next.probation_end = sixMonthsAfter(next.contract_start);
+    setForm(next);
+    setAiSummary({ changes, documents, warnings });
+  };
 
   // Only owners can remove people, and never themselves.
   const canRemove = !isNew && currentRole === 'owner' && String(employee.id) !== String(currentEmployeeId);
@@ -326,6 +376,8 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
           </div>
 
           <div className="flex-1 px-6 sm:px-8 py-6">
+            {canReadDocuments && (current.id === 'personal' || current.id === 'documents') && <DocumentDropZone onResult={applyAi} />}
+            <AiFillSummary summary={aiSummary} onDismiss={() => setAiSummary(null)} />
             {current.id === 'personal' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Full legal name" required wide>

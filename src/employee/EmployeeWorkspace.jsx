@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Home, Info, KeyRound, LogOut, MessageSquare, Printer } from 'lucide-react';
+import { Home, Info, KeyRound, LogOut, MessageSquare, Printer, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Avatar, Modal } from '../components/ui';
 import ChatPanel from '../components/ChatPanel';
@@ -13,6 +13,8 @@ import NotificationsPanel from '../components/NotificationsPanel';
 import { timeAgo } from '../lib/dates';
 import { DocumentRequestModal, GeneralRequestModal, LeaveRequestModal } from './RequestModals';
 import { useEmployeeData } from './useEmployeeData';
+import AiChat from '../ai/AiChat';
+import { COMPANY } from '../lib/config';
 
 function NotificationBell({ notifications, onOpen }) {
   const items = notifications.map((n) => ({
@@ -35,7 +37,16 @@ function NotificationBell({ notifications, onOpen }) {
 
 const TABS = [
   { id: 'home', label: 'My workspace', icon: Home },
+  { id: 'assistant', label: 'Ask AI', icon: Sparkles },
   { id: 'chat', label: 'Chat with HR', icon: MessageSquare }
+];
+
+const STAFF_SUGGESTIONS = [
+  'How many annual leave days do I have left?',
+  'If I take leave from next Thursday to Monday, how many days will it use?',
+  'Explain my last payslip.',
+  'When does my visa expire?',
+  'كم يوم إجازة سنوية متبقية لي؟'
 ];
 
 // The employee self-service view: what every employee sees after signing in.
@@ -129,6 +140,21 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
 
         <main className="flex-1 overflow-y-auto px-4 sm:px-10 pt-6 pb-10">
           {tab === 'home' && <HomeTab profile={profile} data={data} onOpen={setModal} onPrint={setPrintingDoc} onPayslip={setPayslip} />}
+
+          {tab === 'assistant' && (
+            <div className="flex h-[72vh] max-w-4xl mx-auto card overflow-hidden flex-col">
+              <AiChat
+                action="assistant"
+                payload={{ company: COMPANY.name }}
+                storageKey={`hr-ai-staff-${profile.id}`}
+                title="HR assistant"
+                subtitle="Answers from your own records: leave, pay, attendance, documents"
+                suggestions={STAFF_SUGGESTIONS}
+                placeholder="Ask about your leave, pay, visa… (any language)"
+                footnote="AI can make mistakes. For anything official, check with HR. Only you and HR can see your records."
+              />
+            </div>
+          )}
 
           {tab === 'chat' && (
             <div className="flex h-[72vh] max-w-4xl mx-auto card overflow-hidden flex-col">

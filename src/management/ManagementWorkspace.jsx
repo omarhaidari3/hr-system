@@ -11,10 +11,12 @@ import {
   Menu,
   MessageSquare,
   PanelLeftClose,
+  PenLine,
   PanelLeftOpen,
   RefreshCw,
   Search,
   Shield,
+  Sparkles,
   TrendingUp,
   UserPlus,
   UserRound,
@@ -42,6 +44,8 @@ import LeavesTab from './tabs/LeavesTab';
 import RequestsTab from './tabs/RequestsTab';
 import ReportsTab from './tabs/ReportsTab';
 import PayrollTab from './tabs/PayrollTab';
+import AskDataTab from './tabs/AskDataTab';
+import WriterTab from './tabs/WriterTab';
 
 // Expiring documents and birthdays, shown in the bell.
 function useAlerts(employees) {
@@ -164,7 +168,9 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
     { section: 'Attendance & leave', id: 'leaves', label: 'Leave requests', icon: CalendarCheck, show: can(role, 'approveLeave'), badge: pending(data.leaveRequests) },
     { section: 'Finance', id: 'requests', label: 'Advances & loans', icon: HandCoins, show: can(role, 'approveRequests'), badge: pending(data.generalRequests) },
     { section: 'Finance', id: 'payroll', label: 'Payroll', icon: Wallet, show: can(role, 'viewSalaries') },
-    { section: 'Finance', id: 'reports', label: 'Reports', icon: BarChart3, show: can(role, 'viewReports') }
+    { section: 'Finance', id: 'reports', label: 'Reports', icon: BarChart3, show: can(role, 'viewReports') },
+    { section: 'AI tools', id: 'ask', label: 'Ask your data', icon: Sparkles, show: can(role, 'viewSalaries') },
+    { section: 'AI tools', id: 'writer', label: 'Writing helper', icon: PenLine, show: true }
   ].filter((item) => item.show);
 
   const sections = [...new Set(NAV.map((n) => n.section))];
@@ -350,6 +356,8 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
           {current.id === 'requests' && <RequestsTab {...tabProps} />}
           {current.id === 'reports' && <ReportsTab {...tabProps} />}
           {current.id === 'payroll' && <PayrollTab {...tabProps} />}
+          {current.id === 'ask' && <AskDataTab {...tabProps} />}
+          {current.id === 'writer' && <WriterTab {...tabProps} />}
         </main>
       </div>
 

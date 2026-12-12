@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, FileCheck2, Landmark, Plus, Printer, Trash2, Wallet } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileCheck2, Landmark, Plus, Printer, Sparkles, Trash2, Wallet } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { CURRENCY, can } from '../../lib/config';
 import { getLocalDateString } from '../../lib/dates';
@@ -11,6 +11,8 @@ import { Field, Modal, ModalFooter, TableCard, inputClass, tableClass, theadRowC
 import { buttonClass } from '../../components/styles';
 import Payslip from '../../components/Payslip';
 import { notifyEmployee } from '../useManagementData';
+import { callAI } from '../../lib/ai';
+import PayrollCheck from '../../ai/PayrollCheck';
 
 const money = (v) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const isMissingTable = (error) => error && (error.code === '42P01' || error.code === 'PGRST205' || /does not exist|schema cache/i.test(error.message));
@@ -95,6 +97,7 @@ export default function PayrollTab({ data, role }) {
   const [confirmClose, setConfirmClose] = useState(false);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState('month'); // 'month' | 'gratuity'
+  const [aiCheck, setAiCheck] = useState(null); // { period, busy, error, result }
 
   const fetchMonth = useCallback(
     (p) => {
@@ -190,6 +193,36 @@ export default function PayrollTab({ data, role }) {
   };
 
   // Salary transfer list (name, code, IBAN, net) for the bank.
+  // The AI reviews the draft numbers plus contracts, IBANs and expiries.
+  const runAiCheck = async () => {
+    const checking = period;
+    setAiCheck({ period: checking, busy: true });
+    const draft = rows.map(({ emp, calc, saved }) => ({
+      employee: emp.name,
+      emp_code: emp.emp_code,
+      employee_id: String(emp.id),
+      iban: emp.iban || '',
+      basic: calc.basic,
+      allowances: calc.allowances,
+      additions: calc.additions,
+      deductions: calc.deductions,
+      gross: calc.gross,
+      net: calc.net,
+      working_days: calc.working_days,
+      unpaid_days: calc.unpaid_days,
+      absent_days: calc.absent_days,
+      absences_deducted: deductAbsences,
+      lines: calc.lines,
+      already_issued_net: saved ? Number(saved.net) : null
+    }));
+    try {
+      const result = await callAI('check', { period: checking, rows: draft });
+      setAiCheck((s) => (s?.period === checking ? { period: checking, result } : s));
+    } catch (err) {
+      setAiCheck((s) => (s?.period === checking ? { period: checking, error: err.message } : s));
+    }
+  };
+
   const exportCsv = () => {
     const header = ['Employee code', 'Name', 'IBAN', `Net pay (${CURRENCY})`];
     const body = rows.filter(({ calc }) => calc.net > 0).map(({ emp, calc }) => [emp.emp_code, emp.name, emp.iban || '', calc.net.toFixed(2)]);
@@ -276,6 +309,9 @@ export default function PayrollTab({ data, role }) {
                   <Plus className="w-4 h-4" /> Bonus / deduction
                 </button>
               )}
+              <button onClick={runAiCheck} disabled={missing || rows.length === 0 || aiCheck?.busy} className={`${buttonClass.secondary} text-xs`}>
+                <Sparkles className="w-4 h-4" /> AI check
+              </button>
               <button onClick={exportCsv} className={`${buttonClass.secondary} text-xs`}>
                 <Download className="w-4 h-4" /> Bank transfer list
               </button>
@@ -286,6 +322,8 @@ export default function PayrollTab({ data, role }) {
               )}
             </div>
           </div>
+
+          {aiCheck?.period === period && <PayrollCheck state={aiCheck} onClose={() => setAiCheck(null)} />}
 
           <TableCard>
             <table className={tableClass}>
