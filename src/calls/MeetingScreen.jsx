@@ -5,9 +5,9 @@ import { firstName, useNow } from './format';
 
 const showsVideo = (p) => !!p.stream && (p.sharing || (p.hasCamera && !p.cameraOff));
 
-function Tile({ name, stream, video, muted, sharing, you = false, status, big = false, mirror = false }) {
+function Tile({ fill = false, name, stream, video, muted, sharing, you = false, status, big = false, mirror = false }) {
   return (
-    <div className={`relative rounded-lg overflow-hidden bg-ink-900 border border-white/10 ${big ? 'h-full' : 'aspect-video'} flex items-center justify-center`}>
+    <div className={`relative rounded-lg overflow-hidden bg-ink-900 border border-white/10 ${big || fill ? 'h-full min-h-0' : 'aspect-video'} flex items-center justify-center`}>
       {video ? (
         <Media stream={stream} muted mirror={mirror} className={`absolute inset-0 w-full h-full ${sharing ? 'object-contain bg-black' : 'object-cover'}`} />
       ) : (
@@ -84,28 +84,28 @@ function FullRoom({ room, engine, myName }) {
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 p-3 sm:p-5">
+      <div className="flex-1 min-h-0 overflow-hidden p-3 sm:p-5">
         {presenter ? (
-          <div className="h-full grid gap-3 lg:grid-cols-[1fr_14rem]">
+          <div className="h-full grid gap-3 grid-rows-[minmax(0,1fr)_auto] lg:grid-rows-1 lg:grid-cols-[1fr_14rem]">
             <Tile {...presenter} big mirror={false} />
-            <div className="grid gap-3 grid-cols-3 lg:grid-cols-1 content-start overflow-y-auto">
+            <div className="min-h-0 grid gap-3 grid-cols-3 lg:grid-cols-1 content-start overflow-y-auto">
               {others.map((t) => (
                 <Tile key={t.id} {...t} mirror={t.you && !t.sharing} />
               ))}
             </div>
           </div>
         ) : (
-          <div className={`h-full grid gap-3 ${cols} content-center max-w-6xl mx-auto`}>
+          <div className={`h-full grid gap-3 ${cols} auto-rows-fr max-w-6xl mx-auto`}>
             {tiles.map((t) => (
-              <Tile key={t.id} {...t} mirror={t.you && !t.sharing} />
+              <Tile key={t.id} {...t} fill mirror={t.you && !t.sharing} />
             ))}
           </div>
         )}
-        {peers.length === 0 && room.phase === 'live' && <p className="text-center text-xs text-cream-200/70 mt-3">Waiting for others to join…</p>}
       </div>
 
-      {room.notice && <p className="text-center text-xs text-sand-300 px-6">{room.notice}</p>}
-      <div className="flex justify-center gap-5 sm:gap-8 pb-8 pt-4">
+      {peers.length === 0 && room.phase === 'live' && <p className="shrink-0 text-center text-xs text-cream-200/70">Waiting for others to join…</p>}
+      {room.notice && <p className="shrink-0 text-center text-xs text-sand-300 px-6">{room.notice}</p>}
+      <div className="shrink-0 flex justify-center gap-5 sm:gap-8 pb-6 pt-4 bg-ink-950">
         <RoomControls room={room} engine={engine} />
       </div>
     </div>

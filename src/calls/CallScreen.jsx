@@ -132,8 +132,6 @@ function FullCall({ call, online, engine }) {
 
   return (
     <div className="fixed inset-0 z-[60] bg-ink-950 text-cream-50 flex flex-col" role="dialog" aria-label={`Call with ${call.peer.name}`}>
-      {remoteVideo && <Media stream={call.remoteStream} muted className="absolute inset-0 w-full h-full object-contain bg-black" />}
-
       {!ended && (
         <button
           type="button"
@@ -166,7 +164,7 @@ function FullCall({ call, online, engine }) {
       )}
 
       {remoteVideo && (
-        <div className="relative z-10 pl-36 pr-5 py-4 bg-gradient-to-b from-black/60 to-transparent">
+        <div className="relative z-10 pl-36 pr-5 py-3 min-h-16">
           <p className="font-display text-xl font-semibold">
             {call.peer.name}
             {call.peerSharing ? <span className="ml-2 text-xs font-sans font-semibold text-sand-300">is sharing their screen</span> : null}
@@ -178,8 +176,21 @@ function FullCall({ call, online, engine }) {
         </div>
       )}
 
-      {preview && !ended && (
-        <div className={`absolute z-10 right-4 ${remoteVideo ? 'bottom-32' : 'top-4'} w-32 sm:w-48`}>
+      {remoteVideo && (
+        // The video gets its own space between the name and the buttons, so it never covers them.
+        <div className="relative flex-1 min-h-0 bg-black">
+          <Media stream={call.remoteStream} muted className="absolute inset-0 w-full h-full object-contain" />
+          {preview && !ended && (
+            <div className={`absolute z-10 right-3 bottom-3 w-32 sm:w-48`}>
+          <Media stream={preview} muted mirror={!call.sharing} className="w-full aspect-video object-cover rounded-lg border border-white/30 bg-black shadow-lg" />
+          {call.sharing && <p className="mt-1 text-[10px] text-center text-sand-300 font-semibold">You're sharing your screen</p>}
+        </div>
+          )}
+        </div>
+      )}
+
+      {!remoteVideo && preview && !ended && (
+        <div className={`absolute z-10 right-4 top-4 w-32 sm:w-48`}>
           <Media stream={preview} muted mirror={!call.sharing} className="w-full aspect-video object-cover rounded-lg border border-white/30 bg-black shadow-lg" />
           {call.sharing && <p className="mt-1 text-[10px] text-center text-sand-300 font-semibold">You're sharing your screen</p>}
         </div>
@@ -188,7 +199,7 @@ function FullCall({ call, online, engine }) {
       {call.notice && !ended && <p className="relative z-10 text-center text-xs text-sand-300 px-6">{call.notice}</p>}
 
       {!ended && (
-        <div className={`relative z-10 flex justify-center gap-5 sm:gap-8 pb-10 pt-6 ${remoteVideo ? 'mt-auto bg-gradient-to-t from-black/70 to-transparent' : ''}`}>
+        <div className={`relative z-10 shrink-0 flex justify-center gap-5 sm:gap-8 bg-ink-950 ${remoteVideo ? 'pb-6 pt-4' : 'pb-10 pt-6'}`}>
           <Controls call={call} engine={engine} />
         </div>
       )}
