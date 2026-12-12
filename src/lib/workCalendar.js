@@ -1,4 +1,5 @@
 import { getLocalDateString } from './dates';
+import { LOCALE } from '../i18n';
 
 // Weekend days use ISO numbers: 1 = Monday ... 6 = Saturday, 7 = Sunday.
 export const DEFAULT_WEEKEND = [6, 7];
@@ -45,9 +46,9 @@ export function monthRange(period) {
 
 export const currentPeriod = () => getLocalDateString().slice(0, 7);
 
-export const periodLabel = (period) => {
+export const periodLabel = (period, locale = LOCALE) => {
   const [y, m] = period.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  return new Date(y, m - 1, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
 };
 
 export const shiftPeriod = (period, by) => {

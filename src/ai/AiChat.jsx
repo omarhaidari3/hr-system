@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Copy, RotateCcw, Sparkles } from 'lucide-react';
 import { callAI } from '../lib/ai';
 import AiText from './AiText';
+import { t } from '../i18n';
 
 const load = (key) => {
   try {
@@ -12,7 +13,7 @@ const load = (key) => {
 };
 
 // A chat with the AI. The conversation is kept for this browser tab only.
-export default function AiChat({ action, payload, title, subtitle, suggestions = [], placeholder = 'Ask a question…', storageKey, footnote }) {
+export default function AiChat({ action, payload, title, subtitle, suggestions = [], placeholder = t("Ask a question…"), storageKey, footnote }) {
   const [messages, setMessages] = useState(() => load(storageKey));
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -35,7 +36,7 @@ export default function AiChat({ action, payload, title, subtitle, suggestions =
     setBusy(true);
     try {
       const reply = await callAI(action, { ...payload, messages: next });
-      setMessages((list) => [...list, { role: 'assistant', content: reply.text || 'No answer.' }]);
+      setMessages((list) => [...list, { role: 'assistant', content: reply.text || t("No answer.") }]);
     } catch (err) {
       setError(err.message);
       setMessages(messages); // put the question back so it can be sent again
@@ -65,7 +66,7 @@ export default function AiChat({ action, payload, title, subtitle, suggestions =
         </div>
         {messages.length > 0 && (
           <button onClick={clear} className="text-[11px] font-semibold text-ink-500 hover:text-ink-900 flex items-center gap-1 cursor-pointer">
-            <RotateCcw className="w-3.5 h-3.5" /> New chat
+            <RotateCcw className="w-3.5 h-3.5" />{' '}{t("New chat")}
           </button>
         )}
       </div>
@@ -73,14 +74,14 @@ export default function AiChat({ action, payload, title, subtitle, suggestions =
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-4 bg-cream-50 ruled">
         {messages.length === 0 && !busy && (
           <div className="max-w-md mx-auto text-center pt-6">
-            <p className="font-display text-lg text-ink-900 mb-1">What would you like to know?</p>
-            <p className="text-xs text-ink-500 mb-5">Try one of these, or type your own question.</p>
+            <p className="font-display text-lg text-ink-900 mb-1">{t("What would you like to know?")}</p>
+            <p className="text-xs text-ink-500 mb-5">{t("Try one of these, or type your own question.")}</p>
             <div className="flex flex-col gap-2">
               {suggestions.map((s) => (
                 <button
                   key={s}
                   onClick={() => send(s)}
-                  className="text-left text-[13px] px-3.5 py-2.5 rounded-md border border-ink-200 bg-cream-50 hover:border-brand-400 hover:bg-brand-50/50 text-ink-700 cursor-pointer transition-colors"
+                  className="text-start text-[13px] px-3.5 py-2.5 rounded-md border border-ink-200 bg-cream-50 hover:border-brand-400 hover:bg-brand-50/50 text-ink-700 cursor-pointer transition-colors"
                 >
                   {s}
                 </button>
@@ -92,7 +93,7 @@ export default function AiChat({ action, payload, title, subtitle, suggestions =
         {messages.map((m, i) =>
           m.role === 'user' ? (
             <div key={i} className="flex justify-end">
-              <div dir="auto" className="max-w-[85%] bg-brand-600 text-cream-50 px-3.5 py-2 rounded-md rounded-br-sm text-[13px] whitespace-pre-wrap">
+              <div dir="auto" className="max-w-[85%] bg-brand-600 text-cream-50 px-3.5 py-2 rounded-md rounded-ee-sm text-[13px] whitespace-pre-wrap">
                 {m.content}
               </div>
             </div>
@@ -107,7 +108,7 @@ export default function AiChat({ action, payload, title, subtitle, suggestions =
                   onClick={() => navigator.clipboard?.writeText(m.content)}
                   className="mt-1 text-[10px] text-ink-400 hover:text-ink-800 flex items-center gap-1 cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
                 >
-                  <Copy className="w-3 h-3" /> Copy
+                  <Copy className="w-3 h-3" />{' '}{t("Copy")}
                 </button>
               </div>
             </div>
@@ -119,7 +120,7 @@ export default function AiChat({ action, payload, title, subtitle, suggestions =
             <div className="h-7 w-7 rounded-md bg-ink-900 text-sand-200 flex items-center justify-center shrink-0">
               <Sparkles className="w-3.5 h-3.5 animate-pulse" />
             </div>
-            Thinking…
+            {t("Thinking…")}
           </div>
         )}
         {error && <p className="text-xs text-brand-700 bg-brand-50 border border-brand-200 rounded-md px-3 py-2">{error}</p>}
@@ -153,7 +154,7 @@ export default function AiChat({ action, payload, title, subtitle, suggestions =
           <button
             type="submit"
             disabled={busy || !draft.trim()}
-            aria-label="Send"
+            aria-label={t("Send")}
             className="h-9 w-9 rounded-md bg-brand-600 text-cream-50 border border-brand-800 flex items-center justify-center disabled:opacity-40 cursor-pointer hover:bg-brand-700"
           >
             <ArrowUp className="w-4 h-4" />

@@ -1,3 +1,4 @@
+import { t, LOCALE } from '../i18n';
 // Local YYYY-MM-DD (not UTC), so "today" matches the user's own clock.
 export const getLocalDateString = (date = new Date()) => {
   const year = date.getFullYear();
@@ -16,7 +17,7 @@ export const daysInclusive = (start, end) => {
 export const formatTime = (value) =>
   value ? new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--';
 
-export const formatDate = (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '--');
+export const formatDate = (value) => (value ? new Date(value).toLocaleDateString(LOCALE) : '--');
 
 export const formatDuration = (ms) => {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -36,11 +37,11 @@ export const daysUntil = (value) => {
 export const timeAgo = (value) => {
   if (!value) return '';
   const minutes = Math.round((Date.now() - new Date(value).getTime()) / 60000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return t("just now");
+  if (minutes < 60) return t("{v0} min ago", { v0: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return t("{v0} h ago", { v0: hours });
   const days = Math.round(hours / 24);
-  if (days < 7) return days === 1 ? 'yesterday' : `${days} days ago`;
-  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (days < 7) return days === 1 ? 'yesterday' : t("{v0} days ago", { v0: days });
+  return new Date(value).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 };

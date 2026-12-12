@@ -26,9 +26,10 @@ import {
   Wallet,
   X
 } from 'lucide-react';
-import { COMPANY, can, roleLabel } from '../lib/config';
+import { COMPANY, EXPIRY_DOCS, can, roleLabel } from '../lib/config';
 import { daysUntil, formatDate } from '../lib/dates';
 import NotificationsPanel from '../components/NotificationsPanel';
+import LanguageSwitch from '../i18n/LanguageSwitch';
 import { Avatar } from '../components/ui';
 import { buttonClass } from '../components/styles';
 import { useManagementData } from './useManagementData';
@@ -52,6 +53,7 @@ import CallsTab from '../calls/CallsTab';
 import MeetingsTab from '../calls/MeetingsTab';
 import { useCalls } from '../calls/callContext';
 import WriterTab from './tabs/WriterTab';
+import { t, LOCALE } from '../i18n';
 
 // Expiring documents and birthdays, shown in the bell.
 function useAlerts(employees) {
@@ -60,10 +62,7 @@ function useAlerts(employees) {
     const today = new Date();
     const monthDay = `${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     employees.filter((emp) => emp.is_activated !== false).forEach((emp) => {
-      [
-        ['Visa', emp.visa_expiry],
-        ['Passport', emp.passport_expiry]
-      ].forEach(([label, date]) => {
+      EXPIRY_DOCS.map(([field, label]) => [label, emp[field]]).forEach(([label, date]) => {
         const days = daysUntil(date);
         if (days !== null && days <= 30) {
           alerts.push({
@@ -71,15 +70,15 @@ function useAlerts(employees) {
             employee: emp,
             tone: 'warning',
             sort: days,
-            title: `${emp.name}: ${label.toLowerCase()} ${days < 0 ? 'has expired' : 'expires soon'}`,
-            message: days < 0 ? `Expired on ${formatDate(date)}. Renew it and update the record.` : `Expires on ${formatDate(date)}.`,
-            time: days < 0 ? `${-days} d overdue` : days === 0 ? 'today' : `in ${days} d`
+            title: `${emp.name}: ${t(label)} ${days < 0 ? t("has expired") : t("expires soon")}`,
+            message: days < 0 ? t("Expired on {v0}. Renew it and update the record.", { v0: formatDate(date) }) : t("Expires on {v0}.", { v0: formatDate(date) }),
+            time: days < 0 ? t("{v0} d overdue", { v0: -days }) : days === 0 ? 'today' : `in ${days} d`
           });
         }
       });
       [
-        ['Contract', emp.contract_end, 60, 'ends'],
-        ['Probation', emp.probation_end, 14, 'ends']
+        [t("Contract"), emp.contract_end, 60, 'ends'],
+        [t("Probation"), emp.probation_end, 14, 'ends']
       ].forEach(([label, date, window, verb]) => {
         const days = daysUntil(date);
         if (days !== null && days >= -7 && days <= window) {
@@ -88,14 +87,14 @@ function useAlerts(employees) {
             employee: emp,
             tone: 'warning',
             sort: days,
-            title: `${emp.name}: ${label.toLowerCase()} ${days < 0 ? 'ended' : verb + ' soon'}`,
-            message: label === 'Contract' ? `On ${formatDate(date)}. Renew it or plan the handover.` : `On ${formatDate(date)}. Confirm them or extend probation.`,
-            time: days < 0 ? `${-days} d ago` : days === 0 ? 'today' : `in ${days} d`
+            title: `${emp.name}: ${t(label)} ${days < 0 ? t('ended') : t(`${verb} soon`)}`,
+            message: label === t('Contract') ? t("On {v0}. Renew it or plan the handover.", { v0: formatDate(date) }) : t("On {v0}. Confirm them or extend probation.", { v0: formatDate(date) }),
+            time: days < 0 ? t("{v0} d ago", { v0: -days }) : days === 0 ? 'today' : `in ${days} d`
           });
         }
       });
       if (emp.birth_date && emp.birth_date.slice(5, 10) === monthDay) {
-        alerts.push({ id: `bday-${emp.id}-${today.getFullYear()}`, employee: emp, tone: 'birthday', sort: -1000, title: `${emp.name}'s birthday`, message: 'It is their birthday today.', time: 'today' });
+        alerts.push({ id: `bday-${emp.id}-${today.getFullYear()}`, employee: emp, tone: 'birthday', sort: -1000, title: t("{v0}'s birthday", { v0: emp.name }), message: t("It is their birthday today."), time: 'today' });
       }
     });
     return alerts.sort((x, y) => x.sort - y.sort);
@@ -124,11 +123,11 @@ function AlertsBell({ alerts, onPerson }) {
 
   return (
     <NotificationsPanel
-      title="Alerts"
+      title={t("Alerts")}
       items={items}
       onOpen={markSeen}
-      emptyText="Nothing needs your attention."
-      footer={alerts.length ? 'Visas and passports (30 days), contracts (60 days), probation (14 days) and birthdays. Click one to open the person.' : null}
+      emptyText={t("Nothing needs your attention.")}
+      footer={alerts.length ? t("Visas and passports (30 days), contracts (60 days), probation (14 days) and birthdays. Click one to open the person.") : null}
     />
   );
 }
@@ -167,28 +166,28 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
   const pending = (rows) => rows.filter((r) => r.status === 'Pending').length;
 
   const NAV = [
-    { section: 'General', id: 'dashboard', label: 'Dashboard', icon: TrendingUp, show: true },
-    { section: 'General', id: 'calendar', label: 'Company calendar', icon: CalendarDays, show: true },
-    { section: 'Workforce', id: 'employees', label: 'Team directory', icon: Users, show: true, count: data.employees.length },
-    { section: 'Workforce', id: 'documents', label: 'Official documents', icon: FileCheck2, show: can(role, 'certifyDocuments'), badge: pending(data.officialDocs) },
-    { section: 'Workforce', id: 'chat', label: 'Chat with staff', icon: MessageSquare, show: can(role, 'chat') },
-    { section: 'Workforce', id: 'calls', label: 'Calls', icon: Phone, show: true, badge: missed },
-    { section: 'Workforce', id: 'meetings', label: 'Meetings', icon: CalendarClock, show: true, badge: pendingInvites },
-    { section: 'Attendance & leave', id: 'attendance', label: 'Attendance today', icon: Clock, show: true, count: data.punchEvents.length },
-    { section: 'Attendance & leave', id: 'leaves', label: 'Leave requests', icon: CalendarCheck, show: can(role, 'approveLeave'), badge: pending(data.leaveRequests) },
-    { section: 'Finance', id: 'requests', label: 'Advances & loans', icon: HandCoins, show: can(role, 'approveRequests'), badge: pending(data.generalRequests) },
-    { section: 'Finance', id: 'payroll', label: 'Payroll', icon: Wallet, show: can(role, 'viewSalaries') },
-    { section: 'Finance', id: 'reports', label: 'Reports', icon: BarChart3, show: can(role, 'viewReports') },
-    { section: 'AI tools', id: 'ask', label: 'Ask your data', icon: Sparkles, show: aiOn && can(role, 'viewSalaries') },
-    { section: 'AI tools', id: 'writer', label: 'Writing helper', icon: PenLine, show: aiOn }
+    { section: t("General"), id: 'dashboard', label: t("Dashboard"), icon: TrendingUp, show: true },
+    { section: t("General"), id: 'calendar', label: t("Company calendar"), icon: CalendarDays, show: true },
+    { section: t("Workforce"), id: 'employees', label: t("Team directory"), icon: Users, show: true, count: data.employees.length },
+    { section: t("Workforce"), id: 'documents', label: t("Official documents"), icon: FileCheck2, show: can(role, 'certifyDocuments'), badge: pending(data.officialDocs) },
+    { section: t("Workforce"), id: 'chat', label: t("Chat with staff"), icon: MessageSquare, show: can(role, 'chat') },
+    { section: t("Workforce"), id: 'calls', label: t("Calls"), icon: Phone, show: true, badge: missed },
+    { section: t("Workforce"), id: 'meetings', label: t("Meetings"), icon: CalendarClock, show: true, badge: pendingInvites },
+    { section: t("Attendance & leave"), id: 'attendance', label: t("Attendance today"), icon: Clock, show: true, count: data.punchEvents.length },
+    { section: t("Attendance & leave"), id: 'leaves', label: t("Leave requests"), icon: CalendarCheck, show: can(role, 'approveLeave'), badge: pending(data.leaveRequests) },
+    { section: t("Finance"), id: 'requests', label: t("Advances & loans"), icon: HandCoins, show: can(role, 'approveRequests'), badge: pending(data.generalRequests) },
+    { section: t("Finance"), id: 'payroll', label: t("Payroll"), icon: Wallet, show: can(role, 'viewSalaries') },
+    { section: t("Finance"), id: 'reports', label: t("Reports"), icon: BarChart3, show: can(role, 'viewReports') },
+    { section: t("AI tools"), id: 'ask', label: t("Ask your data"), icon: Sparkles, show: aiOn && can(role, 'viewSalaries') },
+    { section: t("AI tools"), id: 'writer', label: t("Writing helper"), icon: PenLine, show: aiOn }
   ].filter((item) => item.show);
 
   const sections = [...new Set(NAV.map((n) => n.section))];
   const current = NAV.find((n) => n.id === tab) || NAV[0];
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const greeting = hour < 12 ? t("Good morning") : hour < 18 ? t("Good afternoon") : t("Good evening");
+  const today = new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   const tabProps = { data, role, profile, onEdit: setEditing, goTo: setTab, onPerson: setViewing };
   // Collapsed (icons only) applies on desktop; the phone menu always shows labels.
@@ -200,8 +199,8 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
       {menuOpen && <div className="fixed inset-0 z-30 bg-ink-950/40 md:hidden" onClick={() => setMenuOpen(false)} />}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 ${mini ? 'md:w-20' : ''} flex flex-col text-cream-100 bg-brand-800 texture-linen shadow-xl md:shadow-none transition-all duration-200 md:static md:translate-x-0 ${
-          menuOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 start-0 z-40 w-72 ${mini ? 'md:w-20' : ''} flex flex-col text-cream-100 bg-brand-800 texture-linen shadow-xl md:shadow-none transition-all duration-200 md:static md:translate-x-0 ${
+          menuOpen ? 'translate-x-0' : 'max-md:-translate-x-full max-md:rtl:translate-x-full'
         }`}
       >
         <div className={`h-20 flex items-center justify-between border-b border-white/10 ${mini ? 'md:px-0 md:justify-center' : ''} px-6`}>
@@ -211,10 +210,10 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
             </div>
             <div className={`leading-tight ${hideWhenMini}`}>
               <span className="font-display text-[15px] font-semibold text-cream-50 block">{COMPANY.name}</span>
-              <span className="text-[11px] text-sand-200/80">Staff office</span>
+              <span className="text-[11px] text-sand-200/80">{t("Staff office")}</span>
             </div>
           </div>
-          <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className="md:hidden p-1.5 text-cream-200">
+          <button onClick={() => setMenuOpen(false)} aria-label={t("Close menu")} className="md:hidden p-1.5 text-cream-200">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -224,7 +223,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
             <span title={`${profile.name} · ${roleLabel(role)}`}>
               <Avatar url={profile.avatar} name={profile.name} className="h-10 w-10 rounded-xl text-xs" />
             </span>
-            <button onClick={() => setChangingPassword(true)} title="Change password" aria-label="Change password" className="p-2 hover:bg-white/10 text-cream-200 rounded-lg cursor-pointer">
+            <button onClick={() => setChangingPassword(true)} title={t("Change password")} aria-label={t("Change password")} className="p-2 hover:bg-white/10 text-cream-200 rounded-lg cursor-pointer">
               <KeyRound className="w-4 h-4" />
             </button>
           </div>
@@ -239,10 +238,10 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
                 </div>
               </div>
               <div className="flex">
-                <button onClick={() => setChangingPassword(true)} title="Change password" aria-label="Change password" className="p-1.5 text-cream-200/70 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer">
+                <button onClick={() => setChangingPassword(true)} title={t("Change password")} aria-label={t("Change password")} className="p-1.5 text-cream-200/70 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer">
                   <KeyRound className="w-4 h-4" />
                 </button>
-                <button onClick={onSignOut} title="Sign out" aria-label="Sign out" className="p-1.5 text-cream-200/70 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer">
+                <button onClick={onSignOut} title={t("Sign out")} aria-label={t("Sign out")} className="p-1.5 text-cream-200/70 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer">
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
@@ -251,7 +250,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
               onClick={onSwitchToEmployeeView}
               className="w-full px-2.5 py-2 rounded-md bg-sand-300 text-brand-900 border border-sand-500 hover:bg-sand-200 font-semibold text-[11px] cursor-pointer transition-colors"
             >
-              My employee view · clock in, leave →
+              {t("My employee view · clock in, leave →")}
             </button>
           </div>
         )}
@@ -273,13 +272,13 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
                     tab === id ? 'bg-cream-50 text-brand-800 font-semibold' : 'text-cream-200/85 hover:bg-white/[0.07] hover:text-white'
                   }`}
                 >
-                  {tab === id && <span className={`absolute top-2 bottom-2 w-1 rounded-r-full bg-sand-300 ${mini ? '-left-3' : '-left-4'}`} />}
+                  {tab === id && <span className={`absolute top-2 bottom-2 w-1 rounded-e-full bg-sand-300 ${mini ? '-start-3' : '-start-4'}`} />}
                   <span className="flex items-center gap-3">
                     <Icon className={`w-4 h-4 shrink-0 ${tab === id ? 'text-brand-600' : 'text-sand-300/80'}`} /> <span className={hideWhenMini}>{label}</span>
                   </span>
                   {badge > 0 ? (
                     mini ? (
-                      <span className="hidden md:block absolute top-1.5 right-2.5 h-2 w-2 rounded-full bg-sand-300 ring-2 ring-brand-900" />
+                      <span className="hidden md:block absolute top-1.5 end-2.5 h-2 w-2 rounded-full bg-sand-300 ring-2 ring-brand-900" />
                     ) : (
                       <span className="text-[10px] min-w-5 text-center bg-sand-300 text-brand-900 px-1.5 py-0.5 rounded-sm font-mono font-medium">{badge}</span>
                     )
@@ -293,30 +292,30 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
         </nav>
 
         <div className={`py-3 border-t border-white/10 text-xs flex items-center gap-1 ${mini ? 'md:flex-col md:px-0' : ''} px-4`}>
-          <span className={`text-[11px] text-cream-200/80 flex items-center gap-2 mr-auto pl-1 ${hideWhenMini}`}>
+          <span className={`text-[11px] text-cream-200/80 flex items-center gap-2 me-auto ps-1 ${hideWhenMini}`}>
             <span className="relative flex h-2 w-2">
                             <span className="relative inline-flex h-2 w-2 rounded-full bg-sage-400" />
             </span>
-            Live updates on
+            {t("Live updates on")}
           </span>
           {mini && (
-            <button onClick={onSwitchToEmployeeView} title="My employee view" aria-label="My employee view" className="hidden md:block p-2 hover:bg-white/10 text-cream-200 rounded-lg cursor-pointer">
+            <button onClick={onSwitchToEmployeeView} title={t("My employee view")} aria-label={t("My employee view")} className="hidden md:block p-2 hover:bg-white/10 text-cream-200 rounded-lg cursor-pointer">
               <UserRound className="w-4 h-4" />
             </button>
           )}
-          <button onClick={data.refresh} title="Reload everything" aria-label="Reload" className="p-2 hover:bg-white/10 text-cream-200 rounded-lg cursor-pointer">
+          <button onClick={data.refresh} title={t("Reload everything")} aria-label={t("Reload")} className="p-2 hover:bg-white/10 text-cream-200 rounded-lg cursor-pointer">
             <RefreshCw className={`w-3.5 h-3.5 ${data.loading ? 'animate-spin' : ''}`} />
           </button>
           <button
             onClick={toggleCollapsed}
-            title={collapsed ? 'Expand menu' : 'Collapse menu'}
-            aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
+            title={collapsed ? t("Expand menu") : t("Collapse menu")}
+            aria-label={collapsed ? t("Expand menu") : t("Collapse menu")}
             className="hidden md:block p-2 hover:bg-white/10 text-cream-200 rounded-lg cursor-pointer"
           >
             {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </button>
           {mini && (
-            <button onClick={onSignOut} title="Sign out" aria-label="Sign out" className="hidden md:block p-2 hover:bg-white/10 text-cream-200 rounded-lg cursor-pointer">
+            <button onClick={onSignOut} title={t("Sign out")} aria-label={t("Sign out")} className="hidden md:block p-2 hover:bg-white/10 text-cream-200 rounded-lg cursor-pointer">
               <LogOut className="w-4 h-4" />
             </button>
           )}
@@ -326,30 +325,31 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
       <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
         <header className="h-20 bg-cream-100 border-b border-ink-200 px-4 sm:px-8 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <button onClick={() => setMenuOpen(true)} aria-label="Open menu" className="md:hidden p-2 text-ink-600">
+            <button onClick={() => setMenuOpen(true)} aria-label={t("Open menu")} className="md:hidden p-2 text-ink-600">
               <Menu className="w-5 h-5" />
             </button>
             <div className="min-w-0">
               <p className="text-[11px] text-ink-500 truncate">{today}</p>
               <h1 className="font-display text-lg sm:text-2xl font-semibold text-ink-900 truncate leading-tight">
-                <span className="hand-underline">{current.id === 'dashboard' ? `${greeting}, ${profile.name.split(' ')[0]}` : current.label}</span>
+                <span className="hand-underline">{current.id === 'dashboard' ? `${greeting}${t(',')} ${profile.name.split(' ')[0]}` : current.label}</span>
               </h1>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={() => setSearchOpen(true)}
-              className="flex items-center gap-2 p-2.5 xl:pl-3 xl:pr-2 xl:w-64 rounded-md bg-white border border-ink-300 text-ink-500 hover:border-ink-400 transition-colors cursor-pointer text-xs"
-              aria-label="Search"
+              className="flex items-center gap-2 p-2.5 xl:ps-3 xl:pe-2 xl:w-64 rounded-md bg-white border border-ink-300 text-ink-500 hover:border-ink-400 transition-colors cursor-pointer text-xs"
+              aria-label={t("Search")}
             >
               <Search className="w-4 h-4" />
-              <span className="hidden xl:inline flex-1 text-left">Search people or pages...</span>
-              <kbd className="hidden xl:inline text-[10px] font-mono border border-ink-300 border-b-2 rounded px-1.5 py-0.5 bg-cream-50">Ctrl K</kbd>
+              <span className="hidden xl:inline flex-1 text-start">{t("Search people or pages...")}</span>
+              <kbd className="hidden xl:inline text-[10px] font-mono border border-ink-300 border-b-2 rounded px-1.5 py-0.5 bg-cream-50">{t("Ctrl K")}</kbd>
             </button>
+            <LanguageSwitch className="hidden sm:inline-flex" />
             <AlertsBell alerts={alerts} onPerson={setViewing} />
             {can(role, 'manageEmployees') && (
               <button onClick={() => setEditing({})} className={`${buttonClass.primary} text-xs py-2.5 whitespace-nowrap`}>
-                <UserPlus className="w-4 h-4" /> <span className="hidden sm:inline">Add member</span>
+                <UserPlus className="w-4 h-4" /> <span className="hidden sm:inline">{t("Add member")}</span>
               </button>
             )}
           </div>
@@ -398,7 +398,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
                 }}
                 className={`${buttonClass.secondary} !py-1.5 text-xs`}
               >
-                Edit
+                {t("Edit")}
               </button>
             )
           }

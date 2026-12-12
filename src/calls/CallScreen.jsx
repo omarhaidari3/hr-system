@@ -3,6 +3,7 @@ import { Maximize2, Mic, MicOff, Minimize2, MonitorUp, MonitorX, Phone, PhoneOff
 import { Elapsed, Face, Media, RoundButton } from './CallParts';
 import { canShareScreen } from './media';
 import { firstName } from './format';
+import { t } from '../i18n';
 
 function IncomingCall({ call, engine }) {
   useEffect(() => {
@@ -10,7 +11,7 @@ function IncomingCall({ call, engine }) {
     let flip = false;
     const id = setInterval(() => {
       flip = !flip;
-      document.title = flip ? `📞 ${call.peer.name} is calling…` : title;
+      document.title = flip ? t("📞 {v0} is calling…", { v0: call.peer.name }) : title;
     }, 1000);
     return () => {
       clearInterval(id);
@@ -19,28 +20,28 @@ function IncomingCall({ call, engine }) {
   }, [call.peer.name]);
 
   return (
-    <div className="fixed z-[60] bottom-4 right-4 left-4 sm:left-auto sm:w-80 rounded-xl bg-ink-950 text-cream-50 shadow-[4px_5px_0_rgb(21_18_15/0.35)] border border-ink-800 p-5 animate-call-pop" role="alertdialog" aria-label={`Incoming call from ${call.peer.name}`}>
+    <div className="fixed z-[60] bottom-4 end-4 start-4 sm:left-auto sm:w-80 rounded-xl bg-ink-950 text-cream-50 shadow-[4px_5px_0_rgb(21_18_15/0.35)] border border-ink-800 p-5 animate-call-pop" role="alertdialog" aria-label={t("Incoming call from {v0}", { v0: call.peer.name })}>
       <div className="flex items-center gap-3">
         <div className="relative">
           <span className="absolute inset-0 rounded-full bg-sage-500/40 animate-ping" />
           <Face name={call.peer.name} className="relative h-12 w-12 text-base" />
         </div>
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-wider text-sand-300">Incoming {call.kind === 'video' ? 'video' : 'voice'} call</p>
+          <p className="text-[11px] uppercase tracking-wider text-sand-300">{t("Incoming")}{' '}{call.kind === 'video' ? 'video' : 'voice'}{' '}{t("call")}</p>
           <p className="font-display text-lg font-semibold truncate">{call.peer.name}</p>
           {call.peer.job_title && <p className="text-[11px] text-cream-200/70 truncate">{call.peer.job_title}</p>}
         </div>
       </div>
       <div className="flex justify-around mt-5">
-        <RoundButton danger label="Decline" onClick={engine.decline}>
+        <RoundButton danger label={t("Decline")} onClick={engine.decline}>
           <PhoneOff className="w-6 h-6" />
         </RoundButton>
         {call.kind === 'video' && (
-          <RoundButton label="Voice only" onClick={() => engine.accept(true)}>
+          <RoundButton label={t("Voice only")} onClick={() => engine.accept(true)}>
             <Phone className="w-6 h-6" />
           </RoundButton>
         )}
-        <RoundButton accept label="Accept" onClick={() => engine.accept(false)}>
+        <RoundButton accept label={t("Accept")} onClick={() => engine.accept(false)}>
           {call.kind === 'video' ? <Video className="w-6 h-6" /> : <Phone className="w-6 h-6" />}
         </RoundButton>
       </div>
@@ -51,15 +52,15 @@ function IncomingCall({ call, engine }) {
 function statusLine(call, isOnline) {
   switch (call.phase) {
     case 'starting':
-      return call.kind === 'video' ? 'Starting your camera…' : 'Starting your microphone…';
+      return call.kind === 'video' ? t("Starting your camera…") : t("Starting your microphone…");
     case 'ringing':
-      return isOnline ? 'Ringing…' : `Calling… ${firstName(call.peer.name)} isn't online right now, so they may see a missed call.`;
+      return isOnline ? t("Ringing…") : t("Calling… {v0} isn't online right now, so they may see a missed call.", { v0: firstName(call.peer.name) });
     case 'connecting':
-      return 'Connecting…';
+      return t("Connecting…");
     case 'ended':
       return call.reason;
     default:
-      return call.reconnecting ? 'Reconnecting…' : null;
+      return call.reconnecting ? t("Reconnecting…") : null;
   }
 }
 
@@ -70,25 +71,25 @@ function Controls({ call, engine, small = false }) {
   const live = call.phase === 'live';
   return (
     <>
-      <RoundButton small={small} showLabel={!small} label={call.muted ? 'Unmute' : 'Mute'} active={call.muted} onClick={engine.toggleMute}>
+      <RoundButton small={small} showLabel={!small} label={call.muted ? t("Unmute") : t("Mute")} active={call.muted} onClick={engine.toggleMute}>
         {call.muted ? <MicOff className={icon} /> : <Mic className={icon} />}
       </RoundButton>
       {!small && call.hasCamera && (
-        <RoundButton label={call.cameraOff ? 'Camera on' : 'Camera off'} active={call.cameraOff} onClick={engine.toggleCamera}>
+        <RoundButton label={call.cameraOff ? t("Camera on") : t("Camera off")} active={call.cameraOff} onClick={engine.toggleCamera}>
           {call.cameraOff ? <VideoOff className={icon} /> : <Video className={icon} />}
         </RoundButton>
       )}
       {!small && live && canShareScreen() && (
-        <RoundButton label={call.sharing ? 'Stop sharing' : 'Share screen'} active={call.sharing} onClick={call.sharing ? engine.stopShare : engine.startShare}>
+        <RoundButton label={call.sharing ? t("Stop sharing") : t("Share screen")} active={call.sharing} onClick={call.sharing ? engine.stopShare : engine.startShare}>
           {call.sharing ? <MonitorX className={icon} /> : <MonitorUp className={icon} />}
         </RoundButton>
       )}
       {small && (
-        <RoundButton small showLabel={false} label="Open call" onClick={() => engine.setMinimized(false)}>
+        <RoundButton small showLabel={false} label={t("Open call")} onClick={() => engine.setMinimized(false)}>
           <Maximize2 className={icon} />
         </RoundButton>
       )}
-      <RoundButton small={small} showLabel={!small} danger label={call.phase === 'ringing' || call.phase === 'starting' ? 'Cancel' : 'End call'} onClick={engine.hangup}>
+      <RoundButton small={small} showLabel={!small} danger label={call.phase === 'ringing' || call.phase === 'starting' ? t("Cancel") : t("End call")} onClick={engine.hangup}>
         <PhoneOff className={icon} />
       </RoundButton>
     </>
@@ -100,9 +101,9 @@ function MiniCall({ call, online, engine }) {
   const video = peerShowsVideo(call);
   const live = call.phase === 'live';
   return (
-    <div className="fixed z-[60] bottom-4 right-4 w-72 rounded-xl overflow-hidden bg-ink-950 text-cream-50 border border-ink-800 shadow-[4px_5px_0_rgb(21_18_15/0.35)] animate-call-pop" role="dialog" aria-label={`Call with ${call.peer.name}`}>
+    <div className="fixed z-[60] bottom-4 end-4 w-72 rounded-xl overflow-hidden bg-ink-950 text-cream-50 border border-ink-800 shadow-[4px_5px_0_rgb(21_18_15/0.35)] animate-call-pop" role="dialog" aria-label={t("Call with {v0}", { v0: call.peer.name })}>
       {video ? (
-        <button type="button" onClick={() => engine.setMinimized(false)} className="block w-full aspect-video bg-black cursor-pointer" aria-label="Open call">
+        <button type="button" onClick={() => engine.setMinimized(false)} className="block w-full aspect-video bg-black cursor-pointer" aria-label={t("Open call")}>
           <Media stream={call.remoteStream} muted className="w-full h-full object-contain" />
         </button>
       ) : null}
@@ -112,7 +113,7 @@ function MiniCall({ call, online, engine }) {
           <p className="font-semibold text-sm truncate">{call.peer.name}</p>
           <p className="text-[11px] text-cream-200/75 truncate">
             {live && !call.reconnecting ? <Elapsed since={call.startedAt} /> : statusLine(call, online.has(call.peer.id))}
-            {call.sharing ? ' · sharing your screen' : ''}
+            {call.sharing ? t(" · sharing your screen") : ''}
           </p>
         </div>
       </div>
@@ -131,16 +132,16 @@ function FullCall({ call, online, engine }) {
   const line = statusLine(call, online.has(call.peer.id));
 
   return (
-    <div className="fixed inset-0 z-[60] bg-ink-950 text-cream-50 flex flex-col" role="dialog" aria-label={`Call with ${call.peer.name}`}>
+    <div className="fixed inset-0 z-[60] bg-ink-950 text-cream-50 flex flex-col" role="dialog" aria-label={t("Call with {v0}", { v0: call.peer.name })}>
       {!ended && (
         <button
           type="button"
           onClick={() => engine.setMinimized(true)}
-          title="Minimize: keep talking while you use the app"
-          aria-label="Minimize call"
-          className="absolute z-20 top-4 left-4 flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-2 text-xs font-semibold cursor-pointer"
+          title={t("Minimize: keep talking while you use the app")}
+          aria-label={t("Minimize call")}
+          className="absolute z-20 top-4 start-4 flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-2 text-xs font-semibold cursor-pointer"
         >
-          <Minimize2 className="w-4 h-4" /> Minimize
+          <Minimize2 className="w-4 h-4" />{' '}{t("Minimize")}
         </button>
       )}
 
@@ -157,21 +158,21 @@ function FullCall({ call, online, engine }) {
           <p className={`text-sm max-w-sm ${ended ? 'text-sand-300 font-semibold' : 'text-cream-200/80'}`}>{live && !call.reconnecting ? <Elapsed since={call.startedAt} /> : line}</p>
           {live && call.peerMuted && (
             <p className="text-xs text-cream-200/60 flex items-center gap-1">
-              <MicOff className="w-3.5 h-3.5" /> {firstName(call.peer.name)} is muted
+              <MicOff className="w-3.5 h-3.5" /> {firstName(call.peer.name)}{' '}{t("is muted")}
             </p>
           )}
         </div>
       )}
 
       {remoteVideo && (
-        <div className="relative z-10 pl-36 pr-5 py-3 min-h-16">
+        <div className="relative z-10 ps-36 pe-5 py-3 min-h-16">
           <p className="font-display text-xl font-semibold">
             {call.peer.name}
-            {call.peerSharing ? <span className="ml-2 text-xs font-sans font-semibold text-sand-300">is sharing their screen</span> : null}
+            {call.peerSharing ? <span className="ms-2 text-xs font-sans font-semibold text-sand-300">{t("is sharing their screen")}</span> : null}
           </p>
           <p className="text-xs text-cream-200/80">
-            {call.reconnecting ? 'Reconnecting…' : <Elapsed since={call.startedAt} />}
-            {call.peerMuted ? ' · muted' : ''}
+            {call.reconnecting ? t("Reconnecting…") : <Elapsed since={call.startedAt} />}
+            {call.peerMuted ? t(" · muted") : ''}
           </p>
         </div>
       )}
@@ -181,18 +182,18 @@ function FullCall({ call, online, engine }) {
         <div className="relative flex-1 min-h-0 bg-black">
           <Media stream={call.remoteStream} muted className="absolute inset-0 w-full h-full object-contain" />
           {preview && !ended && (
-            <div className={`absolute z-10 right-3 bottom-3 w-32 sm:w-48`}>
+            <div className={`absolute z-10 end-3 bottom-3 w-32 sm:w-48`}>
           <Media stream={preview} muted mirror={!call.sharing} className="w-full aspect-video object-cover rounded-lg border border-white/30 bg-black shadow-lg" />
-          {call.sharing && <p className="mt-1 text-[10px] text-center text-sand-300 font-semibold">You're sharing your screen</p>}
+          {call.sharing && <p className="mt-1 text-[10px] text-center text-sand-300 font-semibold">{t("You're sharing your screen")}</p>}
         </div>
           )}
         </div>
       )}
 
       {!remoteVideo && preview && !ended && (
-        <div className={`absolute z-10 right-4 top-4 w-32 sm:w-48`}>
+        <div className={`absolute z-10 end-4 top-4 w-32 sm:w-48`}>
           <Media stream={preview} muted mirror={!call.sharing} className="w-full aspect-video object-cover rounded-lg border border-white/30 bg-black shadow-lg" />
-          {call.sharing && <p className="mt-1 text-[10px] text-center text-sand-300 font-semibold">You're sharing your screen</p>}
+          {call.sharing && <p className="mt-1 text-[10px] text-center text-sand-300 font-semibold">{t("You're sharing your screen")}</p>}
         </div>
       )}
 

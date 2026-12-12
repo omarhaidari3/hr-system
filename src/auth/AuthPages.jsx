@@ -5,28 +5,30 @@ import { supabase } from '../lib/supabase';
 import { COMPANY } from '../lib/config';
 import { clearPasswordLink } from './passwordLink';
 import { SERVER_UNREACHABLE, isNetworkError } from '../lib/errors';
+import { t } from '../i18n';
+import LanguageSwitch from '../i18n/LanguageSwitch';
 
 const inputClass =
-  'w-full pl-10 pr-4 py-3 bg-white border border-ink-300 rounded-md text-ink-900 placeholder:text-ink-300 outline-none transition-colors focus:border-brand-600 focus:shadow-[inset_0_-2px_0_var(--color-brand-600)]';
+  'w-full ps-10 pe-4 py-3 bg-white border border-ink-300 rounded-md text-ink-900 placeholder:text-ink-300 outline-none transition-colors focus:border-brand-600 focus:shadow-[inset_0_-2px_0_var(--color-brand-600)]';
 const buttonClass =
   'w-full py-3 rounded-md font-semibold text-cream-50 bg-brand-600 border border-brand-800 hover:bg-brand-700 shadow-[0_2px_0_var(--color-brand-900)] active:shadow-none active:translate-y-px disabled:opacity-60 transition-colors cursor-pointer';
 
 const friendlyError = (message = '') => {
   if (isNetworkError({ message })) return SERVER_UNREACHABLE;
-  if (/invalid login credentials/i.test(message)) return 'Wrong email or password.';
-  if (/email not confirmed/i.test(message)) return 'Please confirm your email first using the link we sent you.';
+  if (/invalid login credentials/i.test(message)) return t("Wrong email or password.");
+  if (/email not confirmed/i.test(message)) return t("Please confirm your email first using the link we sent you.");
   if (/email rate limit/i.test(message)) {
-    return 'The system has sent too many emails in the last hour. Please try again in about an hour, or ask HR to reset your password for you.';
+    return t("The system has sent too many emails in the last hour. Please try again in about an hour, or ask HR to reset your password for you.");
   }
-  if (/rate limit|too many/i.test(message)) return 'Too many attempts. Please wait a few minutes and try again.';
-  return message || 'Something went wrong. Please try again.';
+  if (/rate limit|too many/i.test(message)) return t("Too many attempts. Please wait a few minutes and try again.");
+  return message || t("Something went wrong. Please try again.");
 };
 
 const OFFICE_DESK = [
-  ['Clock in & out', 'every day'],
-  ['Leave & time off', 'approved by HR'],
-  ['Official letters', 'signed & stamped'],
-  ['Advances & loans', 'on request']
+  [t("Clock in & out"), t("every day")],
+  [t("Leave & time off"), 'approved by HR'],
+  [t("Official letters"), t("signed & stamped")],
+  [t("Advances & loans"), t("on request")]
 ];
 
 // The company's initials, e.g. "Executive Enterprises LLC" -> "EE".
@@ -48,15 +50,15 @@ function AuthCard({ icon, title, subtitle, children }) {
           </div>
           <div className="leading-snug">
             <span className="font-display text-xl block text-cream-50">{COMPANY.name}</span>
-            <span className="text-xs text-sand-200/80">Staff office</span>
+            <span className="text-xs text-sand-200/80">{t("Staff office")}</span>
           </div>
         </div>
 
         <div className="max-w-md space-y-6">
           <h2 className="font-display text-4xl xl:text-[2.75rem] leading-[1.15] text-cream-50">
-            The front desk
+            {t("The front desk")}
             <br />
-            for everyone who works here.
+            {t("for everyone who works here.")}
           </h2>
           <ul className="font-mono text-[12.5px] text-cream-200/90 space-y-2.5">
             {OFFICE_DESK.map(([what, how]) => (
@@ -73,7 +75,8 @@ function AuthCard({ icon, title, subtitle, children }) {
       </aside>
 
       {/* Form */}
-      <main className="flex items-center justify-center p-6 sm:p-12">
+      <main className="relative flex items-center justify-center p-6 sm:p-12">
+        <LanguageSwitch className="absolute top-4 end-4" />
         <div className="w-full max-w-sm space-y-7">
           <div className="space-y-3">
             <div className="h-11 w-11 rounded-full border-2 border-brand-600 text-brand-700 flex items-center justify-center">{icon}</div>
@@ -93,7 +96,7 @@ function Message({ type, children }) {
   return (
     <div
       role={isError ? 'alert' : 'status'}
-      className={`p-3 rounded-md border-l-4 border text-xs flex items-start gap-2 ${
+      className={`p-3 rounded-md border-s-4 border text-xs flex items-start gap-2 ${
         isError ? 'bg-brand-50 border-brand-200 text-brand-800' : 'bg-sage-50 border-sage-200 text-sage-800'
       }`}
     >
@@ -108,7 +111,7 @@ function IconInput({ icon: Icon, label, ...props }) {
     <label className="block">
       <span className="text-ink-600 font-semibold block mb-1.5">{label}</span>
       <span className="relative block">
-        <Icon className="w-4 h-4 text-ink-400 absolute left-3.5 top-3.5" />
+        <Icon className="w-4 h-4 text-ink-400 absolute start-3.5 top-3.5" />
         <input className={inputClass} {...props} />
       </span>
     </label>
@@ -134,22 +137,22 @@ export function LoginPage() {
   };
 
   return (
-    <AuthCard icon={<Shield className="w-5 h-5" />} title="Welcome back" subtitle="Use your work email and the password you chose.">
+    <AuthCard icon={<Shield className="w-5 h-5" />} title={t("Welcome back")} subtitle={t("Use your work email and the password you chose.")}>
       {error && <Message type="error">{error}</Message>}
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <IconInput
           icon={Mail}
-          label="Work email"
+          label={t("Work email")}
           required
           type="email"
           autoComplete="email"
-          placeholder="name@company.com"
+          placeholder={t("name@company.com")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
         <IconInput
           icon={Lock}
-          label="Password"
+          label={t("Password")}
           required
           type="password"
           autoComplete="current-password"
@@ -159,14 +162,14 @@ export function LoginPage() {
         />
         <div className="flex justify-end">
           <Link to="/forgot-password" className="text-brand-600 hover:text-brand-700 font-semibold">
-            Forgot password?
+            {t("Forgot password?")}
           </Link>
         </div>
         <button type="submit" disabled={busy} className={buttonClass}>
-          {busy ? 'Signing in...' : 'Sign in'}
+          {busy ? t("Signing in...") : t("Sign in")}
         </button>
       </form>
-      <p className="text-center text-[11px] text-ink-400">New employee? Use the invitation link HR emailed you to set your password.</p>
+      <p className="text-center text-[11px] text-ink-400">{t("New employee? Use the invitation link HR emailed you to set your password.")}</p>
     </AuthCard>
   );
 }
@@ -190,30 +193,30 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <AuthCard icon={<KeyRound className="w-5 h-5" />} title="Reset your password" subtitle="We'll email you a link to choose a new password">
+    <AuthCard icon={<KeyRound className="w-5 h-5" />} title={t("Reset your password")} subtitle={t("We'll email you a link to choose a new password")}>
       {error && <Message type="error">{error}</Message>}
       {sent ? (
-        <Message type="success">If an account exists for {email}, a reset link is on its way. Check your inbox (and spam folder).</Message>
+        <Message type="success">{t("If an account exists for")}{' '}{email}{t(", a reset link is on its way. Check your inbox (and spam folder).")}</Message>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <IconInput
             icon={Mail}
-            label="Work email"
+            label={t("Work email")}
             required
             type="email"
             autoComplete="email"
-            placeholder="name@company.com"
+            placeholder={t("name@company.com")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
           <button type="submit" disabled={busy} className={buttonClass}>
-            {busy ? 'Sending...' : 'Send reset link'}
+            {busy ? t("Sending...") : t("Send reset link")}
           </button>
         </form>
       )}
       <p className="text-center text-xs">
         <Link to="/login" className="text-brand-600 hover:text-brand-700 font-semibold">
-          ← Back to sign in
+          {t("← Back to sign in")}
         </Link>
       </p>
     </AuthCard>
@@ -236,11 +239,11 @@ export function SetPasswordPage({ session }) {
 
   if (!session) {
     return (
-      <AuthCard icon={<KeyRound className="w-5 h-5" />} title="Link expired" subtitle="This link is invalid or has already been used">
-        <Message type="error">Please request a new link. Links only work once and expire after a while.</Message>
+      <AuthCard icon={<KeyRound className="w-5 h-5" />} title={t("Link expired")} subtitle={t("This link is invalid or has already been used")}>
+        <Message type="error">{t("Please request a new link. Links only work once and expire after a while.")}</Message>
         <p className="text-center text-xs">
           <Link to="/forgot-password" className="text-brand-600 hover:text-brand-700 font-semibold">
-            Request a new link
+            {t("Request a new link")}
           </Link>
         </p>
       </AuthCard>
@@ -250,8 +253,8 @@ export function SetPasswordPage({ session }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (password.length < 8) return setError('Use at least 8 characters.');
-    if (password !== confirm) return setError('The two passwords do not match.');
+    if (password.length < 8) return setError(t("Use at least 8 characters."));
+    if (password !== confirm) return setError(t("The two passwords do not match."));
     setBusy(true);
     const { error: updateError } = await supabase.auth.updateUser({ password });
     setBusy(false);
@@ -265,24 +268,24 @@ export function SetPasswordPage({ session }) {
   return (
     <AuthCard
       icon={<KeyRound className="w-5 h-5" />}
-      title={`Welcome to ${COMPANY.name}`}
-      subtitle={`Choose a password for ${session.user.email}. You will use it with this email every time you sign in.`}
+      title={t("Welcome to {v0}", { v0: COMPANY.name })}
+      subtitle={t("Choose a password for {v0}. You will use it with this email every time you sign in.", { v0: session.user.email })}
     >
       {error && <Message type="error">{error}</Message>}
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <IconInput
           icon={Lock}
-          label="New password"
+          label={t("New password")}
           required
           type="password"
           autoComplete="new-password"
-          placeholder="At least 8 characters"
+          placeholder={t("At least 8 characters")}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
         <IconInput
           icon={Lock}
-          label="Confirm password"
+          label={t("Confirm password")}
           required
           type="password"
           autoComplete="new-password"
@@ -290,7 +293,7 @@ export function SetPasswordPage({ session }) {
           onChange={(e) => setConfirm(e.target.value)}
         />
         <button type="submit" disabled={busy} className={buttonClass}>
-          {busy ? 'Saving...' : 'Save password & continue'}
+          {busy ? t("Saving...") : t("Save password & continue")}
         </button>
       </form>
     </AuthCard>

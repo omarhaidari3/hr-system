@@ -1,6 +1,7 @@
+import { t } from '../i18n';
 // Camera, microphone and screen helpers shared by calls and meetings.
 
-export const NETWORK_BLOCKED = "Couldn't connect. One of you may be on a network that blocks calls (some office or hotel Wi-Fi). Try mobile data.";
+export const NETWORK_BLOCKED = t("Couldn't connect. One of you may be on a network that blocks calls (some office or hotel Wi-Fi). Try mobile data.");
 
 // Public STUN servers help browsers find each other for free. A TURN relay
 // (for very strict networks) can be added later in Vercel's settings.
@@ -30,20 +31,20 @@ export async function getMedia(kind) {
 }
 
 export function mediaError(err, kind) {
-  const device = kind === 'video' ? 'camera and microphone' : 'microphone';
+  const device = kind === 'video' ? t("camera and microphone") : t('microphone');
   switch (err?.name) {
     case 'NotAllowedError':
     case 'SecurityError':
-      return `Your ${device} is blocked for this site. Click the icon next to the web address, allow the ${device}, then try again.`;
+      return t("Your {v0} is blocked for this site. Click the icon next to the web address, allow the {v1}, then try again.", { v0: device, v1: device });
     case 'NotFoundError':
     case 'OverconstrainedError':
-      return `No ${device} was found on this device.`;
+      return t("No {v0} was found on this device.", { v0: device });
     case 'NotReadableError':
-      return `Your ${device} is being used by another app. Close it and try again.`;
+      return t("Your {v0} is being used by another app. Close it and try again.", { v0: device });
     case 'Unsupported':
-      return 'This browser cannot make calls. Use an up-to-date Chrome, Edge, Safari or Firefox.';
+      return t("This browser cannot make calls. Use an up-to-date Chrome, Edge, Safari or Firefox.");
     default:
-      return `Could not start your ${device}.`;
+      return t("Could not start your {v0}.", { v0: device });
   }
 }
 
@@ -69,11 +70,11 @@ export function addVideoSlot(pc, stream) {
 
 // The answering side: let the video slot send too (needed for screen sharing).
 export function openVideoSlot(pc) {
-  pc.getTransceivers().forEach((t) => {
-    if (t.receiver.track?.kind === 'video' && t.direction === 'recvonly') t.direction = 'sendrecv';
+  pc.getTransceivers().forEach((tr) => {
+    if (tr.receiver.track?.kind === 'video' && tr.direction === 'recvonly') tr.direction = 'sendrecv';
   });
 }
 
 export function videoSender(pc) {
-  return pc.getTransceivers().find((t) => t.receiver.track?.kind === 'video' && !t.stopped)?.sender ?? null;
+  return pc.getTransceivers().find((tr) => tr.receiver.track?.kind === 'video' && !tr.stopped)?.sender ?? null;
 }

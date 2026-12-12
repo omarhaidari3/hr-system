@@ -19,6 +19,8 @@ import CallsTab from '../calls/CallsTab';
 import MeetingsTab from '../calls/MeetingsTab';
 import { useCalls } from '../calls/callContext';
 import { COMPANY } from '../lib/config';
+import { t } from '../i18n';
+import LanguageSwitch from '../i18n/LanguageSwitch';
 
 function NotificationBell({ notifications, onOpen }) {
   const items = notifications.map((n) => ({
@@ -34,24 +36,24 @@ function NotificationBell({ notifications, onOpen }) {
       variant="dark"
       items={items}
       onOpen={() => items.some((i) => i.unread) && onOpen()}
-      emptyText="No notifications yet. Replies from HR will show up here."
+      emptyText={t("No notifications yet. Replies from HR will show up here.")}
     />
   );
 }
 
 const TABS = [
-  { id: 'home', label: 'My workspace', icon: Home },
-  { id: 'assistant', label: 'Ask AI', icon: Sparkles },
-  { id: 'chat', label: 'Chat with HR', icon: MessageSquare },
-  { id: 'calls', label: 'Calls', icon: Phone },
-  { id: 'meetings', label: 'Meetings', icon: CalendarClock }
+  { id: 'home', label: t("My workspace"), icon: Home },
+  { id: 'assistant', label: t("Ask AI"), icon: Sparkles },
+  { id: 'chat', label: t("Chat with HR"), icon: MessageSquare },
+  { id: 'calls', label: t("Calls"), icon: Phone },
+  { id: 'meetings', label: t("Meetings"), icon: CalendarClock }
 ];
 
 const STAFF_SUGGESTIONS = [
-  'How many annual leave days do I have left?',
-  'If I take leave from next Thursday to Monday, how many days will it use?',
-  'Explain my last payslip.',
-  'When does my visa expire?',
+  t("How many annual leave days do I have left?"),
+  t("If I take leave from next Thursday to Monday, how many days will it use?"),
+  t("Explain my last payslip."),
+  t("When does my visa expire?"),
   'كم يوم إجازة سنوية متبقية لي؟'
 ];
 
@@ -62,13 +64,13 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
   const aiOn = useAiEnabled();
   const { missed, pendingInvites } = useCalls();
   const badges = { calls: missed, meetings: pendingInvites };
-  const tabs = TABS.filter((t) => t.id !== 'assistant' || aiOn);
+  const tabs = TABS.filter((tab) => tab.id !== 'assistant' || aiOn);
   const [modal, setModal] = useState(null); // 'leave' | 'request' | 'document' | 'profile'
   const [printingDoc, setPrintingDoc] = useState(null);
   const [payslip, setPayslip] = useState(null);
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const greeting = hour < 12 ? t("Good morning") : hour < 18 ? t("Good afternoon") : t("Good evening");
   const isWorking = Boolean(data.attendanceToday?.clock_in && !data.attendanceToday?.clock_out);
   const closeModal = () => setModal(null);
 
@@ -89,7 +91,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
                 <div className="flex items-center gap-2">
                   <h1 className="font-display text-xl sm:text-2xl font-semibold truncate">{profile.name}</h1>
                   <span
-                    title={isWorking ? 'On shift' : 'Off duty'}
+                    title={isWorking ? t("On shift") : t("Off duty")}
                     className={`h-2.5 w-2.5 rounded-full shrink-0 ring-2 ${isWorking ? 'bg-sage-400 ring-sage-400/30' : 'bg-cream-300/60 ring-white/10'}`}
                   />
                 </div>
@@ -105,22 +107,23 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
                   onClick={onSwitchToManagement}
                   className="px-3 py-2 bg-sand-300 text-brand-900 border border-sand-500 hover:bg-sand-200 text-xs font-semibold rounded-md cursor-pointer transition-colors"
                 >
-                  ← Management
+                  {t("← Management")}
                 </button>
               )}
+              <LanguageSwitch onDark />
               <NotificationBell notifications={data.notifications} onOpen={markNotificationsRead} />
               <button
                 onClick={() => setModal('password')}
-                title="Change password"
-                aria-label="Change password"
+                title={t("Change password")}
+                aria-label={t("Change password")}
                 className="p-2.5 rounded-xl text-cream-200/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
               >
                 <KeyRound className="w-4 h-4" />
               </button>
               <button
                 onClick={onSignOut}
-                title="Sign out"
-                aria-label="Sign out"
+                title={t("Sign out")}
+                aria-label={t("Sign out")}
                 className="p-2.5 rounded-xl text-cream-200/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
@@ -132,7 +135,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
         <nav className="relative z-10 -mt-7 px-4 sm:px-10">
           <div className="max-w-5xl mx-auto flex overflow-x-auto pb-1 -mb-1">
             <div className="inline-flex shrink-0 rounded-md bg-cream-50 border border-ink-300 shadow-paper overflow-hidden divide-x divide-ink-200">
-              {[...tabs, { id: 'profile', label: 'My profile', icon: Info }].map(({ id, label, icon: Icon }) => (
+              {[...tabs, { id: 'profile', label: t("My profile"), icon: Info }].map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
                   onClick={() => (id === 'profile' ? setModal('profile') : setTab(id))}
@@ -143,7 +146,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
                   {Icon && <Icon className="w-3.5 h-3.5" />}
                   {label}
                   {badges[id] > 0 && (
-                    <span className="ml-0.5 min-w-4 px-1 rounded-sm bg-sand-300 text-brand-900 text-[10px] font-mono leading-4 text-center">{badges[id]}</span>
+                    <span className="ms-0.5 min-w-4 px-1 rounded-sm bg-sand-300 text-brand-900 text-[10px] font-mono leading-4 text-center">{badges[id]}</span>
                   )}
                 </button>
               ))}
@@ -160,11 +163,11 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
                 action="assistant"
                 payload={{ company: COMPANY.name }}
                 storageKey={`hr-ai-staff-${profile.id}`}
-                title="HR assistant"
-                subtitle="Answers from your own records: leave, pay, attendance, documents"
+                title={t("HR assistant")}
+                subtitle={t("Answers from your own records: leave, pay, attendance, documents")}
                 suggestions={STAFF_SUGGESTIONS}
-                placeholder="Ask about your leave, pay, visa… (any language)"
-                footnote="AI can make mistakes. For anything official, check with HR. Only you and HR can see your records."
+                placeholder={t("Ask about your leave, pay, visa… (any language)")}
+                footnote={t("AI can make mistakes. For anything official, check with HR. Only you and HR can see your records.")}
               />
             </div>
           )}
@@ -177,15 +180,15 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
               <ChatPanel
                 key={profile.id}
                 employeeId={profile.id}
-                side="EMPLOYEE"
+                side={t("EMPLOYEE")}
                 senderName={profile.name}
-                emptyText="No messages yet. Send a message to contact HR."
+                emptyText={t("No messages yet. Send a message to contact HR.")}
                 header={
                   <div className="flex items-center gap-3">
-                    <div className="h-9 w-9 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-xs">HR</div>
+                    <div className="h-9 w-9 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-xs">{t("HR")}</div>
                     <div>
-                      <h3 className="font-display font-semibold text-[15px] text-ink-900">Human Resources</h3>
-                      <p className="text-[10px] text-ink-400">Private conversation between you and HR</p>
+                      <h3 className="font-display font-semibold text-[15px] text-ink-900">{t("Human Resources")}</h3>
+                      <p className="text-[10px] text-ink-400">{t("Private conversation between you and HR")}</p>
                     </div>
                   </div>
                 }
@@ -203,13 +206,13 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
 
       {payslip && (
         <Modal
-          title={`Payslip · ${periodLabel(payslip.period)}`}
-          subtitle="Issued by Human Resources"
+          title={t("Payslip · {v0}", { v0: periodLabel(payslip.period) })}
+          subtitle={t("Issued by Human Resources")}
           onClose={() => setPayslip(null)}
           size="xl"
           actions={
             <button onClick={() => window.print()} className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-cream-50 border border-brand-800 rounded-md font-semibold flex items-center gap-2 cursor-pointer">
-              <Printer className="w-4 h-4" /> Print / Save PDF
+              <Printer className="w-4 h-4" />{' '}{t("Print / Save PDF")}
             </button>
           }
         >
@@ -220,7 +223,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
       {printingDoc && (
         <Modal
           title={printingDoc.doc_type}
-          subtitle="Issued by Human Resources"
+          subtitle={t("Issued by Human Resources")}
           onClose={() => setPrintingDoc(null)}
           size="xl"
           actions={
@@ -228,7 +231,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
               onClick={() => window.print()}
               className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-cream-50 border border-brand-800 rounded-md font-semibold flex items-center gap-2 cursor-pointer"
             >
-              <Printer className="w-4 h-4" /> Print / Save PDF
+              <Printer className="w-4 h-4" />{' '}{t("Print / Save PDF")}
             </button>
           }
         >

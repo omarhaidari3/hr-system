@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { getLocalDateString } from '../lib/dates';
 import { useToast } from '../components/toastContext';
+import { t } from '../i18n';
 
 // Everything the employee view needs, for one employee, kept live.
 export function useEmployeeData(employeeId) {
@@ -82,7 +83,7 @@ export function useEmployeeData(employeeId) {
     channel = watch(channel, 'payslips', load.payslips);
     channel = watch(channel, 'employee_notifications', (payload) => {
       load.notifications();
-      if (payload.eventType === 'INSERT') showToast(payload.new.title || 'New notification from HR', 'info');
+      if (payload.eventType === 'INSERT') showToast(payload.new.title || t("New notification from HR"), 'info');
     });
     channel.subscribe();
 

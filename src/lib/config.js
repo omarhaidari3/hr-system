@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 // Company-wide settings. Values come from .env so each company can set its own.
 const env = import.meta.env;
 
@@ -36,7 +37,28 @@ export const DOC_TYPES = [
   'Experience Certificate'
 ];
 
-export const LEAVE_TYPES = ['Annual Leave', 'Sick Leave', 'Unpaid Leave'];
+// UAE private-sector leave (Federal Decree-Law 33 of 2021, as summarised on u.ae).
+export const LEAVE_TYPES = ['Annual Leave', 'Sick Leave', 'Maternity Leave', 'Parental Leave', 'Bereavement Leave', 'Study Leave', 'Hajj Leave', 'Unpaid Leave'];
+
+export const LEAVE_INFO = {
+  'Annual Leave': '30 days a year after the first year (2 days a month from 6 to 12 months).',
+  'Sick Leave': 'Up to 90 days a year after probation: 15 days full pay, 30 days half pay, then unpaid. A medical report is needed.',
+  'Maternity Leave': '60 days: 45 days full pay and 15 days half pay.',
+  'Parental Leave': '5 working days, paid, within 6 months of the birth. For mothers and fathers.',
+  'Bereavement Leave': 'Paid: 5 days for a spouse, 3 days for a parent, child, sibling, grandchild or grandparent.',
+  'Study Leave': '10 working days a year, paid, for exams. After 2 years of service.',
+  'Hajj Leave': 'Up to 30 days, unpaid, once while working for this company.',
+  'Unpaid Leave': 'Taken off your pay for each working day.'
+};
+
+// Documents with an expiry date. HR is reminded before each one expires.
+export const EXPIRY_DOCS = [
+  ['visa_expiry', 'Visa'],
+  ['passport_expiry', 'Passport'],
+  ['emirates_id_expiry', 'Emirates ID'],
+  ['labour_card_expiry', 'Labour card'],
+  ['insurance_expiry', 'Health insurance']
+];
 
 export const REQUEST_CATEGORIES = ['Salary Advance', 'Personal Loan', 'Equipment / Asset'];
 
@@ -44,11 +66,11 @@ export const REQUEST_CATEGORIES = ['Salary Advance', 'Personal Loan', 'Equipment
 // The database enforces the same rules (see supabase/migrations). These only
 // decide what the screens show.
 export const ROLES = [
-  { value: 'employee', label: 'Employee' },
-  { value: 'manager', label: 'Manager' },
-  { value: 'hr_admin', label: 'HR Admin' },
-  { value: 'ceo', label: 'CEO' },
-  { value: 'owner', label: 'Owner' }
+  { value: 'employee', label: t("Employee") },
+  { value: 'manager', label: t("Manager") },
+  { value: 'hr_admin', label: t("HR Admin") },
+  { value: 'ceo', label: t("CEO") },
+  { value: 'owner', label: t("Owner") }
 ];
 
 export const roleLabel = (role) => ROLES.find((r) => r.value === role)?.label || 'Employee';

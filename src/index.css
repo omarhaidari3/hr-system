@@ -4,6 +4,12 @@
 @import "@fontsource-variable/source-serif-4/opsz-italic.css";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
+/* Arabic letters: the browser downloads these only when Arabic text is on screen. */
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
+@import "@fontsource-variable/noto-naskh-arabic";
 
 /* =====================================================================
    Brand palette
@@ -14,9 +20,9 @@
    ink   = warm neutral text & lines, mixed from the same family
    ===================================================================== */
 @theme {
-  --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Source Serif 4 Variable", ui-serif, Georgia, serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Source Serif 4 Variable", "Noto Naskh Arabic Variable", ui-serif, Georgia, serif;
+  --font-mono: "IBM Plex Mono", "IBM Plex Sans Arabic", ui-monospace, monospace;
 
   /* Small, honest corners instead of soft pill shapes */
   --radius-md: 0.25rem;
@@ -211,4 +217,22 @@
     border: none !important;
     box-shadow: none !important;
   }
+}
+
+/* Right-to-left (Arabic): arrows point the other way, and Arabic needs a little more line height. */
+[dir="rtl"] .lucide-chevron-left,
+[dir="rtl"] .lucide-chevron-right,
+[dir="rtl"] .lucide-arrow-left,
+[dir="rtl"] .lucide-arrow-right,
+[dir="rtl"] .lucide-arrow-up-right,
+[dir="rtl"] .lucide-send,
+[dir="rtl"] .lucide-log-out {
+  transform: scaleX(-1);
+}
+[dir="rtl"] body {
+  line-height: 1.6;
+}
+/* Letters of Arabic words must join, so no letter spacing anywhere. */
+[dir="rtl"] * {
+  letter-spacing: 0 !important;
 }

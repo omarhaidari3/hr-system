@@ -32,7 +32,7 @@ export default function AiText({ text }) {
       const [head, ...rest] = body;
       blocks.push(
         <div key={`t${i}`} className="overflow-x-auto my-2 border border-ink-200 rounded-md bg-cream-50">
-          <table className="w-full text-left text-[12px] border-collapse">
+          <table className="w-full text-start text-[12px] border-collapse">
             <thead>
               <tr className="bg-cream-100 border-b border-ink-300">
                 {head.map((c, j) => (
@@ -44,7 +44,7 @@ export default function AiText({ text }) {
               {rest.map((row, r) => (
                 <tr key={r} className="border-b border-cream-200 last:border-0">
                   {row.map((c, j) => (
-                    <td key={j} className={`px-3 py-1.5 ${isNumber(c) ? 'font-mono text-right tabular-nums' : ''}`}>{inline(c, `c${r}-${j}`)}</td>
+                    <td key={j} className={`px-3 py-1.5 ${isNumber(c) ? 'font-mono text-end tabular-nums' : ''}`}>{inline(c, `c${r}-${j}`)}</td>
                   ))}
                 </tr>
               ))}
@@ -66,7 +66,7 @@ export default function AiText({ text }) {
       while (i < lines.length && /^\s*([-*•]|\d+[.)])\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*•]|\d+[.)])\s+/, ''));
       const List = ordered ? 'ol' : 'ul';
       blocks.push(
-        <List key={`l${i}`} className={`${ordered ? 'list-decimal' : 'list-disc'} pl-5 space-y-0.5 my-1.5`}>
+        <List key={`l${i}`} className={`${ordered ? 'list-decimal' : 'list-disc'} ps-5 space-y-0.5 my-1.5`}>
           {items.map((item, j) => <li key={j}>{inline(item, `li${i}-${j}`)}</li>)}
         </List>
       );

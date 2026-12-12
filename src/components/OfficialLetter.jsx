@@ -16,7 +16,7 @@ export default function OfficialLetter({ doc, employee }) {
   });
 
   return (
-    <div className="print-area relative overflow-hidden p-8 sm:p-12 bg-white border border-cream-300 rounded-2xl shadow-card space-y-6 text-ink-800 text-[13px] leading-relaxed">
+    <div dir="ltr" lang="en" className="print-area relative overflow-hidden p-8 sm:p-12 bg-white border border-cream-300 rounded-2xl shadow-card space-y-6 text-ink-800 text-[13px] leading-relaxed">
       <span aria-hidden className="absolute inset-x-0 top-0 h-2 bg-brand-700" style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />
       <div className="flex justify-between items-start gap-4 border-b-2 border-sand-300 pb-4">
         <div>
@@ -26,7 +26,7 @@ export default function OfficialLetter({ doc, employee }) {
             Commercial License: {COMPANY.license} • TRN: {COMPANY.trn}
           </p>
         </div>
-        <div className="text-right shrink-0">
+        <div className="text-end shrink-0">
           <span className="font-mono text-xs font-bold text-ink-400">
             REF: {doc.ref_number || 'Assigned on approval'}
           </span>

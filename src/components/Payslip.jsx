@@ -13,16 +13,16 @@ export default function Payslip({ slip, draft = false }) {
   const issued = slip.created_at ? new Date(slip.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
 
   return (
-    <div className="print-area relative p-7 sm:p-10 bg-white border border-ink-200 rounded-md text-ink-800 text-[12.5px] leading-relaxed space-y-6">
+    <div dir="ltr" lang="en" className="print-area relative p-7 sm:p-10 bg-white border border-ink-200 rounded-md text-ink-800 text-[12.5px] leading-relaxed space-y-6">
       <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-brand-700" style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />
       <header className="flex flex-wrap justify-between items-start gap-4 border-b-2 border-ink-800 pb-4">
         <div>
           <h2 className="font-display text-2xl font-semibold text-brand-800">{COMPANY.name}</h2>
           <p className="text-[11px] text-ink-500">{COMPANY.address}</p>
         </div>
-        <div className="text-right">
+        <div className="text-end">
           <p className="font-display text-xl text-ink-900">Payslip</p>
-          <p className="font-mono text-ink-600">{periodLabel(slip.period)}</p>
+          <p className="font-mono text-ink-600">{periodLabel(slip.period, 'en-GB')}</p>
           {draft && <span className="inline-block mt-1.5 -rotate-3 border-2 border-sand-500 text-sand-700 font-mono text-[11px] px-2 py-0.5 rounded-sm">PREVIEW · NOT ISSUED</span>}
         </div>
       </header>
@@ -45,27 +45,27 @@ export default function Payslip({ slip, draft = false }) {
 
       <table className="w-full border-collapse">
         <thead>
-          <tr className="border-y-2 border-ink-800 text-left text-[11px]">
-            <th className="py-2 pr-2 font-semibold">Earnings</th>
-            <th className="py-2 pr-4 font-semibold text-right">Amount</th>
-            <th className="py-2 pl-4 pr-2 font-semibold border-l border-ink-300">Deductions</th>
-            <th className="py-2 font-semibold text-right">Amount</th>
+          <tr className="border-y-2 border-ink-800 text-start text-[11px]">
+            <th className="py-2 pe-2 font-semibold">Earnings</th>
+            <th className="py-2 pe-4 font-semibold text-end">Amount</th>
+            <th className="py-2 ps-4 pe-2 font-semibold border-s border-ink-300">Deductions</th>
+            <th className="py-2 font-semibold text-end">Amount</th>
           </tr>
         </thead>
         <tbody className="font-mono text-[12px]">
           {Array.from({ length: rows }).map((_, i) => (
             <tr key={i} className="border-b border-ink-200 align-top">
-              <td className="py-1.5 pr-2 font-sans">{earnings[i]?.label || ''}</td>
-              <td className="py-1.5 pr-4 text-right">{earnings[i] ? money(earnings[i].amount) : ''}</td>
-              <td className="py-1.5 pl-4 pr-2 font-sans border-l border-ink-300">{deductions[i]?.label || (i === 0 ? <span className="text-ink-400">None</span> : '')}</td>
-              <td className="py-1.5 text-right">{deductions[i] ? money(deductions[i].amount) : ''}</td>
+              <td className="py-1.5 pe-2 font-sans">{earnings[i]?.label || ''}</td>
+              <td className="py-1.5 pe-4 text-end">{earnings[i] ? money(earnings[i].amount) : ''}</td>
+              <td className="py-1.5 ps-4 pe-2 font-sans border-s border-ink-300">{deductions[i]?.label || (i === 0 ? <span className="text-ink-400">None</span> : '')}</td>
+              <td className="py-1.5 text-end">{deductions[i] ? money(deductions[i].amount) : ''}</td>
             </tr>
           ))}
           <tr className="border-b-2 border-ink-800 font-semibold">
-            <td className="py-2 pr-2 font-sans">Total earnings</td>
-            <td className="py-2 pr-4 text-right">{money(slip.gross)}</td>
-            <td className="py-2 pl-4 pr-2 font-sans border-l border-ink-300">Total deductions</td>
-            <td className="py-2 text-right">{money(slip.deductions)}</td>
+            <td className="py-2 pe-2 font-sans">Total earnings</td>
+            <td className="py-2 pe-4 text-end">{money(slip.gross)}</td>
+            <td className="py-2 ps-4 pe-2 font-sans border-s border-ink-300">Total deductions</td>
+            <td className="py-2 text-end">{money(slip.deductions)}</td>
           </tr>
         </tbody>
       </table>
@@ -78,7 +78,7 @@ export default function Payslip({ slip, draft = false }) {
           <p>Daily rate for deductions: (basic + allowances) ÷ 30.</p>
           {issued && <p>Issued on {issued}.</p>}
         </div>
-        <div className="border-2 border-ink-800 px-5 py-3 text-right">
+        <div className="border-2 border-ink-800 px-5 py-3 text-end">
           <p className="text-[11px] text-ink-600">Net pay</p>
           <p className="font-mono text-2xl text-ink-900">{money(slip.net)} <span className="text-sm">{CURRENCY}</span></p>
         </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CornerDownLeft, Search } from 'lucide-react';
 import { Avatar } from '../components/ui';
+import { t } from '../i18n';
 
 // Ctrl+K search box: jump to any page or open anyone's profile.
 export default function QuickSearch({ pages, employees, onPage, onPerson, onClose }) {
@@ -44,7 +45,7 @@ export default function QuickSearch({ pages, employees, onPage, onPerson, onClos
               key={r.key}
               onMouseEnter={() => setActive(index)}
               onClick={() => choose(r)}
-              className={`w-full flex items-center gap-3 px-4 py-2.5 text-left cursor-pointer ${isActive ? 'bg-cream-200/80' : ''}`}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 text-start cursor-pointer ${isActive ? 'bg-cream-200/80' : ''}`}
             >
               {r.type === 'person' ? (
                 <Avatar url={r.item.avatar} name={r.item.name} className="h-8 w-8 rounded-lg text-xs" />
@@ -68,7 +69,7 @@ export default function QuickSearch({ pages, employees, onPage, onPerson, onClos
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink-950/45 p-4 pt-[12vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Quick search" className="w-full max-w-lg bg-cream-50 border border-ink-300 rounded-md shadow-[4px_5px_0_rgb(21_18_15/0.25)] overflow-hidden text-xs">
+      <div role="dialog" aria-modal="true" aria-label={t("Quick search")} className="w-full max-w-lg bg-cream-50 border border-ink-300 rounded-md shadow-[4px_5px_0_rgb(21_18_15/0.25)] overflow-hidden text-xs">
         <div className="flex items-center gap-3 px-4 border-b border-cream-300">
           <Search className="w-4 h-4 text-ink-400" />
           <input
@@ -79,26 +80,26 @@ export default function QuickSearch({ pages, employees, onPage, onPerson, onClos
               setActive(0);
             }}
             onKeyDown={onKeyDown}
-            placeholder="Search people or pages..."
-            aria-label="Search people or pages"
+            placeholder={t("Search people or pages...")}
+            aria-label={t("Search people or pages")}
             className="flex-1 py-4 bg-transparent outline-none text-sm text-ink-900 placeholder:text-ink-300"
           />
-          <kbd className="text-[10px] text-ink-400 border border-cream-300 rounded px-1.5 py-0.5">Esc</kbd>
+          <kbd className="text-[10px] text-ink-400 border border-cream-300 rounded px-1.5 py-0.5">{t("Esc")}</kbd>
         </div>
         <div className="max-h-[50vh] overflow-y-auto pb-2">
           {results.length === 0 ? (
-            <p className="text-center text-ink-400 py-10">Nothing found for “{query}”.</p>
+            <p className="text-center text-ink-400 py-10">{t("Nothing found for “")}{query}”.</p>
           ) : (
             <>
-              {renderGroup('People', peopleHits)}
-              {renderGroup('Pages', pageHits)}
+              {renderGroup(t("People"), peopleHits)}
+              {renderGroup(t("Pages"), pageHits)}
             </>
           )}
         </div>
         <div className="flex items-center gap-4 px-4 py-2.5 border-t border-cream-300 bg-cream-100/60 text-[10px] text-ink-400">
-          <span>↑ ↓ to move</span>
-          <span>Enter to open</span>
-          <span className="ml-auto">Ctrl + K anywhere</span>
+          <span>{t("↑ ↓ to move")}</span>
+          <span>{t("Enter to open")}</span>
+          <span className="ms-auto">{t("Ctrl + K anywhere")}</span>
         </div>
       </div>
     </div>

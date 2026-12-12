@@ -7,19 +7,20 @@ import { useCalls } from './callContext';
 import { meetingIsOpen } from './meetingEngine';
 import ScheduleMeetingModal from './ScheduleMeetingModal';
 import { useNow } from './format';
+import { t, LOCALE } from '../i18n';
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const dayLabel = (key) => new Date(`${key}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const dayLabel = (key) => new Date(`${key}T00:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+const WEEKDAYS = [t("Mon"), t("Tue"), t("Wed"), t("Thu"), t("Fri"), t("Sat"), t("Sun")];
 
 function ResponseChip({ value }) {
   const styles = {
-    organizer: ['You organize', 'bg-ink-100 text-ink-700 border-ink-300'],
-    accepted: ['Going', 'bg-sage-50 text-sage-800 border-sage-200'],
-    declined: ['Not going', 'bg-cream-100 text-ink-500 border-ink-200'],
-    pending: ['Invited: reply', 'bg-sand-50 text-sand-900 border-sand-300']
+    organizer: [t("You organize"), 'bg-ink-100 text-ink-700 border-ink-300'],
+    accepted: [t("Going"), 'bg-sage-50 text-sage-800 border-sage-200'],
+    declined: [t("Not going"), 'bg-cream-100 text-ink-500 border-ink-200'],
+    pending: [t("Invited: reply"), 'bg-sand-50 text-sand-900 border-sand-300']
   };
   const [label, cls] = styles[value] ?? styles.pending;
   return <span className={`text-[10px] font-semibold border rounded-sm px-1.5 py-0.5 whitespace-nowrap ${cls}`}>{label}</span>;
@@ -32,18 +33,18 @@ export function MeetingRow({ m, showDate = false }) {
   const now = useNow();
   const ended = Date.parse(m.ends_at) < now;
   const open = meetingIsOpen(m, now);
-  const guests = (m.meeting_invites ?? []).map((i) => (i.employee_id === me ? 'You' : people.get(i.employee_id)?.name ?? 'Colleague'));
-  const organizer = m.organizer_id === me ? 'You' : people.get(m.organizer_id)?.name ?? 'A colleague';
+  const guests = (m.meeting_invites ?? []).map((i) => (i.employee_id === me ? t("You") : people.get(i.employee_id)?.name ?? t("Colleague")));
+  const organizer = m.organizer_id === me ? t("You") : people.get(m.organizer_id)?.name ?? t("A colleague");
   const run = (fn) => fn().catch((err) => showToast(err.message, 'error'));
 
   return (
     <li className={`py-3 space-y-1 ${m.cancelled || ended ? 'opacity-60' : ''}`}>
       <div className="flex items-center justify-between gap-2">
         <p className="font-mono text-[11px] text-ink-600 whitespace-nowrap">
-          {showDate && <span className="font-sans font-semibold uppercase text-brand-700 mr-1.5">{new Date(m.starts_at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>}
+          {showDate && <span className="font-sans font-semibold uppercase text-brand-700 me-1.5">{new Date(m.starts_at).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })}</span>}
           {time(m.starts_at)} – {time(m.ends_at)}
         </p>
-        {m.cancelled ? <span className="text-[10px] font-semibold text-brand-700">Cancelled</span> : <ResponseChip value={response} />}
+        {m.cancelled ? <span className="text-[10px] font-semibold text-brand-700">{t("Cancelled")}</span> : <ResponseChip value={response} />}
       </div>
       <p className="font-semibold text-ink-900 text-[13px]">{m.title}</p>
       <p className="text-[11px] text-ink-500 flex items-start gap-1">
@@ -59,30 +60,30 @@ export function MeetingRow({ m, showDate = false }) {
           {open && !inRoom && response !== 'declined' && (
             <>
               <button type="button" onClick={() => joinMeeting(m, { video: true })} className={`${buttonClass.success} !px-3 !py-1.5 text-xs`}>
-                <Video className="w-4 h-4" /> Join
+                <Video className="w-4 h-4" />{' '}{t("Join")}
               </button>
-              <button type="button" onClick={() => joinMeeting(m, { video: false })} title="Join with audio only" aria-label="Join with audio only" className={`${buttonClass.secondary} !px-2.5 !py-1.5 text-xs`}>
+              <button type="button" onClick={() => joinMeeting(m, { video: false })} title={t("Join with audio only")} aria-label={t("Join with audio only")} className={`${buttonClass.secondary} !px-2.5 !py-1.5 text-xs`}>
                 <Mic className="w-4 h-4" />
               </button>
             </>
           )}
           {response !== 'organizer' && response !== 'accepted' && (
             <button type="button" onClick={() => run(() => respondToMeeting(m.id, 'accepted'))} className={`${buttonClass.secondary} !px-3 !py-1.5 text-xs`}>
-              Accept
+              {t("Accept")}
             </button>
           )}
           {response !== 'organizer' && response !== 'declined' && (
             <button type="button" onClick={() => run(() => respondToMeeting(m.id, 'declined'))} className={`${buttonClass.ghost} !px-2.5 text-xs`}>
-              Decline
+              {t("Decline")}
             </button>
           )}
           {response === 'organizer' && (
             <button
               type="button"
-              onClick={() => window.confirm(`Cancel "${m.title}" for everyone?`) && run(() => cancelMeeting(m.id))}
+              onClick={() => window.confirm(t("Cancel \"{v0}\" for everyone?", { v0: m.title })) && run(() => cancelMeeting(m.id))}
               className={`${buttonClass.ghost} !px-2.5 text-xs text-brand-700`}
             >
-              Cancel meeting
+              {t("Cancel meeting")}
             </button>
           )}
         </div>
@@ -118,11 +119,11 @@ function MonthCalendar({ meetings, selected, onSelect }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <button type="button" onClick={() => move(-1)} aria-label="Previous month" className="p-1.5 rounded-md hover:bg-cream-200 cursor-pointer">
+        <button type="button" onClick={() => move(-1)} aria-label={t("Previous month")} className="p-1.5 rounded-md hover:bg-cream-200 cursor-pointer">
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <p className="font-display font-semibold text-ink-900">{new Date(year, month, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</p>
-        <button type="button" onClick={() => move(1)} aria-label="Next month" className="p-1.5 rounded-md hover:bg-cream-200 cursor-pointer">
+        <p className="font-display font-semibold text-ink-900">{new Date(year, month, 1).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</p>
+        <button type="button" onClick={() => move(1)} aria-label={t("Next month")} className="p-1.5 rounded-md hover:bg-cream-200 cursor-pointer">
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
@@ -170,15 +171,15 @@ export default function MeetingsTab() {
     <div className="max-w-5xl mx-auto space-y-5 text-xs">
       <div className="flex flex-wrap items-center gap-2 justify-end">
         <button type="button" onClick={() => setModal({ mode: 'now' })} className={`${buttonClass.success} text-xs`}>
-          <Video className="w-4 h-4" /> Start a meeting now
+          <Video className="w-4 h-4" />{' '}{t("Start a meeting now")}
         </button>
         <button type="button" onClick={() => setModal({ mode: 'schedule', date: selected })} className={`${buttonClass.primary} text-xs`}>
-          <CalendarPlus className="w-4 h-4" /> Schedule a meeting
+          <CalendarPlus className="w-4 h-4" />{' '}{t("Schedule a meeting")}
         </button>
       </div>
 
       {live.length > 0 && (
-        <Card title="Happening now" icon={<span className="h-2.5 w-2.5 rounded-full bg-sage-500 animate-pulse" />}>
+        <Card title={t("Happening now")} icon={<span className="h-2.5 w-2.5 rounded-full bg-sage-500 animate-pulse" />}>
           <ul className="divide-y divide-ink-200 -my-3">
             {live.map((m) => (
               <MeetingRow key={m.id} m={m} />
@@ -188,7 +189,7 @@ export default function MeetingsTab() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-[20rem_1fr]">
-        <Card title="Calendar" icon={<CalendarClock className="w-4 h-4 text-brand-600" />}>
+        <Card title={t("Calendar")} icon={<CalendarClock className="w-4 h-4 text-brand-600" />}>
           <MonthCalendar meetings={meetings} selected={selected} onSelect={setSelected} />
           <div className="border-t border-ink-200 pt-3">
             <p className="font-semibold text-ink-900">{dayLabel(selected)}</p>
@@ -199,15 +200,15 @@ export default function MeetingsTab() {
                 ))}
               </ul>
             ) : (
-              <p className="text-ink-500 py-3">No meetings this day.</p>
+              <p className="text-ink-500 py-3">{t("No meetings this day.")}</p>
             )}
             <button type="button" onClick={() => setModal({ mode: 'schedule', date: selected })} className={`${buttonClass.secondary} w-full text-xs mt-2`}>
-              <CalendarPlus className="w-4 h-4" /> Schedule on this day
+              <CalendarPlus className="w-4 h-4" />{' '}{t("Schedule on this day")}
             </button>
           </div>
         </Card>
 
-        <Card title="Upcoming" icon={<CalendarClock className="w-4 h-4 text-brand-600" />}>
+        <Card title={t("Upcoming")} icon={<CalendarClock className="w-4 h-4 text-brand-600" />}>
           {upcoming.length ? (
             <ul className="divide-y divide-ink-200 -my-3">
               {upcoming.map((m) => (
@@ -215,10 +216,10 @@ export default function MeetingsTab() {
               ))}
             </ul>
           ) : (
-            <p className="text-ink-500 py-6 text-center">No meetings coming up. Schedule one, or start one now.</p>
+            <p className="text-ink-500 py-6 text-center">{t("No meetings coming up. Schedule one, or start one now.")}</p>
           )}
           <p className="text-[10px] text-ink-400">
-            Meetings are free and go straight between your devices, for up to 6 people. Everyone invited gets a pop-up with a Join button when the meeting starts.
+            {t("Meetings are free and go straight between your devices, for up to 6 people. Everyone invited gets a pop-up with a Join button when the meeting starts.")}
           </p>
         </Card>
       </div>

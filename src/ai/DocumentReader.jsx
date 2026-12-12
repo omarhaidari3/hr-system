@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { AlertTriangle, FileSearch, Sparkles, Upload, X } from 'lucide-react';
 import { callAI, filesForAI } from '../lib/ai';
+import { t } from '../i18n';
 
 // Drop zone: the AI reads passports, Emirates IDs, visas, offer letters and
 // contracts, and hands back the fields it found. Nothing is saved until HR saves the form.
@@ -43,7 +44,7 @@ export function DocumentDropZone({ onResult }) {
           setDragging(false);
           read(e.dataTransfer.files);
         }}
-        className={`w-full flex items-center gap-4 text-left px-4 py-3.5 rounded-md border-2 border-dashed transition-colors cursor-pointer disabled:cursor-wait ${
+        className={`w-full flex items-center gap-4 text-start px-4 py-3.5 rounded-md border-2 border-dashed transition-colors cursor-pointer disabled:cursor-wait ${
           dragging ? 'border-brand-500 bg-brand-50' : 'border-ink-300 bg-cream-100/60 hover:border-brand-400 hover:bg-brand-50/40'
         }`}
       >
@@ -51,9 +52,9 @@ export function DocumentDropZone({ onResult }) {
           {busy ? <Sparkles className="w-5 h-5 animate-pulse" /> : <FileSearch className="w-5 h-5" />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-ink-900 text-[13px]">{busy ? 'Reading the documents…' : 'Fill from documents with AI'}</span>
+          <span className="block font-semibold text-ink-900 text-[13px]">{busy ? t("Reading the documents…") : t("Fill from documents with AI")}</span>
           <span className="block text-[11px] text-ink-500">
-            {busy ? 'This takes about 10 to 30 seconds.' : 'Drop photos or PDFs of the passport, Emirates ID, visa, offer letter or contract.'}
+            {busy ? t("This takes about 10 to 30 seconds.") : t("Drop photos or PDFs of the passport, Emirates ID, visa, offer letter or contract.")}
           </span>
         </span>
         {!busy && <Upload className="w-4 h-4 text-ink-400 shrink-0" />}
@@ -73,10 +74,10 @@ export function AiFillSummary({ summary, onDismiss }) {
         <p className="font-semibold text-ink-900 flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-sage-700" />
           {summary.changes.length
-            ? `AI filled ${summary.changes.length} field${summary.changes.length === 1 ? '' : 's'}${summary.documents.length ? ` from: ${summary.documents.join(', ')}` : ''}. Please check them.`
-            : 'The AI found nothing new to fill in.'}
+            ? t("AI filled {v0} field{v1}{v2}. Please check them.", { v0: summary.changes.length, v1: summary.changes.length === 1 ? '' : 's', v2: summary.documents.length ? ` from: ${summary.documents.join(', ')}` : '' })
+            : t("The AI found nothing new to fill in.")}
         </p>
-        <button type="button" onClick={onDismiss} aria-label="Hide" className="text-ink-400 hover:text-ink-800 cursor-pointer">
+        <button type="button" onClick={onDismiss} aria-label={t("Hide")} className="text-ink-400 hover:text-ink-800 cursor-pointer">
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -85,8 +86,8 @@ export function AiFillSummary({ summary, onDismiss }) {
           {summary.changes.map((c) => (
             <li key={c.key} className="flex justify-between gap-3 border-b border-sage-200/70 py-0.5">
               <span className="text-ink-500">{c.label}</span>
-              <span className="font-semibold text-ink-900 text-right truncate">
-                {c.before && <span className="line-through text-ink-400 font-normal mr-1.5">{c.before}</span>}
+              <span className="font-semibold text-ink-900 text-end truncate">
+                {c.before && <span className="line-through text-ink-400 font-normal me-1.5">{c.before}</span>}
                 {c.after}
               </span>
             </li>

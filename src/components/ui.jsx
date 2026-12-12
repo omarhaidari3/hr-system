@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { User, X } from 'lucide-react';
 import { buttonClass } from './styles';
+import { t } from '../i18n';
 
 // ---- Shared style strings -------------------------------------------------
 export const inputClass =
   'w-full bg-white border border-ink-300 rounded-md px-3 py-2.5 text-ink-800 placeholder:text-ink-300 outline-none transition-colors focus:border-brand-600 focus:shadow-[inset_0_-2px_0_var(--color-brand-600)]';
 
-export const tableClass = 'w-full text-left border-collapse text-ink-600 min-w-[700px]';
+export const tableClass = 'w-full text-start border-collapse text-ink-600 min-w-[700px]';
 export const theadRowClass = 'border-b-2 border-ink-800/80 bg-cream-100 text-[11px] font-semibold text-ink-700';
 
 // ---- Components -----------------------------------------------------------
@@ -48,7 +49,7 @@ export function Modal({ title, subtitle, onClose, size = 'md', actions, children
           </div>
           <div className="flex items-center gap-2">
             {actions}
-            <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-md text-ink-400 hover:text-ink-700 hover:bg-cream-200 cursor-pointer">
+            <button onClick={onClose} aria-label={t("Close")} className="p-1.5 rounded-md text-ink-400 hover:text-ink-700 hover:bg-cream-200 cursor-pointer">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -59,14 +60,14 @@ export function Modal({ title, subtitle, onClose, size = 'md', actions, children
   );
 }
 
-export function ModalFooter({ onCancel, submitLabel = 'Save', busy = false }) {
+export function ModalFooter({ onCancel, submitLabel = t("Save"), busy = false }) {
   return (
     <div className="flex justify-end gap-2 pt-4 border-t border-cream-300">
       <button type="button" onClick={onCancel} className={buttonClass.ghost}>
-        Cancel
+        {t("Cancel")}
       </button>
       <button type="submit" disabled={busy} className={buttonClass.primary}>
-        {busy ? 'Saving...' : submitLabel}
+        {busy ? t("Saving...") : submitLabel}
       </button>
     </div>
   );
@@ -80,11 +81,11 @@ const STATUS_STYLES = {
 };
 // Looks like an ink stamp on paper.
 export function StatusBadge({ status, label }) {
-  return <span className={`stamp whitespace-nowrap ${STATUS_STYLES[status] || 'bg-ink-50 text-ink-600 border-ink-300'}`}>{label || status}</span>;
+  return <span className={`stamp whitespace-nowrap ${STATUS_STYLES[status] || 'bg-ink-50 text-ink-600 border-ink-300'}`}>{t(label || status)}</span>;
 }
 
 export function Avatar({ url, name, className = 'h-11 w-11 rounded-2xl' }) {
-  if (url) return <img src={url} alt={name || 'Avatar'} className={`${className} object-cover`} />;
+  if (url) return <img src={url} alt={name || t("Avatar")} className={`${className} object-cover`} />;
   return (
     <div
       className={`${className} bg-sand-200 text-brand-800 border border-sand-400/60 font-display font-semibold flex items-center justify-center text-sm shrink-0`}

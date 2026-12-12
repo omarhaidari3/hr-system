@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { startTone, stopTone } from './tones';
 import { NETWORK_BLOCKED, addVideoSlot, getMedia, getScreen, iceServers, mediaError, openVideoSlot, videoSender } from './media';
+import { t } from '../i18n';
 
 // Free calls between employees.
 //
@@ -53,7 +54,7 @@ export class CallEngine {
   }
 
   person(id) {
-    return this.state.directory.find((p) => p.id === id) ?? { id, name: 'A colleague' };
+    return this.state.directory.find((p) => p.id === id) ?? { id, name: t("A colleague") };
   }
 
   // ---- start / stop with the workspace ----
@@ -128,12 +129,12 @@ export class CallEngine {
       if (stillStarting()) this.finish(mediaError(err, kind));
       return;
     }
-    if (!stillStarting()) return stream.getTracks().forEach((t) => t.stop());
+    if (!stillStarting()) return stream.getTracks().forEach((track) => track.stop());
     this.local = stream;
     this.setCall({ localStream: stream, hasCamera: stream.getVideoTracks().length > 0 });
 
     const { data, error } = await supabase.from('calls').insert({ caller_id: this.me, callee_id: personId, kind }).select().single();
-    if (error || !data) return this.finish("Couldn't start the call. Check your internet connection and try again.");
+    if (error || !data) return this.finish(t("Couldn't start the call. Check your internet connection and try again."));
     if (!stillStarting()) {
       supabase.from('calls').update({ status: 'cancelled', ended_at: nowIso() }).eq('id', data.id).then(() => this.loadHistory());
       return;
@@ -142,11 +143,11 @@ export class CallEngine {
     try {
       await this.joinChannel(data.id);
     } catch {
-      return this.finish("Couldn't start the call. Check your internet connection and try again.", 'failed');
+      return this.finish(t("Couldn't start the call. Check your internet connection and try again."), 'failed');
     }
     if (this.state.call?.id !== data.id || this.state.call.phase !== 'ringing') return;
     startTone('outgoing');
-    this.timer = setTimeout(() => this.finish('No answer', 'missed'), RING_SECONDS * 1000);
+    this.timer = setTimeout(() => this.finish(t("No answer"), 'missed'), RING_SECONDS * 1000);
   };
 
   accept = async (voiceOnly = false) => {
@@ -161,12 +162,12 @@ export class CallEngine {
     } catch (err) {
       return this.finish(mediaError(err, kind), 'failed');
     }
-    if (this.state.call?.id !== c.id) return this.local.getTracks().forEach((t) => t.stop());
+    if (this.state.call?.id !== c.id) return this.local.getTracks().forEach((track) => track.stop());
     this.setCall({ localStream: this.local, hasCamera: this.local.getVideoTracks().length > 0 });
     try {
       await this.joinChannel(c.id);
     } catch {
-      return this.finish("Couldn't connect the call. Check your internet connection.", 'failed');
+      return this.finish(t("Couldn't connect the call. Check your internet connection."), 'failed');
     }
     this.createPeer();
     // The caller sends its connection offer as soon as it sees "answered".
@@ -181,16 +182,16 @@ export class CallEngine {
     if (!c || c.phase === 'ended') return;
     if (c.phase === 'starting') return this.finish(null);
     if (c.phase === 'incoming') return this.decline();
-    if (c.direction === 'out' && c.phase === 'ringing') return this.finish('Call cancelled', 'cancelled');
+    if (c.direction === 'out' && c.phase === 'ringing') return this.finish(t("Call cancelled"), 'cancelled');
     this.send('hangup');
-    this.finish('Call ended', 'ended');
+    this.finish(t("Call ended"), 'ended');
   };
 
   toggleMute = () => {
     const c = this.state.call;
     if (!c || !this.local) return;
     const muted = !c.muted;
-    this.local.getAudioTracks().forEach((t) => (t.enabled = !muted));
+    this.local.getAudioTracks().forEach((track) => (track.enabled = !muted));
     this.setCall({ muted });
     this.sendMediaState();
   };
@@ -200,7 +201,7 @@ export class CallEngine {
     const tracks = this.local?.getVideoTracks() ?? [];
     if (!c || !tracks.length) return;
     const cameraOff = !c.cameraOff;
-    tracks.forEach((t) => (t.enabled = !cameraOff));
+    tracks.forEach((track) => (track.enabled = !cameraOff));
     this.setCall({ cameraOff });
     this.sendMediaState();
   };
@@ -219,7 +220,7 @@ export class CallEngine {
     try {
       track = await getScreen();
     } catch {
-      return this.setCall({ notice: 'Screen sharing is not available in this browser.' });
+      return this.setCall({ notice: t("Screen sharing is not available in this browser.") });
     }
     if (!track) return; // picker closed
     if (!this.pc || this.state.call?.id !== c.id) return track.stop();
@@ -251,13 +252,13 @@ export class CallEngine {
 
     if (c.direction === 'out') {
       if (row.status === 'answered' && c.phase === 'ringing') this.sendOffer();
-      else if (row.status === 'declined') this.finish('Call declined');
-      else if (row.status === 'busy') this.finish(`${c.peer.name.split(' ')[0]} is on another call`);
-      else if (row.status === 'ended' || row.status === 'failed') this.finish('Call ended');
+      else if (row.status === 'declined') this.finish(t("Call declined"));
+      else if (row.status === 'busy') this.finish(t("{v0} is on another call", { v0: c.peer.name.split(' ')[0] }));
+      else if (row.status === 'ended' || row.status === 'failed') this.finish(t("Call ended"));
     } else if (c.phase === 'incoming') {
       if (row.status !== 'ringing') this.finish(null); // the caller gave up
     } else if (row.status === 'ended' || row.status === 'failed') {
-      this.finish('Call ended');
+      this.finish(t("Call ended"));
     }
   }
 
@@ -295,7 +296,7 @@ export class CallEngine {
   createPeer() {
     const pc = new RTCPeerConnection({ iceServers: iceServers() });
     this.pc = pc;
-    this.local.getTracks().forEach((t) => pc.addTrack(t, this.local));
+    this.local.getTracks().forEach((track) => pc.addTrack(track, this.local));
     if (this.state.call?.direction === 'out') addVideoSlot(pc, this.local);
     pc.onicecandidate = (e) => e.candidate && this.send('ice', { candidate: e.candidate.toJSON() });
     pc.ontrack = (e) => this.setCall({ remoteStream: e.streams[0] ?? new MediaStream([e.track]), tracks: pc.getReceivers().length });
@@ -311,9 +312,9 @@ export class CallEngine {
       } else if (s === 'disconnected') {
         this.setCall({ reconnecting: true });
         clearTimeout(this.dropTimer);
-        this.dropTimer = setTimeout(() => this.finish('Connection lost', 'ended'), 12000);
+        this.dropTimer = setTimeout(() => this.finish(t("Connection lost"), 'ended'), 12000);
       } else if (s === 'failed') {
-        this.finish(this.state.call?.phase === 'live' ? 'Connection lost' : NETWORK_BLOCKED, 'failed');
+        this.finish(this.state.call?.phase === 'live' ? t("Connection lost") : NETWORK_BLOCKED, 'failed');
       }
     };
     return pc;
@@ -328,7 +329,7 @@ export class CallEngine {
       await pc.setLocalDescription(await pc.createOffer());
       this.send('offer', { sdp: pc.localDescription.toJSON() });
     } catch {
-      return this.finish("Couldn't connect the call.", 'failed');
+      return this.finish(t("Couldn't connect the call."), 'failed');
     }
     this.timer = setTimeout(() => this.state.call?.phase === 'connecting' && this.finish(NETWORK_BLOCKED, 'failed'), CONNECT_SECONDS * 1000);
   }
@@ -353,7 +354,7 @@ export class CallEngine {
       } else if (msg.type === 'media') {
         this.setCall({ peerMuted: !!msg.muted, peerCameraOff: !!msg.cameraOff, peerHasCamera: !!msg.hasCamera, peerSharing: !!msg.sharing });
       } else if (msg.type === 'hangup') {
-        this.finish('Call ended');
+        this.finish(t("Call ended"));
       }
     } catch (err) {
       console.warn('Call signal problem', msg.type, err);
@@ -379,7 +380,7 @@ export class CallEngine {
       this.pc.close();
       this.pc = null;
     }
-    this.local?.getTracks().forEach((t) => t.stop());
+    this.local?.getTracks().forEach((track) => track.stop());
     this.local = null;
     if (this.screenTrack) {
       this.screenTrack.onended = null;

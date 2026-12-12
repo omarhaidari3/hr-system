@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { getLocalDateString } from '../lib/dates';
 import { useToast } from '../components/toastContext';
+import { t } from '../i18n';
 
 // Which query fills which part of the state. Each table reloads on its own when it changes.
 const SOURCES = {
@@ -26,7 +27,7 @@ export function useManagementData() {
       const { table, query } = SOURCES[key];
       const { data: rows, error } = await query(supabase.from(table).select('*'), getLocalDateString());
       if (error) {
-        showToast(`Couldn't load ${table.replace('_', ' ')}: ${error.message}`, 'error');
+        showToast(t("Couldn't load {v0}: {v1}", { v0: table.replace('_', ' '), v1: error.message }), 'error');
         return;
       }
       setData((prev) => ({ ...prev, [key]: rows || [] }));

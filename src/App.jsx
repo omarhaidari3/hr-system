@@ -6,19 +6,20 @@ import { FullScreenMessage } from './components/FullScreenMessage';
 import { SERVER_UNREACHABLE } from './lib/errors';
 import { supabaseUrl } from './lib/supabase';
 import { mustSetPassword, passwordLinkExpired } from './auth/passwordLink';
+import { t } from './i18n';
 
 // One website for everyone. After sign-in, Workspace decides what each person sees
 // based on their role in the employees table.
 export default function App() {
   const { session, loading, error } = useSession();
 
-  if (loading) return <FullScreenMessage loading title="Loading..." />;
+  if (loading) return <FullScreenMessage loading title={t("Loading...")} />;
 
   if (error && !session) {
     return (
       <FullScreenMessage
         offline
-        title="Can't reach the server"
+        title={t("Can't reach the server")}
         message={SERVER_UNREACHABLE}
         details={supabaseUrl}
         onRetry={() => window.location.reload()}
@@ -26,7 +27,7 @@ export default function App() {
           clearLocalSession();
           window.location.assign('/login');
         }}
-        signOutLabel="Go to sign in"
+        signOutLabel={t("Go to sign in")}
       />
     );
   }

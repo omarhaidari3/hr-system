@@ -1,8 +1,9 @@
 import { buttonClass } from './styles';
 import { LogOut, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react';
+import { t } from '../i18n';
 
 // Centered message used for loading, errors and "no access" screens.
-export function FullScreenMessage({ loading, offline, title, message, details, onSignOut, signOutLabel = 'Sign out', onRetry }) {
+export function FullScreenMessage({ loading, offline, title, message, details, onSignOut, signOutLabel = t("Sign out"), onRetry }) {
   return (
     <div className="flex min-h-screen w-full font-sans text-ink-800 items-center justify-center p-4">
       <div className="relative w-full max-w-md card p-8 shadow-paper space-y-4 text-center">
@@ -19,7 +20,7 @@ export function FullScreenMessage({ loading, offline, title, message, details, o
                 onClick={onRetry}
                 className={`${buttonClass.primary} text-xs`}
               >
-                <RefreshCw className="w-4 h-4" /> Try again
+                <RefreshCw className="w-4 h-4" />{' '}{t("Try again")}
               </button>
             )}
             {onSignOut && (

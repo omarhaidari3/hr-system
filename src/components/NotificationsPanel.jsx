@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bell, CalendarHeart, FileWarning, Info, X } from 'lucide-react';
+import { t } from '../i18n';
 
 const TONES = {
   warning: { icon: FileWarning, mark: 'bg-sand-300', text: 'text-sand-800' },
@@ -42,7 +43,7 @@ function usePanelPosition(open, anchorRef) {
  * items: [{ id, title, message, tone, time, unread, onClick }]
  * variant: 'light' (on cream backgrounds) or 'dark' (on the red header)
  */
-export default function NotificationsPanel({ items, title = 'Notifications', emptyText = 'Nothing new.', variant = 'light', onOpen, footer }) {
+export default function NotificationsPanel({ items, title = t("Notifications"), emptyText = t("Nothing new."), variant = 'light', onOpen, footer }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef(null);
   const panelRef = useRef(null);
@@ -87,7 +88,7 @@ export default function NotificationsPanel({ items, title = 'Notifications', emp
       <button
         ref={buttonRef}
         type="button"
-        aria-label={`${title}${unread ? `, ${unread} new` : ''}`}
+        aria-label={`${title}${unread ? t(", {v0} new", { v0: unread }) : ''}`}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={toggle}
@@ -95,7 +96,7 @@ export default function NotificationsPanel({ items, title = 'Notifications', emp
       >
         <Bell className="w-4 h-4" />
         {unread > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 border-2 border-cream-50 text-[10px] font-semibold text-white flex items-center justify-center tabular-nums">
+          <span className="absolute -top-1.5 -end-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 border-2 border-cream-50 text-[10px] font-semibold text-white flex items-center justify-center tabular-nums">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -114,8 +115,8 @@ export default function NotificationsPanel({ items, title = 'Notifications', emp
             <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-2.5 border-b border-ink-200">
               <h4 className="font-display text-base text-ink-900">{title}</h4>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-ink-500">{items.length === 0 ? 'none' : `${items.length} in total`}</span>
-                <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="p-1 -mr-1 rounded text-ink-400 hover:text-ink-800 hover:bg-cream-200 cursor-pointer">
+                <span className="text-[11px] text-ink-500">{items.length === 0 ? 'none' : t("{v0} in total", { v0: items.length })}</span>
+                <button type="button" onClick={() => setOpen(false)} aria-label={t("Close")} className="p-1 -me-1 rounded text-ink-400 hover:text-ink-800 hover:bg-cream-200 cursor-pointer">
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -142,7 +143,7 @@ export default function NotificationsPanel({ items, title = 'Notifications', emp
                               }
                             : undefined
                         }
-                        className={`w-full text-left flex gap-3 px-4 py-3 ${fresh ? 'bg-sand-50' : ''} ${item.onClick ? 'hover:bg-cream-200/70 cursor-pointer' : ''}`}
+                        className={`w-full text-start flex gap-3 px-4 py-3 ${fresh ? 'bg-sand-50' : ''} ${item.onClick ? 'hover:bg-cream-200/70 cursor-pointer' : ''}`}
                       >
                         <span className={`mt-0.5 w-1 self-stretch rounded-full shrink-0 ${fresh ? tone.mark : 'bg-transparent'}`} />
                         <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${tone.text}`} />

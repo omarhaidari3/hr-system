@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { startTone, stopTone } from './tones';
 import { addVideoSlot, getMedia, getScreen, iceServers, mediaError, openVideoSlot, videoSender } from './media';
+import { t } from '../i18n';
 
 // Group meetings, still free: every person connects straight to every other
 // person ("mesh"). That works well for small groups; above about 6 people the
@@ -192,7 +193,7 @@ export class MeetingEngine {
         }
       } else return this.leave(mediaError(err, 'audio'));
     }
-    if (this.state.room?.meetingId !== meeting.id) return stream.getTracks().forEach((t) => t.stop());
+    if (this.state.room?.meetingId !== meeting.id) return stream.getTracks().forEach((track) => track.stop());
     this.local = stream;
     const hasCamera = stream.getVideoTracks().length > 0;
     this.setRoom({ localStream: stream, hasCamera, cameraOff: !hasCamera });
@@ -232,7 +233,7 @@ export class MeetingEngine {
     if (keys.length >= MAX_PEOPLE) {
       const mine = this.joinedAt ?? Infinity;
       const earlier = keys.filter((k) => (presence[k]?.[0]?.joinedAt ?? 0) < mine).length;
-      if (earlier >= MAX_PEOPLE) return this.leave(`This meeting is full (${MAX_PEOPLE} people). Try again when someone leaves.`);
+      if (earlier >= MAX_PEOPLE) return this.leave(t("This meeting is full ({v0} people). Try again when someone leaves.", { v0: MAX_PEOPLE }));
     }
 
     const peers = {};
@@ -250,7 +251,7 @@ export class MeetingEngine {
   connect(peerKey, offerer) {
     const pc = new RTCPeerConnection({ iceServers: iceServers() });
     this.pcs.set(peerKey, pc);
-    this.local.getTracks().forEach((t) => pc.addTrack(t, this.local));
+    this.local.getTracks().forEach((track) => pc.addTrack(track, this.local));
     if (offerer) addVideoSlot(pc, this.local);
     pc.onicecandidate = (e) => e.candidate && this.send(peerKey, 'ice', { candidate: e.candidate.toJSON() });
     pc.ontrack = (e) => this.setPeer(peerKey, { stream: e.streams[0] ?? new MediaStream([e.track]) });
@@ -333,7 +334,7 @@ export class MeetingEngine {
     const r = this.state.room;
     if (!r || !this.local) return;
     const muted = !r.muted;
-    this.local.getAudioTracks().forEach((t) => (t.enabled = !muted));
+    this.local.getAudioTracks().forEach((track) => (track.enabled = !muted));
     this.setRoom({ muted });
     this.track();
   };
@@ -343,7 +344,7 @@ export class MeetingEngine {
     const tracks = this.local?.getVideoTracks() ?? [];
     if (!r || !tracks.length) return;
     const cameraOff = !r.cameraOff;
-    tracks.forEach((t) => (t.enabled = !cameraOff));
+    tracks.forEach((track) => (track.enabled = !cameraOff));
     this.setRoom({ cameraOff });
     this.track();
   };
@@ -357,7 +358,7 @@ export class MeetingEngine {
     try {
       track = await getScreen();
     } catch {
-      return this.setRoom({ notice: 'Screen sharing is not available in this browser.' });
+      return this.setRoom({ notice: t("Screen sharing is not available in this browser.") });
     }
     if (!track) return;
     if (!this.state.room) return track.stop();
@@ -385,7 +386,7 @@ export class MeetingEngine {
     const room = this.state.room;
     if (!room) return;
     for (const key of [...this.pcs.keys()]) this.closePeer(key, true);
-    this.local?.getTracks().forEach((t) => t.stop());
+    this.local?.getTracks().forEach((track) => track.stop());
     this.local = null;
     if (this.screenTrack) {
       this.screenTrack.onended = null;

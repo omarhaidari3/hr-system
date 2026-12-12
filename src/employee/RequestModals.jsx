@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { CURRENCY, DOC_TYPES, LEAVE_TYPES, REQUEST_CATEGORIES } from '../lib/config';
+import { CURRENCY, DOC_TYPES, LEAVE_INFO, LEAVE_TYPES, REQUEST_CATEGORIES } from '../lib/config';
 import { daysInclusive, getLocalDateString } from '../lib/dates';
 import { countWorkingDays } from '../lib/workCalendar';
 import { useWorkCalendar } from '../lib/useWorkCalendar';
 import { useToast } from '../components/toastContext';
 import { Field, Modal, ModalFooter, inputClass } from '../components/ui';
+import { t } from '../i18n';
 
 const balanceFor = (profile, type) => {
   if (type === 'Annual Leave') return Number(profile.leave_annual ?? 0);
@@ -27,10 +28,10 @@ export function LeaveRequestModal({ profile, onClose, onSubmitted }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (form.start_date > form.end_date) return showToast('End date cannot be before the start date.', 'error');
-    if (days === 0) return showToast('Those dates are all weekend or public holidays, so no leave is needed.', 'error');
+    if (form.start_date > form.end_date) return showToast(t("End date cannot be before the start date."), 'error');
+    if (days === 0) return showToast(t("Those dates are all weekend or public holidays, so no leave is needed."), 'error');
     if (balance !== null && days > balance) {
-      return showToast(`You only have ${balance} day(s) of ${form.type.toLowerCase()} left.`, 'error');
+      return showToast(t("You only have {v0} day(s) of {v1} left.", { v0: balance, v1: form.type.toLowerCase() }), 'error');
     }
     setBusy(true);
     const { error } = await supabase.from('leave_requests').insert([
@@ -48,54 +49,55 @@ export function LeaveRequestModal({ profile, onClose, onSubmitted }) {
     ]);
     setBusy(false);
     if (error) return showToast(error.message, 'error');
-    showToast('Leave request sent to HR');
+    showToast(t("Leave request sent to HR"));
     onSubmitted();
     onClose();
   };
 
   return (
-    <Modal title="Request time off" onClose={onClose} size="sm">
+    <Modal title={t("Request time off")} onClose={onClose} size="sm">
       <form onSubmit={handleSubmit} className="space-y-3">
-        <Field label="Leave type">
+        <Field label={t("Leave type")}>
           <select value={form.type} onChange={set('type')} className={inputClass}>
-            {LEAVE_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-                {t === 'Unpaid Leave' ? ' (deducted from salary)' : ''}
+            {LEAVE_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {t(type)}
+                {type === 'Unpaid Leave' || type === 'Hajj Leave' ? ` (${t('unpaid')})` : ''}
               </option>
             ))}
           </select>
+          {LEAVE_INFO[form.type] && <p className="mt-1.5 text-[11px] text-ink-500 leading-relaxed">{t(LEAVE_INFO[form.type])}</p>}
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Start date">
+          <Field label={t("Start date")}>
             <input required type="date" min={getLocalDateString()} value={form.start_date} onChange={set('start_date')} className={inputClass} />
           </Field>
-          <Field label="End date">
+          <Field label={t("End date")}>
             <input required type="date" min={form.start_date || getLocalDateString()} value={form.end_date} onChange={set('end_date')} className={inputClass} />
           </Field>
         </div>
         <p className="text-ink-500">
           {calendarDays > 0 ? (
             <>
-              <strong className="text-ink-800">{days}</strong> working day(s) requested
-              {calendarDays > days && <> ({calendarDays - days} weekend or holiday day(s) not counted)</>}
-              {balance !== null && <> • {balance} day(s) available</>}
+              <strong className="text-ink-800">{days}</strong>{' '}{t("working day(s) requested")}
+              {calendarDays > days && <> ({calendarDays - days}{' '}{t("weekend or holiday day(s) not counted)")}</>}
+              {balance !== null && <> • {balance}{' '}{t("day(s) available")}</>}
             </>
           ) : (
-            'Pick your dates to see how many days this is.'
+            t("Pick your dates to see how many days this is.")
           )}
         </p>
-        <Field label="Reason">
+        <Field label={t("Reason")}>
           <textarea
             required
             rows="3"
             value={form.reason}
             onChange={set('reason')}
-            placeholder="Family vacation, medical appointment..."
+            placeholder={t("Family vacation, medical appointment...")}
             className={`${inputClass} resize-none`}
           />
         </Field>
-        <ModalFooter onCancel={onClose} submitLabel="Send to HR" busy={busy} />
+        <ModalFooter onCancel={onClose} submitLabel={t("Send to HR")} busy={busy} />
       </form>
     </Modal>
   );
@@ -110,7 +112,7 @@ export function GeneralRequestModal({ profile, onClose, onSubmitted }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const amount = parseFloat(form.amount);
-    if (Number.isNaN(amount) || amount <= 0) return showToast('Please enter a valid amount.', 'error');
+    if (Number.isNaN(amount) || amount <= 0) return showToast(t("Please enter a valid amount."), 'error');
     setBusy(true);
     const { error } = await supabase.from('general_requests').insert([
       {
@@ -124,28 +126,30 @@ export function GeneralRequestModal({ profile, onClose, onSubmitted }) {
     ]);
     setBusy(false);
     if (error) return showToast(error.message, 'error');
-    showToast('Request sent to HR');
+    showToast(t("Request sent to HR"));
     onSubmitted();
     onClose();
   };
 
   return (
-    <Modal title="Salary advance / loan request" onClose={onClose} size="sm">
+    <Modal title={t("Salary advance / loan request")} onClose={onClose} size="sm">
       <form onSubmit={handleSubmit} className="space-y-3">
-        <Field label="Category">
+        <Field label={t("Category")}>
           <select value={form.category} onChange={set('category')} className={inputClass}>
             {REQUEST_CATEGORIES.map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>
+                {t(c)}
+              </option>
             ))}
           </select>
         </Field>
-        <Field label={`Amount (${CURRENCY})`}>
+        <Field label={`${t('Amount')} (${CURRENCY})`}>
           <input required type="number" min="1" step="any" placeholder="e.g. 5000" value={form.amount} onChange={set('amount')} className={`${inputClass} font-mono`} />
         </Field>
-        <Field label="Purpose & repayment plan">
-          <textarea required rows="3" value={form.details} onChange={set('details')} placeholder="Why you need it and how you'd like to repay..." className={`${inputClass} resize-none`} />
+        <Field label={t("Purpose & repayment plan")}>
+          <textarea required rows="3" value={form.details} onChange={set('details')} placeholder={t("Why you need it and how you'd like to repay...")} className={`${inputClass} resize-none`} />
         </Field>
-        <ModalFooter onCancel={onClose} submitLabel="Send request" busy={busy} />
+        <ModalFooter onCancel={onClose} submitLabel={t("Send request")} busy={busy} />
       </form>
     </Modal>
   );
@@ -182,48 +186,50 @@ export function DocumentRequestModal({ profile, onClose, onSubmitted }) {
     ]);
     setBusy(false);
     if (error) return showToast(error.message, 'error');
-    showToast(`${form.doc_type} requested from HR`);
+    showToast(t("{v0} requested from HR", { v0: form.doc_type }));
     onSubmitted();
     onClose();
   };
 
   return (
-    <Modal title="Request an official document" onClose={onClose} size="sm">
+    <Modal title={t("Request an official document")} onClose={onClose} size="sm">
       <form onSubmit={handleSubmit} className="space-y-3">
-        <Field label="Document type">
+        <Field label={t("Document type")}>
           <select value={form.doc_type} onChange={set('doc_type')} className={inputClass}>
             {DOC_TYPES.map((d) => (
-              <option key={d}>{d}</option>
+              <option key={d} value={d}>
+                {t(d)}
+              </option>
             ))}
           </select>
         </Field>
-        <Field label="Addressed to" hint="Bank, embassy, government department...">
+        <Field label={t("Addressed to")} hint={t("Bank, embassy, government department...")}>
           <input required value={form.addressed_to} onChange={set('addressed_to')} className={inputClass} />
         </Field>
         {isTransfer && (
           <>
-            <Field label="Bank name">
-              <input required value={form.bank_name} onChange={set('bank_name')} placeholder="e.g. Emirates NBD" className={inputClass} />
+            <Field label={t("Bank name")}>
+              <input required value={form.bank_name} onChange={set('bank_name')} placeholder={t("e.g. Emirates NBD")} className={inputClass} />
             </Field>
-            <Field label="Your IBAN">
+            <Field label={t("Your IBAN")}>
               <input
                 required
                 value={form.iban_number}
                 onChange={set('iban_number')}
                 pattern="[A-Za-z]{2}[0-9A-Za-z\s]{13,32}"
-                title="IBAN starts with a 2-letter country code, e.g. AE07 0331 2345 6789 0123 456"
-                placeholder="AE07 0331 2345 6789 0123 456"
+                title={t("IBAN starts with a 2-letter country code, e.g. AE07 0331 2345 6789 0123 456")}
+                placeholder={t("AE07 0331 2345 6789 0123 456")}
                 className={`${inputClass} font-mono uppercase`}
               />
             </Field>
           </>
         )}
         {isNoc && (
-          <Field label="Purpose">
-            <input required value={form.purpose} onChange={set('purpose')} placeholder="e.g. Applying for a Schengen visa" className={inputClass} />
+          <Field label={t("Purpose")}>
+            <input required value={form.purpose} onChange={set('purpose')} placeholder={t("e.g. Applying for a Schengen visa")} className={inputClass} />
           </Field>
         )}
-        <ModalFooter onCancel={onClose} submitLabel="Send to HR" busy={busy} />
+        <ModalFooter onCancel={onClose} submitLabel={t("Send to HR")} busy={busy} />
       </form>
     </Modal>
   );

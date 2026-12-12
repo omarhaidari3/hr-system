@@ -14,11 +14,30 @@ export const ADJUSTMENT_KINDS = {
   deduction: { label: 'Deduction', sign: -1 }
 };
 
+// UAE leave pay rules (Federal Decree-Law 33 of 2021, as summarised on u.ae).
+export const UNPAID_TYPES = ['Unpaid Leave', 'Hajj Leave'];
+const SICK = { full: 15, half: 30 }; // then unpaid, up to 90 days a year
+const MATERNITY = { full: 45, half: 15 }; // calendar days
+
+// Pay rate for each sick working day in a calendar year: 1 = full pay, 0.5 = half pay, 0 = unpaid.
+function sickPayRates(approved, year, weekend, holidaySet) {
+  const days = approved
+    .filter((l) => l.type === 'Sick Leave')
+    .flatMap((l) => datesBetween(l.start_date, l.end_date))
+    .filter((d) => d.startsWith(year) && isWorkingDay(d, weekend, holidaySet))
+    .sort();
+  const rates = new Map();
+  [...new Set(days)].forEach((d, i) => rates.set(d, i < SICK.full ? 1 : i < SICK.full + SICK.half ? 0.5 : 0));
+  return rates;
+}
+
 /**
  * One person's pay for one month.
  * - Basic + allowances, reduced for a part month (joined or contract ended in the month).
- * - Unpaid leave and (optionally) days with no clock-in are deducted at
+ * - Unpaid leave, Hajj leave and (optionally) days with no clock-in are deducted at
  *   (basic + allowances) / 30 per working day, the usual UAE practice.
+ * - Sick leave: first 15 days in the year at full pay, next 30 at half pay, then unpaid.
+ * - Maternity leave: 45 days full pay, 15 days half pay, then unpaid.
  * - Bonuses, overtime and deductions added by HR for that month.
  */
 export function computePayslip(emp, { period, adjustments = [], leaveRequests = [], attendance = [], weekend, holidaySet, deductAbsences = false, today = getLocalDateString() }) {
@@ -49,17 +68,47 @@ export function computePayslip(emp, { period, adjustments = [], leaveRequests = 
   const mine = (rows) => rows.filter((r) => String(r.employee_id) === String(emp.id));
 
   // Approved leave inside this month
-  const approved = mine(leaveRequests).filter((l) => l.status === 'Approved' && l.start_date <= to && l.end_date >= from);
+  const allApproved = mine(leaveRequests).filter((l) => l.status === 'Approved' && l.start_date && l.end_date);
+  const approved = allApproved.filter((l) => l.start_date <= to && l.end_date >= from);
+  const sickRate = sickPayRates(allApproved, period.slice(0, 4), weekend, holidaySet);
   const onLeave = new Set();
   let unpaidDays = 0;
+  let sickHalf = 0;
+  let sickNone = 0;
+  let maternityHalf = 0;
+  let maternityNone = 0;
   approved.forEach((l) => {
-    datesBetween(l.start_date > from ? l.start_date : from, l.end_date < to ? l.end_date : to).forEach((d) => {
+    const first = l.start_date > from ? l.start_date : from;
+    const last = l.end_date < to ? l.end_date : to;
+    if (l.type === 'Maternity Leave') {
+      // Counted in calendar days from the first day of the leave.
+      const all = datesBetween(l.start_date, l.end_date);
+      all.forEach((d, i) => {
+        if (d < first || d > last) return;
+        if (isWorkingDay(d, weekend, holidaySet)) onLeave.add(d);
+        if (i >= MATERNITY.full + MATERNITY.half) maternityNone += 1;
+        else if (i >= MATERNITY.full) maternityHalf += 1;
+      });
+      return;
+    }
+    datesBetween(first, last).forEach((d) => {
       if (!isWorkingDay(d, weekend, holidaySet)) return;
       onLeave.add(d);
-      if (l.type === 'Unpaid Leave') unpaidDays += 1;
+      if (UNPAID_TYPES.includes(l.type)) unpaidDays += 1;
+      if (l.type === 'Sick Leave') {
+        const rate = sickRate.get(d) ?? 1;
+        if (rate === 0.5) sickHalf += 1;
+        if (rate === 0) sickNone += 1;
+      }
     });
   });
-  if (unpaidDays) lines.push({ label: `Unpaid leave (${unpaidDays} day${unpaidDays > 1 ? 's' : ''})`, amount: round2(unpaidDays * dailyRate), type: 'deduction' });
+  const plural = (n) => `${n} day${n > 1 ? 's' : ''}`;
+  if (unpaidDays) lines.push({ label: `Unpaid leave (${plural(unpaidDays)})`, amount: round2(unpaidDays * dailyRate), type: 'deduction' });
+  if (sickHalf) lines.push({ label: `Sick leave at half pay (${plural(sickHalf)})`, amount: round2(sickHalf * dailyRate * 0.5), type: 'deduction' });
+  if (sickNone) lines.push({ label: `Sick leave unpaid, over 45 days (${plural(sickNone)})`, amount: round2(sickNone * dailyRate), type: 'deduction' });
+  if (maternityHalf) lines.push({ label: `Maternity leave at half pay (${plural(maternityHalf)})`, amount: round2(maternityHalf * dailyRate * 0.5), type: 'deduction' });
+  if (maternityNone) lines.push({ label: `Maternity leave unpaid, over 60 days (${plural(maternityNone)})`, amount: round2(maternityNone * dailyRate), type: 'deduction' });
+  unpaidDays += sickNone + maternityNone;
 
   // Working days with no clock-in (only counted up to today)
   const workedDates = new Set(mine(attendance).filter((a) => a.clock_in).map((a) => String(a.work_date).slice(0, 10)));

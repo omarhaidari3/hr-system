@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Image as ImageIcon, Send } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useToast } from './toastContext';
+import { t } from '../i18n';
 
 const MAX_IMAGE_MB = 5;
 
 // One conversation between HR and one employee.
 // side = 'HR' when used by management, 'EMPLOYEE' when used by the employee.
 // Give it key={employeeId} so it resets when switching conversations.
-export default function ChatPanel({ employeeId, side, senderName, header, emptyText = 'No messages yet.' }) {
+export default function ChatPanel({ employeeId, side, senderName, header, emptyText = t("No messages yet.") }) {
   const showToast = useToast();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -84,8 +85,8 @@ export default function ChatPanel({ employeeId, side, senderName, header, emptyT
     const file = e.target.files?.[0];
     if (fileRef.current) fileRef.current.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) return showToast('Only images can be attached.', 'error');
-    if (file.size > MAX_IMAGE_MB * 1024 * 1024) return showToast(`Images must be under ${MAX_IMAGE_MB} MB.`, 'error');
+    if (!file.type.startsWith('image/')) return showToast(t("Only images can be attached."), 'error');
+    if (file.size > MAX_IMAGE_MB * 1024 * 1024) return showToast(t("Images must be under {v0} MB.", { v0: MAX_IMAGE_MB }), 'error');
 
     setUploading(true);
     try {
@@ -119,18 +120,18 @@ export default function ChatPanel({ employeeId, side, senderName, header, emptyT
                     m.is_deleted
                       ? 'bg-cream-100 text-ink-400 italic border border-cream-300'
                       : mine
-                        ? 'bg-brand-600 text-white rounded-tr-none'
-                        : 'bg-cream-100 text-ink-800 rounded-tl-none border border-cream-300'
+                        ? 'bg-brand-600 text-white rounded-se-none'
+                        : 'bg-cream-100 text-ink-800 rounded-ss-none border border-cream-300'
                   }`}
                 >
                   {m.is_deleted ? (
-                    <p>This message was deleted.</p>
+                    <p>{t("This message was deleted.")}</p>
                   ) : (
                     <>
                       {m.text && <p className="leading-relaxed whitespace-pre-wrap break-words">{m.text}</p>}
                       {m.photo_url && (
                         <a href={m.photo_url} target="_blank" rel="noreferrer" className="block">
-                          <img src={m.photo_url} alt="Attachment" className="rounded-xl max-h-52 w-auto object-cover" />
+                          <img src={m.photo_url} alt={t("Attachment")} className="rounded-xl max-h-52 w-auto object-cover" />
                         </a>
                       )}
                     </>
@@ -139,7 +140,7 @@ export default function ChatPanel({ employeeId, side, senderName, header, emptyT
                 <span className="text-[9px] text-ink-400 mt-1 px-1">
                   {!mine && m.sender_name ? `${m.sender_name} • ` : ''}
                   {new Date(m.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                  {m.is_edited && !m.is_deleted ? ' • edited' : ''}
+                  {m.is_edited && !m.is_deleted ? t(" • edited") : ''}
                 </span>
               </div>
             );
@@ -152,7 +153,7 @@ export default function ChatPanel({ employeeId, side, senderName, header, emptyT
         <input type="file" accept="image/*" ref={fileRef} onChange={handleUpload} className="hidden" />
         <button
           type="button"
-          title="Attach image"
+          title={t("Attach image")}
           disabled={uploading}
           onClick={() => fileRef.current?.click()}
           className="p-2.5 bg-white border border-cream-300 text-ink-600 rounded-xl hover:bg-cream-100 cursor-pointer"
@@ -161,13 +162,13 @@ export default function ChatPanel({ employeeId, side, senderName, header, emptyT
         </button>
         <input
           type="text"
-          aria-label="Message"
-          placeholder={uploading ? 'Uploading...' : 'Type a message...'}
+          aria-label={t("Message")}
+          placeholder={uploading ? t("Uploading...") : t("Type a message...")}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           className="flex-1 bg-white border border-cream-300 rounded-xl px-4 py-2.5 text-xs text-ink-800 outline-none focus:border-brand-400"
         />
-        <button type="submit" title="Send" className="p-2.5 bg-brand-600 hover:bg-brand-700 rounded-xl text-white cursor-pointer">
+        <button type="submit" title={t("Send")} className="p-2.5 bg-brand-600 hover:bg-brand-700 rounded-xl text-white cursor-pointer">
           <Send className="w-4 h-4" />
         </button>
       </form>

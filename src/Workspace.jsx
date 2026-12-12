@@ -7,6 +7,7 @@ import { SERVER_UNREACHABLE, isNetworkError } from './lib/errors';
 import ManagementWorkspace from './management/ManagementWorkspace';
 import EmployeeWorkspace from './employee/EmployeeWorkspace';
 import CallProvider from './calls/CallProvider';
+import { t } from './i18n';
 
 // Find the employee record for the signed-in user.
 async function loadProfile(user) {
@@ -66,17 +67,17 @@ export default function Workspace({ session }) {
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    showToast('Signed out');
+    showToast(t("Signed out"));
   };
 
-  if (state.status === 'loading') return <FullScreenMessage loading title="Opening your workspace..." />;
+  if (state.status === 'loading') return <FullScreenMessage loading title={t("Opening your workspace...")} />;
 
   if (state.status === 'error') {
     const offline = isNetworkError(state.error);
     return (
       <FullScreenMessage
         offline={offline}
-        title={offline ? "Can't reach the server" : "Couldn't load your profile"}
+        title={offline ? t("Can't reach the server") : t("Couldn't load your profile")}
         message={offline ? SERVER_UNREACHABLE : state.error}
         onRetry={() => window.location.reload()}
         onSignOut={signOut}
@@ -87,8 +88,8 @@ export default function Workspace({ session }) {
   if (state.status === 'unlinked') {
     return (
       <FullScreenMessage
-        title="No employee record found"
-        message={`You're signed in as ${user.email}, but HR hasn't added an employee record with this email yet. Please ask HR to add you, then sign in again.`}
+        title={t("No employee record found")}
+        message={t("You're signed in as {v0}, but HR hasn't added an employee record with this email yet. Please ask HR to add you, then sign in again.", { v0: user.email })}
         onSignOut={signOut}
       />
     );
@@ -99,8 +100,8 @@ export default function Workspace({ session }) {
   if (profile.is_activated === false) {
     return (
       <FullScreenMessage
-        title="Account deactivated"
-        message="Your access has been turned off. Please contact HR if you think this is a mistake."
+        title={t("Account deactivated")}
+        message={t("Your access has been turned off. Please contact HR if you think this is a mistake.")}
         onSignOut={signOut}
       />
     );

@@ -32,9 +32,9 @@ export default function CallProvider({ profile, children }) {
   const seenKey = `hr-calls-seen-${me}`;
   const [seenAt, setSeenAt] = useState(() => Number(localStorage.getItem(seenKey)) || 0);
   const markSeen = useCallback(() => {
-    const t = Date.now();
-    localStorage.setItem(seenKey, String(t));
-    setSeenAt(t);
+    const at = Date.now();
+    localStorage.setItem(seenKey, String(at));
+    setSeenAt(at);
   }, [seenKey]);
 
   const missed = useMemo(

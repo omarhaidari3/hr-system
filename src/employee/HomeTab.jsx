@@ -7,12 +7,13 @@ import { useToast } from '../components/toastContext';
 import { Card, StatusBadge } from '../components/ui';
 import { buttonClass } from '../components/styles';
 import { periodLabel } from '../lib/workCalendar';
+import { t } from '../i18n';
 
 function QuickAction({ icon, color, title, subtitle, onClick }) {
   return (
     <button
       onClick={onClick}
-      className="group card p-5 flex items-center justify-between text-left transition-colors hover:bg-white hover:border-ink-400 cursor-pointer"
+      className="group card p-5 flex items-center justify-between text-start transition-colors hover:bg-white hover:border-ink-400 cursor-pointer"
     >
       <div className="flex items-center gap-3.5">
         <div className={`p-2.5 rounded-md border border-current/20 ${color}`}>{icon}</div>
@@ -71,7 +72,7 @@ function ShiftCard({ profile, data }) {
       if (result.error) throw result.error;
       setAttendanceToday(result.data);
       setNow(Date.now());
-      showToast(isWorking ? 'Clocked out. Shift ended.' : 'Clocked in. Have a good shift!');
+      showToast(isWorking ? t("Clocked out. Shift ended.") : t("Clocked in. Have a good shift!"));
       data.reload().punches();
     } catch (err) {
       showToast(err.message, 'error');
@@ -81,21 +82,21 @@ function ShiftCard({ profile, data }) {
   };
 
   return (
-    <div className={`card ruled relative overflow-hidden p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 border-l-4 ${isWorking ? '!border-l-sage-600' : '!border-l-ink-300'}`}>
-      <div className="space-y-2 text-center sm:text-left">
+    <div className={`card ruled relative overflow-hidden p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 border-s-4 ${isWorking ? '!border-s-sage-600' : '!border-s-ink-300'}`}>
+      <div className="space-y-2 text-center sm:text-start">
         <div className="flex items-center gap-2 justify-center sm:justify-start">
           <span className={`stamp ${isWorking ? 'bg-sage-50 text-sage-800 border-sage-500' : 'bg-cream-100 text-ink-600 border-ink-300'}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${isWorking ? 'bg-sage-600' : 'bg-ink-300'}`} />
-            {isWorking ? 'On shift' : 'Off duty'}
+            {isWorking ? t("On shift") : t("Off duty")}
           </span>
         </div>
         <h2 className="font-mono text-5xl sm:text-6xl font-medium text-ink-900 tabular-nums tracking-tight">{duration}</h2>
         <p className="text-xs text-ink-500">
           {isWorking
-            ? `Shift started at ${formatTime(attendanceToday.clock_in)}`
+            ? t("Shift started at {v0}", { v0: formatTime(attendanceToday.clock_in) })
             : attendanceToday?.clock_out
-              ? `Clocked out at ${formatTime(attendanceToday.clock_out)}`
-              : 'Not clocked in today.'}
+              ? t("Clocked out at {v0}", { v0: formatTime(attendanceToday.clock_out) })
+              : t("Not clocked in today.")}
         </p>
       </div>
       <button
@@ -104,7 +105,7 @@ function ShiftCard({ profile, data }) {
         className={`${isWorking ? buttonClass.primary : buttonClass.success} !px-9 !py-4 text-sm`}
       >
         <Clock className="w-5 h-5" />
-        {busy ? 'Saving...' : isWorking ? 'Clock out' : 'Clock in'}
+        {busy ? t("Saving...") : isWorking ? t("Clock out") : t("Clock in")}
       </button>
     </div>
   );
@@ -121,45 +122,45 @@ export default function HomeTab({ profile, data, onOpen, onPrint, onPayslip }) {
         <QuickAction
           icon={<CalendarCheck className="w-5 h-5" />}
           color="bg-sage-50 text-sage-700"
-          title="Request leave"
-          subtitle={`${profile.leave_annual ?? 0} annual days left`}
+          title={t("Request leave")}
+          subtitle={t("{v0} annual days left", { v0: profile.leave_annual ?? 0 })}
           onClick={() => onOpen('leave')}
         />
         <QuickAction
           icon={<HandCoins className="w-5 h-5" />}
           color="bg-sand-50 text-sand-700"
-          title="Salary advance"
-          subtitle="Advance, loan or equipment"
+          title={t("Salary advance")}
+          subtitle={t("Advance, loan or equipment")}
           onClick={() => onOpen('request')}
         />
         <QuickAction
           icon={<FileCheck2 className="w-5 h-5" />}
           color="bg-brand-50 text-brand-700"
-          title="Request document"
-          subtitle="Salary certificate, NOC, letters"
+          title={t("Request document")}
+          subtitle={t("Salary certificate, NOC, letters")}
           onClick={() => onOpen('document')}
         />
       </div>
 
       <Card
-        title="My official documents"
+        title={t("My official documents")}
         icon={<FileText className="w-4 h-4 text-brand-600" />}
         right={
           <button onClick={() => onOpen('document')} className="text-xs text-brand-600 hover:text-brand-700 font-semibold cursor-pointer">
-            + Request new
+            {t("+ Request new")}
           </button>
         }
       >
         <div className="space-y-2 text-xs">
           {documents.length === 0 ? (
-            <p className="text-center py-6 text-ink-400">No documents requested yet.</p>
+            <p className="text-center py-6 text-ink-400">{t("No documents requested yet.")}</p>
           ) : (
             documents.map((doc) => (
               <div key={doc.id} className="p-3.5 bg-cream-50 border border-ink-200 rounded-md flex items-center justify-between gap-3">
                 <div>
-                  <p className="font-bold text-ink-800">{doc.doc_type}</p>
+                  <p className="font-bold text-ink-800">{t(doc.doc_type)}</p>
                   <span className="text-[10px] text-ink-400 block">
-                    To: {doc.addressed_to} • Requested {formatDate(doc.created_at)}
+                    {t("To:")}{' '}{doc.addressed_to}{' '}{t("• Requested")}{' '}{formatDate(doc.created_at)}
                   </span>
                 </div>
                 {doc.status === 'Approved' ? (
@@ -167,10 +168,10 @@ export default function HomeTab({ profile, data, onOpen, onPrint, onPayslip }) {
                     onClick={() => onPrint(doc)}
                     className={`${buttonClass.primary} !px-3.5 !py-1.5 shrink-0`}
                   >
-                    <Printer className="w-3.5 h-3.5" /> Print / PDF
+                    <Printer className="w-3.5 h-3.5" />{' '}{t("Print / PDF")}
                   </button>
                 ) : (
-                  <StatusBadge status={doc.status} label={doc.status === 'Pending' ? 'With HR' : doc.status} />
+                  <StatusBadge status={doc.status} label={doc.status === 'Pending' ? t("With HR") : doc.status} />
                 )}
               </div>
             ))
@@ -179,19 +180,19 @@ export default function HomeTab({ profile, data, onOpen, onPrint, onPayslip }) {
       </Card>
 
       {payslips.length > 0 && (
-        <Card title="My payslips" icon={<Wallet className="w-4 h-4 text-brand-600" />} right={<span className="text-[10px] font-mono text-ink-500">{payslips.length} issued</span>}>
+        <Card title={t("My payslips")} icon={<Wallet className="w-4 h-4 text-brand-600" />} right={<span className="text-[10px] font-mono text-ink-500">{payslips.length}{' '}{t("issued")}</span>}>
           <ul className="divide-y divide-ink-200 text-xs">
             {payslips.map((slip) => (
               <li key={slip.id} className="flex items-center justify-between gap-3 py-2.5">
                 <span>
                   <span className="block font-semibold text-ink-900">{periodLabel(slip.period)}</span>
                   <span className="block text-[11px] text-ink-500">
-                    Net pay <span className="font-mono text-ink-800">{formatMoney(slip.net)}</span>
-                    {Number(slip.deductions) > 0 && <> · deductions {formatMoney(slip.deductions)}</>}
+                    {t("Net pay")}{' '}<span className="font-mono text-ink-800">{formatMoney(slip.net)}</span>
+                    {Number(slip.deductions) > 0 && <>{' '}{t("· deductions")}{' '}{formatMoney(slip.deductions)}</>}
                   </span>
                 </span>
                 <button onClick={() => onPayslip(slip)} className={`${buttonClass.secondary} !py-1.5 text-xs shrink-0`}>
-                  <Printer className="w-3.5 h-3.5" /> View
+                  <Printer className="w-3.5 h-3.5" />{' '}{t("View")}
                 </button>
               </li>
             ))}
@@ -200,15 +201,15 @@ export default function HomeTab({ profile, data, onOpen, onPrint, onPayslip }) {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card title="Today's punches" icon={<Clock className="w-4 h-4 text-brand-600" />} right={<span className="text-[10px] font-mono text-ink-400">{punches.length} logged</span>}>
+        <Card title={t("Today's punches")} icon={<Clock className="w-4 h-4 text-brand-600" />} right={<span className="text-[10px] font-mono text-ink-400">{punches.length}{' '}{t("logged")}</span>}>
           <div className="space-y-2 text-xs">
             {punches.length === 0 ? (
-              <p className="text-center py-6 text-ink-400">No punches today.</p>
+              <p className="text-center py-6 text-ink-400">{t("No punches today.")}</p>
             ) : (
               punches.map((p) => (
                 <div key={p.id} className="p-3 bg-cream-50 border border-cream-300 rounded-xl flex items-center justify-between">
                   <span className={`px-2.5 py-0.5 rounded-md font-bold text-[10px] ${p.punch_type === 'IN' ? 'bg-sage-100 text-sage-700' : 'bg-danger-100 text-danger-700'}`}>
-                    Clock {p.punch_type}
+                    {t("Clock")}{' '}{p.punch_type}
                   </span>
                   <span className="font-mono text-ink-700 font-semibold">{new Date(p.punched_at).toLocaleTimeString()}</span>
                 </div>
@@ -217,17 +218,17 @@ export default function HomeTab({ profile, data, onOpen, onPrint, onPayslip }) {
           </div>
         </Card>
 
-        <Card title="My requests" icon={<CalendarCheck className="w-4 h-4 text-sage-600" />}>
+        <Card title={t("My requests")} icon={<CalendarCheck className="w-4 h-4 text-sage-600" />}>
           <div className="space-y-2 text-xs">
             {leaveRequests.length === 0 && generalRequests.length === 0 ? (
-              <p className="text-center py-6 text-ink-400">No leave or advance requests yet.</p>
+              <p className="text-center py-6 text-ink-400">{t("No leave or advance requests yet.")}</p>
             ) : (
               <>
                 {leaveRequests.slice(0, 5).map((l) => (
                   <div key={`l-${l.id}`} className="p-3 bg-cream-50 border border-cream-300 rounded-xl flex items-center justify-between gap-3">
                     <div>
                       <p className="font-semibold text-ink-800">
-                        {l.type || 'Leave'}: {l.start_date} → {l.end_date}
+                        {t(l.type || 'Leave')}: {l.start_date} → {l.end_date}
                         {l.days ? ` (${l.days}d)` : ''}
                       </p>
                       <span className="text-[10px] text-ink-400 italic">{l.reason}</span>
@@ -239,7 +240,7 @@ export default function HomeTab({ profile, data, onOpen, onPrint, onPayslip }) {
                   <div key={`g-${g.id}`} className="p-3 bg-cream-50 border border-cream-300 rounded-xl flex items-center justify-between gap-3">
                     <div>
                       <p className="font-semibold text-ink-800">
-                        {g.category}: {formatMoney(g.amount)}
+                        {t(g.category)}: {formatMoney(g.amount)}
                       </p>
                       <span className="text-[10px] text-ink-400">{g.details}</span>
                     </div>
@@ -253,7 +254,7 @@ export default function HomeTab({ profile, data, onOpen, onPrint, onPayslip }) {
       </div>
 
       {events.length > 0 && (
-        <Card title="Upcoming company events" icon={<CalendarDays className="w-4 h-4 text-brand-600" />}>
+        <Card title={t("Upcoming company events")} icon={<CalendarDays className="w-4 h-4 text-brand-600" />}>
           <div className="space-y-2 text-xs">
             {events.slice(0, 5).map((ev) => (
               <div key={ev.id} className="p-3 bg-cream-50 border border-cream-300 rounded-xl flex items-center justify-between gap-3">

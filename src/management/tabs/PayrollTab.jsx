@@ -13,7 +13,9 @@ import Payslip from '../../components/Payslip';
 import { notifyEmployee } from '../useManagementData';
 import { callAI } from '../../lib/ai';
 import PayrollCheck from '../../ai/PayrollCheck';
+import WpsModal from '../WpsModal';
 import { useAiEnabled } from '../../ai/useAiEnabled';
+import { t } from '../../i18n';
 
 const money = (v) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const isMissingTable = (error) => error && (error.code === '42P01' || error.code === 'PGRST205' || /does not exist|schema cache/i.test(error.message));
@@ -40,18 +42,18 @@ function AdjustmentModal({ employees, period, initialEmployee, onClose, onSaved 
     ]);
     setBusy(false);
     if (error) return showToast(error.message, 'error');
-    showToast('Added to this month’s payroll');
+    showToast(t("Added to this month’s payroll"));
     onSaved();
     onClose();
   };
 
   return (
-    <Modal title="Bonus or deduction" subtitle={`For ${periodLabel(period)} only.`} onClose={onClose} size="sm">
+    <Modal title={t("Bonus or deduction")} subtitle={t("For {v0} only.", { v0: periodLabel(period) })} onClose={onClose} size="sm">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <Field label="Employee">
+        <Field label={t("Employee")}>
           <select name="employee_id" required defaultValue={initialEmployee ? String(initialEmployee.id) : ''} className={inputClass}>
             <option value="" disabled>
-              Choose a person
+              {t("Choose a person")}
             </option>
             {employees.map((e) => (
               <option key={e.id} value={String(e.id)}>
@@ -61,7 +63,7 @@ function AdjustmentModal({ employees, period, initialEmployee, onClose, onSaved 
           </select>
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Type">
+          <Field label={t("Type")}>
             <select name="kind" className={inputClass}>
               {Object.entries(ADJUSTMENT_KINDS).map(([value, k]) => (
                 <option key={value} value={value}>
@@ -70,20 +72,20 @@ function AdjustmentModal({ employees, period, initialEmployee, onClose, onSaved 
               ))}
             </select>
           </Field>
-          <Field label={`Amount (${CURRENCY})`}>
+          <Field label={t("Amount ({v0})", { v0: CURRENCY })}>
             <input name="amount" required type="number" min="0.01" step="any" className={`${inputClass} font-mono`} />
           </Field>
         </div>
-        <Field label="Note" hint="Printed on the payslip, e.g. “Q4 target” or “Laptop damage”.">
+        <Field label={t("Note")} hint={t("Printed on the payslip, e.g. “Q4 target” or “Laptop damage”.")}>
           <input name="note" maxLength={60} className={inputClass} />
         </Field>
-        <ModalFooter onCancel={onClose} submitLabel="Add" busy={busy} />
+        <ModalFooter onCancel={onClose} submitLabel={t("Add")} busy={busy} />
       </form>
     </Modal>
   );
 }
 
-export default function PayrollTab({ data, role }) {
+export default function PayrollTab({ data, role, onEdit }) {
   const showToast = useToast();
   const calendar = useWorkCalendar();
   const canRun = can(role, 'manageEmployees');
@@ -98,6 +100,7 @@ export default function PayrollTab({ data, role }) {
   const [confirmClose, setConfirmClose] = useState(false);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState('month'); // 'month' | 'gratuity'
+  const [wpsOpen, setWpsOpen] = useState(false);
   const aiOn = useAiEnabled();
   const [aiCheck, setAiCheck] = useState(null); // { period, busy, error, result }
 
@@ -159,7 +162,7 @@ export default function PayrollTab({ data, role }) {
   );
 
   const totals = rows.reduce(
-    (t, { calc }) => ({ gross: t.gross + calc.gross, deductions: t.deductions + calc.deductions, net: t.net + calc.net, additions: t.additions + calc.additions }),
+    (sum, { calc }) => ({ gross: sum.gross + calc.gross, deductions: sum.deductions + calc.deductions, net: sum.net + calc.net, additions: sum.additions + calc.additions }),
     { gross: 0, deductions: 0, net: 0, additions: 0 }
   );
   const issued = payslips.length > 0;
@@ -190,7 +193,7 @@ export default function PayrollTab({ data, role }) {
     await Promise.all(toSave.map((s) => notifyEmployee(s.employee_id, `Payslip for ${periodLabel(period)}`, `Your payslip is ready. Net pay: ${money(s.net)} ${CURRENCY}. Open “My payslips” to view or print it.`)));
     setBusy(false);
     setConfirmClose(false);
-    showToast(`${toSave.length} payslips issued. Each person has been notified.`);
+    showToast(t("{v0} payslips issued. Each person has been notified.", { v0: toSave.length }));
     reload();
   };
 
@@ -245,10 +248,10 @@ export default function PayrollTab({ data, role }) {
   return (
     <div className="space-y-6 text-xs">
       {missing && (
-        <div className="card border-l-4 !border-l-sand-500 p-4 space-y-1">
-          <p className="font-semibold text-ink-900">One more step before payroll can be saved</p>
+        <div className="card border-s-4 !border-s-sand-500 p-4 space-y-1">
+          <p className="font-semibold text-ink-900">{t("One more step before payroll can be saved")}</p>
           <p className="text-ink-600">
-            Run the database update <span className="font-mono">supabase/migrations/20261213000000_contracts_payroll.sql</span> in Supabase (SQL Editor → paste → Run). Until then you can preview the numbers, but not save bonuses or issue payslips.
+            {t("Run the database update")}{' '}<span className="font-mono">{t("supabase/migrations/20261213000000_contracts_payroll.sql")}</span>{' '}{t("in Supabase (SQL Editor → paste → Run). Until then you can preview the numbers, but not save bonuses or issue payslips.")}
           </p>
         </div>
       )}
@@ -256,8 +259,8 @@ export default function PayrollTab({ data, role }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-stretch border border-ink-300 rounded-md overflow-hidden bg-cream-50 divide-x divide-ink-300">
           {[
-            ['month', 'Monthly payroll'],
-            ['gratuity', 'End of service']
+            ['month', t("Monthly payroll")],
+            ['gratuity', t("End of service")]
           ].map(([id, label]) => (
             <button key={id} onClick={() => setView(id)} className={`px-3 py-1.5 font-semibold cursor-pointer transition-colors ${view === id ? 'bg-ink-800 text-cream-50' : 'text-ink-600 hover:bg-cream-200'}`}>
               {label}
@@ -266,11 +269,11 @@ export default function PayrollTab({ data, role }) {
         </div>
         {view === 'month' && (
           <div className="flex items-center gap-1.5">
-            <button onClick={() => setPeriod(shiftPeriod(period, -1))} aria-label="Previous month" className="p-2 rounded-md hover:bg-cream-200 cursor-pointer">
+            <button onClick={() => setPeriod(shiftPeriod(period, -1))} aria-label={t("Previous month")} className="p-2 rounded-md hover:bg-cream-200 cursor-pointer">
               <ChevronLeft className="w-4 h-4" />
             </button>
             <h3 className="font-display text-xl font-semibold text-ink-900 min-w-44 text-center">{periodLabel(period)}</h3>
-            <button onClick={() => setPeriod(shiftPeriod(period, 1))} aria-label="Next month" className="p-2 rounded-md hover:bg-cream-200 cursor-pointer">
+            <button onClick={() => setPeriod(shiftPeriod(period, 1))} aria-label={t("Next month")} className="p-2 rounded-md hover:bg-cream-200 cursor-pointer">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -281,16 +284,16 @@ export default function PayrollTab({ data, role }) {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              ['People paid', rows.filter((r) => r.calc.gross > 0).length, 'border-l-ink-400'],
-              ['Total earnings', money(totals.gross), 'border-l-sage-600'],
-              ['Total deductions', money(totals.deductions), 'border-l-brand-600'],
-              ['Net to pay', money(totals.net), 'border-l-sand-400']
+              [t("People paid"), rows.filter((r) => r.calc.gross > 0).length, 'border-s-ink-400'],
+              [t("Total earnings"), money(totals.gross), 'border-s-sage-600'],
+              [t("Total deductions"), money(totals.deductions), 'border-s-brand-600'],
+              [t("Net to pay"), money(totals.net), 'border-s-sand-400']
             ].map(([label, value, bar]) => (
-              <div key={label} className={`card border-l-4 ${bar} p-4`}>
+              <div key={label} className={`card border-s-4 ${bar} p-4`}>
                 <p className="font-semibold text-ink-600">{label}</p>
                 <p className="font-mono text-xl text-ink-900 mt-1 whitespace-nowrap">
                   {value}
-                  {label !== 'People paid' && <span className="ml-1 text-[11px] font-sans font-semibold text-ink-500">{CURRENCY}</span>}
+                  {label !== t('People paid') && <span className="ms-1 text-[11px] font-sans font-semibold text-ink-500">{CURRENCY}</span>}
                 </p>
               </div>
             ))}
@@ -298,30 +301,33 @@ export default function PayrollTab({ data, role }) {
 
           <div className="card p-4 flex flex-wrap items-center gap-x-6 gap-y-3">
             <span className={`stamp ${issued ? (changedSinceIssue ? 'bg-sand-50 text-sand-800 border-sand-400' : 'bg-sage-50 text-sage-800 border-sage-500') : 'bg-cream-100 text-ink-600 border-ink-300'}`}>
-              {issued ? (changedSinceIssue ? 'Issued · changed since' : 'Payslips issued') : 'Draft'}
+              {issued ? (changedSinceIssue ? t("Issued · changed since") : t("Payslips issued")) : t("Draft")}
             </span>
             <label className="flex items-center gap-2 cursor-pointer text-ink-700">
               <input type="checkbox" checked={deductAbsences} onChange={(e) => setDeductAbsences(e.target.checked)} className="h-4 w-4 accent-brand-600" />
-              Deduct working days with no clock-in
-              <span className="text-ink-500">({absentTotal} day{absentTotal === 1 ? '' : 's'} this month)</span>
+              {t("Deduct working days with no clock-in")}
+              <span className="text-ink-500">({absentTotal}{' '}{t("day")}{absentTotal === 1 ? '' : 's'}{' '}{t("this month)")}</span>
             </label>
-            <div className="flex flex-wrap gap-2 ml-auto">
+            <div className="flex flex-wrap gap-2 ms-auto">
               {canRun && (
                 <button onClick={() => setAdjusting({})} disabled={missing} className={`${buttonClass.secondary} text-xs`}>
-                  <Plus className="w-4 h-4" /> Bonus / deduction
+                  <Plus className="w-4 h-4" />{' '}{t("Bonus / deduction")}
                 </button>
               )}
               {aiOn && (
                 <button onClick={runAiCheck} disabled={missing || rows.length === 0 || aiCheck?.busy} className={`${buttonClass.secondary} text-xs`}>
-                  <Sparkles className="w-4 h-4" /> AI check
+                  <Sparkles className="w-4 h-4" />{' '}{t("AI check")}
                 </button>
               )}
               <button onClick={exportCsv} className={`${buttonClass.secondary} text-xs`}>
-                <Download className="w-4 h-4" /> Bank transfer list
+                <Download className="w-4 h-4" />{' '}{t("Bank transfer list")}
+              </button>
+              <button onClick={() => setWpsOpen(true)} disabled={rows.length === 0} className={`${buttonClass.secondary} text-xs`}>
+                <Landmark className="w-4 h-4" />{' '}{t("WPS salary file")}
               </button>
               {canRun && (
                 <button onClick={() => setConfirmClose(true)} disabled={missing || isFuture || rows.length === 0} className={`${buttonClass.primary} text-xs`}>
-                  <FileCheck2 className="w-4 h-4" /> {issued ? 'Re-issue payslips' : 'Issue payslips'}
+                  <FileCheck2 className="w-4 h-4" /> {issued ? t("Re-issue payslips") : t("Issue payslips")}
                 </button>
               )}
             </div>
@@ -333,12 +339,12 @@ export default function PayrollTab({ data, role }) {
             <table className={tableClass}>
               <thead>
                 <tr className={theadRowClass}>
-                  <th className="px-4 py-3">Employee</th>
-                  <th className="px-4 py-3 text-right">Basic</th>
-                  <th className="px-4 py-3 text-right">Allowances</th>
-                  <th className="px-4 py-3 text-right">Bonus / overtime</th>
-                  <th className="px-4 py-3 text-right">Deductions</th>
-                  <th className="px-4 py-3 text-right">Net pay</th>
+                  <th className="px-4 py-3">{t("Employee")}</th>
+                  <th className="px-4 py-3 text-end">{t("Basic")}</th>
+                  <th className="px-4 py-3 text-end">{t("Allowances")}</th>
+                  <th className="px-4 py-3 text-end">{t("Bonus / overtime")}</th>
+                  <th className="px-4 py-3 text-end">{t("Deductions")}</th>
+                  <th className="px-4 py-3 text-end">{t("Net pay")}</th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
@@ -346,36 +352,36 @@ export default function PayrollTab({ data, role }) {
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="text-center py-12 text-ink-500">
-                      Nobody was employed in {periodLabel(period)}.
+                      {t("Nobody was employed in")}{' '}{periodLabel(period)}.
                     </td>
                   </tr>
                 ) : (
                   rows.map(({ emp, calc, saved }) => {
-                    const notes = [calc.unpaid_days ? `${calc.unpaid_days} unpaid leave` : null, calc.absent_days && deductAbsences ? `${calc.absent_days} absent` : null, calc.basic < Number(emp.salary || 0) ? 'part month' : null].filter(Boolean);
+                    const notes = [calc.unpaid_days ? t('{n} unpaid leave', { n: calc.unpaid_days }) : null, calc.absent_days && deductAbsences ? t('{n} absent', { n: calc.absent_days }) : null, calc.basic < Number(emp.salary || 0) ? t('part month') : null].filter(Boolean);
                     return (
                       <tr key={emp.id} className="hover:bg-cream-100/70">
                         <td className="px-4 py-3">
-                          <button onClick={() => openSlip(saved, calc)} className="text-left cursor-pointer group">
+                          <button onClick={() => openSlip(saved, calc)} className="text-start cursor-pointer group">
                             <span className="block font-semibold text-ink-900 group-hover:underline">{emp.name}</span>
                             <span className="block text-[11px] text-ink-500">
                               <span className="font-mono">{emp.emp_code}</span>
                               {notes.length > 0 && <> · {notes.join(' · ')}</>}
-                              {!emp.contract_start && <> · <span className="text-sand-700">no joining date</span></>}
+                              {!emp.contract_start && <> · <span className="text-sand-700">{t("no joining date")}</span></>}
                             </span>
                           </button>
                         </td>
-                        <td className="px-4 py-3 text-right font-mono">{money(calc.basic)}</td>
-                        <td className="px-4 py-3 text-right font-mono">{money(calc.allowances)}</td>
-                        <td className="px-4 py-3 text-right font-mono text-sage-700">{calc.additions ? `+${money(calc.additions)}` : '—'}</td>
-                        <td className="px-4 py-3 text-right font-mono text-brand-700">{calc.deductions ? `−${money(calc.deductions)}` : '—'}</td>
-                        <td className="px-4 py-3 text-right font-mono font-medium text-ink-900">{money(calc.net)}</td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <td className="px-4 py-3 text-end font-mono">{money(calc.basic)}</td>
+                        <td className="px-4 py-3 text-end font-mono">{money(calc.allowances)}</td>
+                        <td className="px-4 py-3 text-end font-mono text-sage-700">{calc.additions ? `+${money(calc.additions)}` : '—'}</td>
+                        <td className="px-4 py-3 text-end font-mono text-brand-700">{calc.deductions ? `−${money(calc.deductions)}` : '—'}</td>
+                        <td className="px-4 py-3 text-end font-mono font-medium text-ink-900">{money(calc.net)}</td>
+                        <td className="px-4 py-3 text-end whitespace-nowrap">
                           {canRun && !missing && (
-                            <button onClick={() => setAdjusting(emp)} title="Add bonus or deduction" aria-label={`Add bonus or deduction for ${emp.name}`} className="p-1.5 rounded-md text-ink-500 hover:bg-cream-200 cursor-pointer">
+                            <button onClick={() => setAdjusting(emp)} title={t("Add bonus or deduction")} aria-label={t("Add bonus or deduction for {v0}", { v0: emp.name })} className="p-1.5 rounded-md text-ink-500 hover:bg-cream-200 cursor-pointer">
                               <Plus className="w-4 h-4" />
                             </button>
                           )}
-                          <button onClick={() => openSlip(saved, calc)} title="View payslip" aria-label={`View payslip for ${emp.name}`} className="p-1.5 rounded-md text-ink-500 hover:bg-cream-200 cursor-pointer">
+                          <button onClick={() => openSlip(saved, calc)} title={t("View payslip")} aria-label={t("View payslip for {v0}", { v0: emp.name })} className="p-1.5 rounded-md text-ink-500 hover:bg-cream-200 cursor-pointer">
                             <Printer className="w-4 h-4" />
                           </button>
                         </td>
@@ -387,12 +393,12 @@ export default function PayrollTab({ data, role }) {
               {rows.length > 0 && (
                 <tfoot>
                   <tr className="border-t-2 border-ink-800 font-semibold text-ink-900">
-                    <td className="px-4 py-3">Total</td>
-                    <td className="px-4 py-3 text-right font-mono">{money(rows.reduce((s, r) => s + r.calc.basic, 0))}</td>
-                    <td className="px-4 py-3 text-right font-mono">{money(rows.reduce((s, r) => s + r.calc.allowances, 0))}</td>
-                    <td className="px-4 py-3 text-right font-mono">{money(totals.additions)}</td>
-                    <td className="px-4 py-3 text-right font-mono">{money(totals.deductions)}</td>
-                    <td className="px-4 py-3 text-right font-mono">{money(totals.net)}</td>
+                    <td className="px-4 py-3">{t("Total")}</td>
+                    <td className="px-4 py-3 text-end font-mono">{money(rows.reduce((s, r) => s + r.calc.basic, 0))}</td>
+                    <td className="px-4 py-3 text-end font-mono">{money(rows.reduce((s, r) => s + r.calc.allowances, 0))}</td>
+                    <td className="px-4 py-3 text-end font-mono">{money(totals.additions)}</td>
+                    <td className="px-4 py-3 text-end font-mono">{money(totals.deductions)}</td>
+                    <td className="px-4 py-3 text-end font-mono">{money(totals.net)}</td>
                     <td />
                   </tr>
                 </tfoot>
@@ -402,7 +408,7 @@ export default function PayrollTab({ data, role }) {
 
           {adjustments.length > 0 && (
             <div className="card p-5 space-y-3">
-              <h3 className="font-display text-base font-semibold text-ink-900">Bonuses and deductions this month</h3>
+              <h3 className="font-display text-base font-semibold text-ink-900">{t("Bonuses and deductions this month")}</h3>
               <ul className="divide-y divide-ink-200 border-y border-ink-200">
                 {adjustments.map((a) => {
                   const emp = data.employeesById.get(String(a.employee_id));
@@ -411,7 +417,7 @@ export default function PayrollTab({ data, role }) {
                     <li key={a.id} className="flex items-center gap-3 py-2">
                       <span className={`stamp ${k.sign > 0 ? 'bg-sage-50 text-sage-800 border-sage-500' : 'bg-brand-50 text-brand-700 border-brand-500'}`}>{k.label}</span>
                       <span className="flex-1 min-w-0">
-                        <span className="font-semibold text-ink-900">{emp?.name || 'Former employee'}</span>
+                        <span className="font-semibold text-ink-900">{emp?.name || t("Former employee")}</span>
                         {a.note && <span className="text-ink-500"> · {a.note}</span>}
                       </span>
                       <span className={`font-mono ${k.sign > 0 ? 'text-sage-700' : 'text-brand-700'}`}>
@@ -419,7 +425,7 @@ export default function PayrollTab({ data, role }) {
                         {money(a.amount)}
                       </span>
                       {canRun && (
-                        <button onClick={() => removeAdjustment(a)} aria-label="Remove" className="p-1.5 rounded-md text-ink-400 hover:text-brand-700 hover:bg-brand-50 cursor-pointer">
+                        <button onClick={() => removeAdjustment(a)} aria-label={t("Remove")} className="p-1.5 rounded-md text-ink-400 hover:text-brand-700 hover:bg-brand-50 cursor-pointer">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
@@ -431,34 +437,33 @@ export default function PayrollTab({ data, role }) {
           )}
 
           <p className="text-ink-500 leading-relaxed max-w-3xl">
-            How it is worked out: basic salary plus allowances, reduced for people who joined or left during the month. Unpaid leave (and, if ticked, working days with no clock-in) is deducted at (basic + allowances) ÷ 30 per working day.
-            Weekends and public holidays from the calendar are never counted. Issuing payslips saves a copy for each person and sends them a notification; you can re-issue after changes.
+            {t("How it is worked out: basic salary plus allowances, reduced for people who joined or left during the month. Unpaid and Hajj leave (and, if ticked, working days with no clock-in) are deducted at (basic + allowances) ÷ 30 per working day. Sick leave after 15 days in the year is at half pay, and maternity leave after 45 days. Weekends and public holidays from the calendar are never counted. Issuing payslips saves a copy for each person and sends them a notification; you can re-issue after changes.")}
           </p>
         </>
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="card border-l-4 border-l-brand-600 p-4 sm:col-span-1">
-              <p className="font-semibold text-ink-600">Total end-of-service owed today</p>
+            <div className="card border-s-4 border-s-brand-600 p-4 sm:col-span-1">
+              <p className="font-semibold text-ink-600">{t("Total end-of-service owed today")}</p>
               <p className="font-mono text-2xl text-ink-900 mt-1">
                 {money(liability)} <span className="text-[11px] font-sans font-semibold text-ink-500">{CURRENCY}</span>
               </p>
             </div>
             <p className="sm:col-span-2 card p-4 text-ink-600 leading-relaxed">
-              <Landmark className="w-4 h-4 inline mr-1.5 text-brand-600" />
-              UAE end-of-service gratuity: nothing in the first year, then 21 days of <strong>basic</strong> salary for each of the first 5 years and 30 days for each year after, capped at 2 years’ basic pay. Part years count pro rata and unpaid leave is not counted. This is an estimate to plan with, not legal advice.
+              <Landmark className="w-4 h-4 inline me-1.5 text-brand-600" />
+              {t("UAE end-of-service gratuity: nothing in the first year, then 21 days of")}{' '}<strong>{t("basic")}</strong>{' '}{t("salary for each of the first 5 years and 30 days for each year after, capped at 2 years’ basic pay. Part years count pro rata and unpaid leave is not counted. This is an estimate to plan with, not legal advice.")}
             </p>
           </div>
           <TableCard>
             <table className={tableClass}>
               <thead>
                 <tr className={theadRowClass}>
-                  <th className="px-4 py-3">Employee</th>
-                  <th className="px-4 py-3">Joined</th>
-                  <th className="px-4 py-3">Service</th>
-                  <th className="px-4 py-3">Contract</th>
-                  <th className="px-4 py-3 text-right">Basic salary</th>
-                  <th className="px-4 py-3 text-right">Gratuity today</th>
+                  <th className="px-4 py-3">{t("Employee")}</th>
+                  <th className="px-4 py-3">{t("Joined")}</th>
+                  <th className="px-4 py-3">{t("Service")}</th>
+                  <th className="px-4 py-3">{t("Contract")}</th>
+                  <th className="px-4 py-3 text-end">{t("Basic salary")}</th>
+                  <th className="px-4 py-3 text-end">{t("Gratuity today")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink-200">
@@ -468,11 +473,11 @@ export default function PayrollTab({ data, role }) {
                       <span className="block font-semibold text-ink-900">{e.name}</span>
                       <span className="block text-[11px] text-ink-500 font-mono">{e.emp_code}</span>
                     </td>
-                    <td className="px-4 py-3 font-mono">{e.contract_start || <span className="font-sans text-sand-700">Add joining date</span>}</td>
+                    <td className="px-4 py-3 font-mono">{e.contract_start || <span className="font-sans text-sand-700">{t("Add joining date")}</span>}</td>
                     <td className="px-4 py-3">{g ? serviceLabel(g.years) : '—'}</td>
-                    <td className="px-4 py-3">{e.contract_type === 'Limited' ? `Ends ${e.contract_end || '?'}` : 'Unlimited'}</td>
-                    <td className="px-4 py-3 text-right font-mono">{money(e.salary)}</td>
-                    <td className="px-4 py-3 text-right font-mono font-medium text-ink-900">{g ? (g.eligible ? money(g.amount) : <span className="font-sans text-ink-500">Under 1 year</span>) : '—'}</td>
+                    <td className="px-4 py-3">{e.contract_type === 'Limited' ? t("Ends {v0}", { v0: e.contract_end || '?' }) : t("Unlimited")}</td>
+                    <td className="px-4 py-3 text-end font-mono">{money(e.salary)}</td>
+                    <td className="px-4 py-3 text-end font-mono font-medium text-ink-900">{g ? (g.eligible ? money(g.amount) : <span className="font-sans text-ink-500">{t("Under 1 year")}</span>) : '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -481,17 +486,32 @@ export default function PayrollTab({ data, role }) {
         </>
       )}
 
+      {wpsOpen && (
+        <WpsModal
+          rows={rows}
+          period={period}
+          canEdit={canRun}
+          onEditEmployee={
+            onEdit &&
+            ((emp) => {
+              setWpsOpen(false);
+              onEdit(emp);
+            })
+          }
+          onClose={() => setWpsOpen(false)}
+        />
+      )}
       {adjusting && <AdjustmentModal employees={staff} period={period} initialEmployee={adjusting.id ? adjusting : null} onClose={() => setAdjusting(null)} onSaved={reload} />}
 
       {viewing && (
         <Modal
-          title={`Payslip · ${viewing.slip.employee_name}`}
-          subtitle={viewing.draft ? 'Preview: not issued yet' : 'Issued payslip'}
+          title={t("Payslip · {v0}", { v0: viewing.slip.employee_name })}
+          subtitle={viewing.draft ? t("Preview: not issued yet") : t("Issued payslip")}
           onClose={() => setViewing(null)}
           size="xl"
           actions={
             <button onClick={() => window.print()} className={`${buttonClass.primary} text-xs`}>
-              <Printer className="w-4 h-4" /> Print / PDF
+              <Printer className="w-4 h-4" />{' '}{t("Print / PDF")}
             </button>
           }
         >
@@ -500,17 +520,17 @@ export default function PayrollTab({ data, role }) {
       )}
 
       {confirmClose && (
-        <Modal title={`Issue payslips for ${periodLabel(period)}?`} onClose={() => setConfirmClose(false)} size="sm">
+        <Modal title={t("Issue payslips for {v0}?", { v0: periodLabel(period) })} onClose={() => setConfirmClose(false)} size="sm">
           <p className="text-ink-700 leading-relaxed">
-            This saves a payslip for {rows.filter((r) => r.calc.gross > 0).length} people (net total <strong className="font-mono">{money(totals.net)} {CURRENCY}</strong>) and notifies each of them.
-            {issued && ' Payslips already issued for this month will be replaced with the new numbers.'}
+            {t("This saves a payslip for")}{' '}{rows.filter((r) => r.calc.gross > 0).length}{' '}{t("people (net total")}{' '}<strong className="font-mono">{money(totals.net)} {CURRENCY}</strong>{t(") and notifies each of them.")}
+            {issued && t(" Payslips already issued for this month will be replaced with the new numbers.")}
           </p>
           <div className="flex justify-end gap-2 pt-4 border-t border-ink-200">
             <button onClick={() => setConfirmClose(false)} className={buttonClass.ghost}>
-              Cancel
+              {t("Cancel")}
             </button>
             <button onClick={issuePayslips} disabled={busy} className={buttonClass.primary}>
-              <Wallet className="w-4 h-4" /> {busy ? 'Issuing...' : 'Issue payslips'}
+              <Wallet className="w-4 h-4" /> {busy ? t("Issuing...") : t("Issue payslips")}
             </button>
           </div>
         </Modal>

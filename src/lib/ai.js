@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { t } from '../i18n';
 
 // Calls the "ai" Edge Function (supabase/functions/ai). The AI key lives only on
 // Supabase's servers; the browser sends the person's sign-in, and the function
@@ -6,7 +7,7 @@ import { supabase } from './supabase';
 export async function callAI(action, payload = {}) {
   const { data, error } = await supabase.functions.invoke('ai', { body: { action, ...payload } });
   if (error) {
-    let message = 'The AI could not answer right now. Try again shortly.';
+    let message = t("The AI could not answer right now. Try again shortly.");
     try {
       const body = await error.context?.json?.();
       if (body?.error) message = body.error;
@@ -14,7 +15,7 @@ export async function callAI(action, payload = {}) {
       /* keep the general message */
     }
     if (/Failed to send a request|Function not found|404/i.test(error.message || '') && message.startsWith('The AI could not')) {
-      message = 'The AI service is not set up yet.';
+      message = t("The AI service is not set up yet.");
     }
     throw new Error(message);
   }
