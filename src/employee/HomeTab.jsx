@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CalendarCheck, CalendarDays, ChevronRight, Clock, FileCheck2, FileText, HandCoins, Printer } from 'lucide-react';
+import { CalendarCheck, CalendarDays, ChevronRight, Clock, FileCheck2, FileText, HandCoins, Printer, Wallet } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatMoney } from '../lib/config';
 import { formatDate, formatDuration, formatTime, getLocalDateString } from '../lib/dates';
 import { useToast } from '../components/toastContext';
 import { Card, StatusBadge } from '../components/ui';
 import { buttonClass } from '../components/styles';
+import { periodLabel } from '../lib/workCalendar';
 
 function QuickAction({ icon, color, title, subtitle, onClick }) {
   return (
@@ -109,8 +110,8 @@ function ShiftCard({ profile, data }) {
   );
 }
 
-export default function HomeTab({ profile, data, onOpen, onPrint }) {
-  const { documents, punches, leaveRequests, generalRequests, events } = data;
+export default function HomeTab({ profile, data, onOpen, onPrint, onPayslip }) {
+  const { documents, punches, leaveRequests, generalRequests, events, payslips = [] } = data;
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
@@ -154,7 +155,7 @@ export default function HomeTab({ profile, data, onOpen, onPrint }) {
             <p className="text-center py-6 text-ink-400">No documents requested yet.</p>
           ) : (
             documents.map((doc) => (
-              <div key={doc.id} className="p-3.5 bg-cream-50 border border-cream-300 rounded-xl flex items-center justify-between gap-3">
+              <div key={doc.id} className="p-3.5 bg-cream-50 border border-ink-200 rounded-md flex items-center justify-between gap-3">
                 <div>
                   <p className="font-bold text-ink-800">{doc.doc_type}</p>
                   <span className="text-[10px] text-ink-400 block">
@@ -164,7 +165,7 @@ export default function HomeTab({ profile, data, onOpen, onPrint }) {
                 {doc.status === 'Approved' ? (
                   <button
                     onClick={() => onPrint(doc)}
-                    className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold flex items-center gap-1.5 shadow-sm cursor-pointer shrink-0"
+                    className={`${buttonClass.primary} !px-3.5 !py-1.5 shrink-0`}
                   >
                     <Printer className="w-3.5 h-3.5" /> Print / PDF
                   </button>
@@ -176,6 +177,27 @@ export default function HomeTab({ profile, data, onOpen, onPrint }) {
           )}
         </div>
       </Card>
+
+      {payslips.length > 0 && (
+        <Card title="My payslips" icon={<Wallet className="w-4 h-4 text-brand-600" />} right={<span className="text-[10px] font-mono text-ink-500">{payslips.length} issued</span>}>
+          <ul className="divide-y divide-ink-200 text-xs">
+            {payslips.map((slip) => (
+              <li key={slip.id} className="flex items-center justify-between gap-3 py-2.5">
+                <span>
+                  <span className="block font-semibold text-ink-900">{periodLabel(slip.period)}</span>
+                  <span className="block text-[11px] text-ink-500">
+                    Net pay <span className="font-mono text-ink-800">{formatMoney(slip.net)}</span>
+                    {Number(slip.deductions) > 0 && <> · deductions {formatMoney(slip.deductions)}</>}
+                  </span>
+                </span>
+                <button onClick={() => onPayslip(slip)} className={`${buttonClass.secondary} !py-1.5 text-xs shrink-0`}>
+                  <Printer className="w-3.5 h-3.5" /> View
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card title="Today's punches" icon={<Clock className="w-4 h-4 text-brand-600" />} right={<span className="text-[10px] font-mono text-ink-400">{punches.length} logged</span>}>

@@ -1,46 +1,60 @@
 import { useState } from 'react';
-import { CalendarDays, Cake, ChevronLeft, ChevronRight, Plane, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { CalendarDays, Cake, ChevronLeft, ChevronRight, FileWarning, Flag, Plane, Plus, Settings2, Sparkles, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { can } from '../../lib/config';
 import { getLocalDateString } from '../../lib/dates';
+import { useWorkCalendar } from '../../lib/useWorkCalendar';
+import { UAE_FIXED_HOLIDAYS, WEEKDAYS, datesBetween, isoDay } from '../../lib/workCalendar';
 import { useToast } from '../../components/toastContext';
 import { Field, Modal, ModalFooter, inputClass } from '../../components/ui';
 import { buttonClass } from '../../components/styles';
 
 const KINDS = {
-  event: { label: 'Company event', dot: 'bg-brand-600', chip: 'bg-brand-50 text-brand-800 ring-brand-100', icon: Sparkles },
-  leave: { label: 'On leave', dot: 'bg-sage-500', chip: 'bg-sage-50 text-sage-800 ring-sage-200', icon: Plane },
-  birthday: { label: 'Birthday', dot: 'bg-sand-400', chip: 'bg-sand-50 text-sand-800 ring-sand-200', icon: Cake }
+  event: { label: 'Company event', dot: 'bg-brand-600', chip: 'bg-brand-50 text-brand-800 border-brand-200', icon: Sparkles },
+  holiday: { label: 'Public holiday', dot: 'bg-ink-700', chip: 'bg-ink-100 text-ink-800 border-ink-300', icon: Flag },
+  leave: { label: 'On leave', dot: 'bg-sage-500', chip: 'bg-sage-50 text-sage-800 border-sage-200', icon: Plane },
+  expiry: { label: 'Expiry / contract', dot: 'bg-sand-500', chip: 'bg-sand-50 text-sand-900 border-sand-300', icon: FileWarning },
+  birthday: { label: 'Birthday', dot: 'bg-sand-300', chip: 'bg-cream-100 text-sand-800 border-sand-200', icon: Cake }
 };
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const EVENT_TYPES = ['Meeting', 'Holiday', 'Celebration', 'Training', 'Announcement'];
+const EVENT_TYPES = ['Meeting', 'Celebration', 'Training', 'Announcement', 'Holiday'];
 
-// Everything that happens on each day of the shown month.
-function buildItems({ year, month, events, leaveRequests, employees }) {
+// Dates HR must act on, per person.
+const EXPIRY_FIELDS = [
+  ['visa_expiry', 'Visa expires'],
+  ['passport_expiry', 'Passport expires'],
+  ['contract_end', 'Contract ends'],
+  ['probation_end', 'Probation ends']
+];
+
+// Everything that happens between two dates, by day.
+function buildItems({ from, to, events, holidays, leaveRequests, employees }) {
   const items = {};
-  const add = (date, item) => (items[date] = [...(items[date] || []), item]);
-  const inMonth = (d) => d.getFullYear() === year && d.getMonth() === month;
+  const add = (date, item) => {
+    if (date >= from && date <= to) items[date] = [...(items[date] || []), item];
+  };
 
-  events.forEach((ev) => {
-    const d = new Date(`${ev.event_date}T00:00:00`);
-    if (inMonth(d)) add(ev.event_date, { kind: 'event', id: `e${ev.id}`, title: ev.title || ev.name, sub: ev.event_type, raw: ev });
-  });
+  holidays.forEach((h) => add(String(h.holiday_date).slice(0, 10), { kind: 'holiday', id: `h${h.id}`, title: h.name, sub: 'Public holiday', raw: h }));
+  events.forEach((ev) => add(ev.event_date, { kind: 'event', id: `e${ev.id}`, title: ev.title || ev.name, sub: ev.event_type, raw: ev }));
 
   const names = new Map(employees.map((e) => [String(e.id), e.name]));
   leaveRequests
-    .filter((l) => l.status === 'Approved' && l.start_date && l.end_date)
-    .forEach((l) => {
-      for (let d = new Date(`${l.start_date}T00:00:00`); d <= new Date(`${l.end_date}T00:00:00`); d.setDate(d.getDate() + 1)) {
-        if (inMonth(d)) add(getLocalDateString(d), { kind: 'leave', id: `l${l.id}-${d.getDate()}`, title: names.get(String(l.employee_id)) || 'Employee', sub: l.leave_type });
-      }
-    });
+    .filter((l) => l.status === 'Approved' && l.start_date && l.end_date && l.start_date <= to && l.end_date >= from)
+    .forEach((l) =>
+      datesBetween(l.start_date, l.end_date).forEach((d) =>
+        add(d, { kind: 'leave', id: `l${l.id}-${d}`, title: names.get(String(l.employee_id)) || l.employee_name || 'Employee', sub: l.type || l.leave_type || 'Leave' })
+      )
+    );
 
-  employees
-    .filter((e) => e.birth_date && e.is_activated !== false)
-    .forEach((e) => {
-      const b = new Date(`${e.birth_date}T00:00:00`);
-      if (b.getMonth() === month) add(getLocalDateString(new Date(year, month, b.getDate())), { kind: 'birthday', id: `b${e.id}`, title: e.name, sub: 'Birthday' });
+  const active = employees.filter((e) => e.is_activated !== false);
+  active.forEach((e) => {
+    EXPIRY_FIELDS.forEach(([field, label]) => {
+      if (e[field]) add(String(e[field]).slice(0, 10), { kind: 'expiry', id: `${field}-${e.id}`, title: e.name, sub: label, person: e });
     });
+    if (e.birth_date) {
+      const [, m, d] = e.birth_date.split('-');
+      [from.slice(0, 4), to.slice(0, 4)].forEach((y) => add(`${y}-${m}-${d}`, { kind: 'birthday', id: `b${e.id}-${y}`, title: e.name, sub: 'Birthday' }));
+    }
+  });
 
   return items;
 }
@@ -78,14 +92,121 @@ function AddEventModal({ date, onClose }) {
             </select>
           </Field>
         </div>
+        <p className="text-ink-500">A public holiday (a day off for everyone) goes under Work week &amp; holidays instead, so leave and payroll skip it.</p>
         <ModalFooter onCancel={onClose} submitLabel="Add event" busy={busy} />
       </form>
     </Modal>
   );
 }
 
-export default function CalendarTab({ data, role }) {
+// Which days are the weekend, and the public holiday list.
+function WorkCalendarModal({ calendar, year, onClose }) {
   const showToast = useToast();
+  const [weekend, setWeekend] = useState(calendar.weekend);
+  const [busy, setBusy] = useState(false);
+  const yearHolidays = calendar.holidays
+    .filter((h) => String(h.holiday_date).startsWith(String(year)))
+    .sort((a, b) => String(a.holiday_date).localeCompare(String(b.holiday_date)));
+
+  const toggleDay = (n) => setWeekend((w) => (w.includes(n) ? w.filter((d) => d !== n) : [...w, n].sort()));
+
+  const saveWeekend = async () => {
+    if (weekend.length > 3) return showToast('Pick at most 3 weekend days.', 'error');
+    setBusy(true);
+    const { error } = await supabase.from('company_settings').upsert({ id: 1, weekend_days: weekend, updated_at: new Date().toISOString() });
+    setBusy(false);
+    if (error) return showToast(error.message, 'error');
+    calendar.reload();
+    showToast('Weekend saved. Leave and payroll now skip these days.');
+  };
+
+  const addHolidays = async (rows) => {
+    setBusy(true);
+    const { error } = await supabase.from('public_holidays').upsert(rows, { onConflict: 'holiday_date' });
+    setBusy(false);
+    if (error) return showToast(error.message, 'error');
+    calendar.reload();
+    showToast(rows.length > 1 ? `${rows.length} holidays added` : 'Holiday added');
+  };
+
+  const addOne = (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    addHolidays([{ holiday_date: fd.get('holiday_date'), name: fd.get('name').trim() }]);
+    e.target.reset();
+  };
+
+  const remove = async (h) => {
+    const { error } = await supabase.from('public_holidays').delete().eq('id', h.id);
+    if (error) return showToast(error.message, 'error');
+    calendar.reload();
+  };
+
+  return (
+    <Modal title="Work week & holidays" subtitle="Leave requests and payroll count working days only." onClose={onClose} size="lg">
+      {!calendar.ready && (
+        <p className="p-3 rounded-md border border-sand-300 bg-sand-50 text-sand-900">
+          The database update for this feature has not been run yet. Run <span className="font-mono">20261213000000_contracts_payroll.sql</span> in Supabase first, then come back here.
+        </p>
+      )}
+      <section className="space-y-3">
+        <h4 className="font-display text-base text-ink-900">Weekend</h4>
+        <div className="flex flex-wrap gap-1.5">
+          {WEEKDAYS.map(([n, label]) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => toggleDay(n)}
+              className={`w-12 py-2 rounded-md border font-semibold cursor-pointer transition-colors ${weekend.includes(n) ? 'bg-ink-800 text-cream-50 border-ink-800' : 'bg-white text-ink-700 border-ink-300 hover:bg-cream-200'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="text-ink-500">Most UAE companies have Saturday and Sunday off. Some keep Friday afternoon or Friday too.</p>
+        <button type="button" disabled={busy} onClick={saveWeekend} className={`${buttonClass.primary} text-xs`}>
+          Save weekend
+        </button>
+      </section>
+
+      <section className="space-y-3 pt-4 border-t border-ink-200">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h4 className="font-display text-base text-ink-900">Public holidays {year}</h4>
+          <button type="button" disabled={busy} onClick={() => addHolidays(UAE_FIXED_HOLIDAYS(year).map(([holiday_date, name]) => ({ holiday_date, name })))} className={`${buttonClass.secondary} !py-1.5 text-xs`}>
+            Add UAE fixed-date holidays
+          </button>
+        </div>
+        <p className="text-ink-500">Eid and other Islamic holidays move each year; add them when the government announces the dates.</p>
+        <form onSubmit={addOne} className="grid grid-cols-[9.5rem_1fr_auto] gap-2">
+          <input name="holiday_date" type="date" required className={inputClass} />
+          <input name="name" required placeholder="e.g. Eid Al Fitr" className={inputClass} />
+          <button type="submit" disabled={busy} className={`${buttonClass.primary} text-xs`}>
+            <Plus className="w-4 h-4" /> Add
+          </button>
+        </form>
+        <ul className="divide-y divide-ink-200 border-y border-ink-200">
+          {yearHolidays.length === 0 ? (
+            <li className="py-4 text-center text-ink-500">No holidays for {year} yet.</li>
+          ) : (
+            yearHolidays.map((h) => (
+              <li key={h.id} className="flex items-center gap-3 py-2">
+                <span className="font-mono text-ink-600 w-24">{new Date(`${h.holiday_date}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', weekday: 'short' })}</span>
+                <span className="flex-1 font-semibold text-ink-900">{h.name}</span>
+                <button type="button" onClick={() => remove(h)} aria-label={`Remove ${h.name}`} className="p-1.5 rounded-md text-ink-400 hover:text-brand-700 hover:bg-brand-50 cursor-pointer">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      </section>
+    </Modal>
+  );
+}
+
+export default function CalendarTab({ data, role, onPerson }) {
+  const showToast = useToast();
+  const calendar = useWorkCalendar();
   const today = getLocalDateString();
   const [cursor, setCursor] = useState(() => {
     const now = new Date();
@@ -93,10 +214,19 @@ export default function CalendarTab({ data, role }) {
   });
   const [selected, setSelected] = useState(today);
   const [adding, setAdding] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const canEdit = can(role, 'manageEmployees');
 
   const { year, month } = cursor;
-  const items = buildItems({ year, month, events: data.events, leaveRequests: data.leaveRequests, employees: data.employees });
+  const monthStart = getLocalDateString(new Date(year, month, 1));
+  const monthEnd = getLocalDateString(new Date(year, month + 1, 0));
+  const soonDate = new Date(`${today}T00:00:00`);
+  soonDate.setDate(soonDate.getDate() + 60);
+  const soon = getLocalDateString(soonDate);
+  const rangeFrom = monthStart < today ? monthStart : today;
+  const rangeTo = monthEnd > soon ? monthEnd : soon;
+  const items = buildItems({ from: rangeFrom, to: rangeTo, events: data.events, holidays: calendar.holidays, leaveRequests: data.leaveRequests, employees: data.employees });
+
   const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7; // Monday first
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const cells = [...Array(firstWeekday).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
@@ -121,30 +251,36 @@ export default function CalendarTab({ data, role }) {
 
   const selectedItems = items[selected] || [];
   const monthLabel = new Date(year, month, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  const upcoming = data.events.filter((ev) => ev.event_date >= today).slice(0, 6);
+
+  // The next 60 days: events, holidays and dates HR must act on.
+  const upcoming = Object.entries(items)
+    .filter(([date]) => date >= today && date <= soon)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([date, list]) => list.filter((it) => it.kind !== 'leave').map((it) => ({ ...it, date })))
+    .slice(0, 10);
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[1fr_20rem] gap-6 text-xs">
+    <div className="grid grid-cols-1 xl:grid-cols-[1fr_21rem] gap-6 text-xs">
       <div className="card p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
-            <button onClick={() => move(-1)} aria-label="Previous month" className="p-2 rounded-lg hover:bg-cream-200 cursor-pointer">
+            <button onClick={() => move(-1)} aria-label="Previous month" className="p-2 rounded-md hover:bg-cream-200 cursor-pointer">
               <ChevronLeft className="w-4 h-4" />
             </button>
             <h3 className="font-display text-xl font-semibold text-ink-900 w-44 text-center">{monthLabel}</h3>
-            <button onClick={() => move(1)} aria-label="Next month" className="p-2 rounded-lg hover:bg-cream-200 cursor-pointer">
+            <button onClick={() => move(1)} aria-label="Next month" className="p-2 rounded-md hover:bg-cream-200 cursor-pointer">
               <ChevronRight className="w-4 h-4" />
             </button>
             <button onClick={goToday} className={`${buttonClass.secondary} !py-1.5 text-xs`}>
               Today
             </button>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {Object.entries(KINDS).map(([key, k]) => (
-              <span key={key} className="flex items-center gap-1.5 text-ink-500">
-                <span className={`h-2 w-2 rounded-full ${k.dot}`} /> {k.label}
-              </span>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit && (
+              <button onClick={() => setSettingsOpen(true)} className={`${buttonClass.secondary} !py-1.5 text-xs`}>
+                <Settings2 className="w-4 h-4" /> Work week &amp; holidays
+              </button>
+            )}
             {canEdit && (
               <button onClick={() => setAdding(selected)} className={`${buttonClass.primary} !py-1.5 text-xs`}>
                 <Plus className="w-4 h-4" /> Event
@@ -152,39 +288,49 @@ export default function CalendarTab({ data, role }) {
             )}
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mb-4 text-ink-600">
+          {Object.entries(KINDS).map(([key, k]) => (
+            <span key={key} className="flex items-center gap-1.5">
+              <span className={`h-2 w-2 rounded-full ${k.dot}`} /> {k.label}
+            </span>
+          ))}
+          <span className="flex items-center gap-1.5">
+            <span className="h-3 w-4 border border-ink-300 bg-weekend" /> Weekend
+          </span>
+        </div>
 
-        <div className="grid grid-cols-7 gap-px rounded-2xl overflow-hidden bg-cream-300 ring-1 ring-cream-300">
-          {WEEKDAYS.map((d) => (
-            <div key={d} className="bg-cream-100 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-500">
+        <div className="grid grid-cols-7 gap-px rounded-md overflow-hidden bg-ink-200 border border-ink-200">
+          {WEEKDAYS.map(([n, d]) => (
+            <div key={d} className={`py-2 text-center text-[11px] font-semibold text-ink-600 ${calendar.weekend.includes(n) ? 'bg-cream-200' : 'bg-cream-100'}`}>
               {d}
             </div>
           ))}
           {cells.map((day, i) => {
-            if (!day) return <div key={`x${i}`} className="bg-cream-50/70 min-h-20 sm:min-h-24" />;
+            if (!day) return <div key={`x${i}`} className="bg-cream-100/60 min-h-20 sm:min-h-24" />;
             const date = getLocalDateString(new Date(year, month, day));
             const list = items[date] || [];
             const isToday = date === today;
             const isSelected = date === selected;
+            const isWeekend = calendar.weekend.includes(isoDay(new Date(year, month, day)));
+            const isHoliday = calendar.holidaySet.has(date);
             return (
               <button
                 key={date}
                 onClick={() => setSelected(date)}
-                className={`relative bg-white min-h-20 sm:min-h-24 p-1.5 sm:p-2 text-left align-top transition cursor-pointer hover:bg-cream-50 ${isSelected ? 'ring-2 ring-inset ring-brand-400 z-10' : ''}`}
+                className={`relative min-h-20 sm:min-h-24 p-1.5 sm:p-2 text-left align-top transition-colors cursor-pointer ${
+                  isHoliday ? 'bg-ink-100' : isWeekend ? 'bg-weekend' : 'bg-white hover:bg-cream-50'
+                } ${isSelected ? 'outline-2 -outline-offset-2 outline-brand-600 z-10' : ''}`}
               >
-                <span
-                  className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold ${
-                    isToday ? 'bg-brand-600 text-white' : 'text-ink-700'
-                  }`}
-                >
+                <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold ${isToday ? 'bg-brand-600 text-white' : isWeekend || isHoliday ? 'text-ink-400' : 'text-ink-700'}`}>
                   {day}
                 </span>
                 <span className="mt-1 hidden sm:flex flex-col gap-0.5">
                   {list.slice(0, 2).map((it) => (
-                    <span key={it.id} className={`truncate rounded px-1.5 py-0.5 text-[10px] ring-1 ring-inset ${KINDS[it.kind].chip}`}>
-                      {it.title}
+                    <span key={it.id} className={`truncate rounded-sm border px-1.5 py-0.5 text-[10px] ${KINDS[it.kind].chip}`}>
+                      {it.kind === 'expiry' ? `${it.sub.split(' ')[0]}: ${it.title}` : it.title}
                     </span>
                   ))}
-                  {list.length > 2 && <span className="text-[10px] text-ink-400 px-1">+{list.length - 2} more</span>}
+                  {list.length > 2 && <span className="text-[10px] text-ink-500 px-1">+{list.length - 2} more</span>}
                 </span>
                 {list.length > 0 && (
                   <span className="sm:hidden absolute bottom-1.5 left-1.5 flex gap-0.5">
@@ -201,29 +347,42 @@ export default function CalendarTab({ data, role }) {
 
       <div className="space-y-6">
         <div className="card p-5 space-y-3">
-          <h3 className="font-display text-[15px] font-semibold text-ink-900">
+          <h3 className="font-display text-base font-semibold text-ink-900">
             {new Date(`${selected}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
           </h3>
+          {calendar.weekend.includes(isoDay(new Date(`${selected}T00:00:00`))) && <p className="text-ink-500 italic font-display">Weekend</p>}
           {selectedItems.length === 0 ? (
-            <p className="text-ink-400 py-4 text-center">Nothing on this day.</p>
+            <p className="text-ink-500 py-3 text-center">Nothing on this day.</p>
           ) : (
             selectedItems.map((it) => {
               const Icon = KINDS[it.kind].icon;
+              const Row = it.person && onPerson ? 'button' : 'div';
               return (
-                <div key={it.id} className="flex items-center gap-3 p-2.5 rounded-xl bg-cream-50 border border-cream-300">
-                  <span className={`p-2 rounded-lg ring-1 ring-inset ${KINDS[it.kind].chip}`}>
+                <Row
+                  key={it.id}
+                  onClick={it.person && onPerson ? () => onPerson(it.person) : undefined}
+                  className={`w-full text-left flex items-center gap-3 p-2.5 rounded-md bg-cream-50 border border-ink-200 ${Row === 'button' ? 'hover:bg-white cursor-pointer' : ''}`}
+                >
+                  <span className={`p-2 rounded-md border ${KINDS[it.kind].chip}`}>
                     <Icon className="w-3.5 h-3.5" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-ink-900 truncate">{it.title}</span>
-                    <span className="block text-[10px] text-ink-400">{it.sub || KINDS[it.kind].label}</span>
+                    <span className="block text-[11px] text-ink-500">{it.sub || KINDS[it.kind].label}</span>
                   </span>
                   {it.kind === 'event' && canEdit && (
-                    <button onClick={() => removeEvent(it.raw)} aria-label="Remove event" className="p-1.5 rounded-lg text-ink-400 hover:text-brand-700 hover:bg-brand-50 cursor-pointer">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeEvent(it.raw);
+                      }}
+                      aria-label="Remove event"
+                      className="p-1.5 rounded-md text-ink-400 hover:text-brand-700 hover:bg-brand-50 cursor-pointer"
+                    >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}
-                </div>
+                </Row>
               );
             })
           )}
@@ -235,32 +394,46 @@ export default function CalendarTab({ data, role }) {
         </div>
 
         <div className="card p-5 space-y-3">
-          <h3 className="font-display text-[15px] font-semibold text-ink-900 flex items-center gap-2">
-            <CalendarDays className="w-4 h-4 text-brand-600" /> Coming up
+          <h3 className="font-display text-base font-semibold text-ink-900 flex items-center gap-2">
+            <CalendarDays className="w-4 h-4 text-brand-600" /> Next 60 days
           </h3>
           {upcoming.length === 0 ? (
-            <p className="text-ink-400 py-2">No upcoming events.</p>
+            <p className="text-ink-500 py-2">Nothing coming up.</p>
           ) : (
-            upcoming.map((ev) => {
-              const d = new Date(`${ev.event_date}T00:00:00`);
-              return (
-                <div key={ev.id} className="flex items-center gap-3">
-                  <span className="w-11 shrink-0 rounded-xl bg-cream-100 ring-1 ring-cream-300 text-center py-1">
-                    <span className="block text-[9px] uppercase text-brand-600 font-semibold">{d.toLocaleDateString('en-GB', { month: 'short' })}</span>
-                    <span className="block font-display text-base font-semibold text-ink-900 leading-none">{d.getDate()}</span>
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-semibold text-ink-900 truncate">{ev.title || ev.name}</span>
-                    <span className="block text-[10px] text-ink-400">{ev.event_type || 'Event'}</span>
-                  </span>
-                </div>
-              );
-            })
+            <ul className="divide-y divide-ink-200">
+              {upcoming.map((it) => {
+                const d = new Date(`${it.date}T00:00:00`);
+                return (
+                  <li key={it.id}>
+                    <button
+                      onClick={() => {
+                        setCursor({ year: d.getFullYear(), month: d.getMonth() });
+                        setSelected(it.date);
+                      }}
+                      className="w-full flex items-center gap-3 py-2 text-left hover:bg-cream-100 cursor-pointer"
+                    >
+                      <span className="w-11 shrink-0 border border-ink-200 bg-cream-50 text-center py-1 rounded-sm">
+                        <span className="block text-[9px] uppercase text-brand-700 font-semibold">{d.toLocaleDateString('en-GB', { month: 'short' })}</span>
+                        <span className="block font-mono text-base text-ink-900 leading-none">{d.getDate()}</span>
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-ink-900 truncate">{it.title}</span>
+                        <span className="flex items-center gap-1.5 text-[11px] text-ink-500">
+                          <span className={`h-1.5 w-1.5 rounded-full ${KINDS[it.kind].dot}`} />
+                          {it.sub || KINDS[it.kind].label}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
       </div>
 
       {adding && <AddEventModal date={adding} onClose={() => setAdding(null)} />}
+      {settingsOpen && <WorkCalendarModal calendar={calendar} year={year} onClose={() => setSettingsOpen(false)} />}
     </div>
   );
 }

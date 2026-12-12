@@ -175,6 +175,12 @@
     @apply inline-flex items-center gap-1 px-1.5 py-[1px] rounded-[3px] border font-mono text-[10px] font-medium uppercase tracking-wider;
   }
 
+  /* Weekend days: lightly hatched, like a crossed-out box */
+  .bg-weekend {
+    background-color: var(--color-cream-100);
+    background-image: repeating-linear-gradient(135deg, rgb(52 46 40 / 0.06) 0 1px, transparent 1px 6px);
+  }
+
   /* Ruled lines, like a ledger page */
   .ruled {
     background-image: repeating-linear-gradient(to bottom, transparent 0 27px, rgb(52 46 40 / 0.06) 27px 28px);

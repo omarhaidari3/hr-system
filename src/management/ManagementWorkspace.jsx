@@ -19,6 +19,7 @@ import {
   UserPlus,
   UserRound,
   Users,
+  Wallet,
   X
 } from 'lucide-react';
 import { COMPANY, can, roleLabel } from '../lib/config';
@@ -40,6 +41,7 @@ import AttendanceTab from './tabs/AttendanceTab';
 import LeavesTab from './tabs/LeavesTab';
 import RequestsTab from './tabs/RequestsTab';
 import ReportsTab from './tabs/ReportsTab';
+import PayrollTab from './tabs/PayrollTab';
 
 // Expiring documents and birthdays, shown in the bell.
 function useAlerts(employees) {
@@ -47,7 +49,7 @@ function useAlerts(employees) {
     const alerts = [];
     const today = new Date();
     const monthDay = `${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    employees.forEach((emp) => {
+    employees.filter((emp) => emp.is_activated !== false).forEach((emp) => {
       [
         ['Visa', emp.visa_expiry],
         ['Passport', emp.passport_expiry]
@@ -62,6 +64,23 @@ function useAlerts(employees) {
             title: `${emp.name}: ${label.toLowerCase()} ${days < 0 ? 'has expired' : 'expires soon'}`,
             message: days < 0 ? `Expired on ${formatDate(date)}. Renew it and update the record.` : `Expires on ${formatDate(date)}.`,
             time: days < 0 ? `${-days} d overdue` : days === 0 ? 'today' : `in ${days} d`
+          });
+        }
+      });
+      [
+        ['Contract', emp.contract_end, 60, 'ends'],
+        ['Probation', emp.probation_end, 14, 'ends']
+      ].forEach(([label, date, window, verb]) => {
+        const days = daysUntil(date);
+        if (days !== null && days >= -7 && days <= window) {
+          alerts.push({
+            id: `${label}-${emp.id}-${date}`,
+            employee: emp,
+            tone: 'warning',
+            sort: days,
+            title: `${emp.name}: ${label.toLowerCase()} ${days < 0 ? 'ended' : verb + ' soon'}`,
+            message: label === 'Contract' ? `On ${formatDate(date)}. Renew it or plan the handover.` : `On ${formatDate(date)}. Confirm them or extend probation.`,
+            time: days < 0 ? `${-days} d ago` : days === 0 ? 'today' : `in ${days} d`
           });
         }
       });
@@ -99,7 +118,7 @@ function AlertsBell({ alerts, onPerson }) {
       items={items}
       onOpen={markSeen}
       emptyText="Nothing needs your attention."
-      footer={alerts.length ? 'Expiring visas and passports (next 30 days) and birthdays. Click one to open the person.' : null}
+      footer={alerts.length ? 'Visas and passports (30 days), contracts (60 days), probation (14 days) and birthdays. Click one to open the person.' : null}
     />
   );
 }
@@ -144,6 +163,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
     { section: 'Attendance & leave', id: 'attendance', label: 'Attendance today', icon: Clock, show: true, count: data.punchEvents.length },
     { section: 'Attendance & leave', id: 'leaves', label: 'Leave requests', icon: CalendarCheck, show: can(role, 'approveLeave'), badge: pending(data.leaveRequests) },
     { section: 'Finance', id: 'requests', label: 'Advances & loans', icon: HandCoins, show: can(role, 'approveRequests'), badge: pending(data.generalRequests) },
+    { section: 'Finance', id: 'payroll', label: 'Payroll', icon: Wallet, show: can(role, 'viewSalaries') },
     { section: 'Finance', id: 'reports', label: 'Reports', icon: BarChart3, show: can(role, 'viewReports') }
   ].filter((item) => item.show);
 
@@ -154,7 +174,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-  const tabProps = { data, role, profile, onEdit: setEditing, goTo: setTab };
+  const tabProps = { data, role, profile, onEdit: setEditing, goTo: setTab, onPerson: setViewing };
   // Collapsed (icons only) applies on desktop; the phone menu always shows labels.
   const mini = collapsed && !menuOpen;
   const hideWhenMini = mini ? 'md:hidden' : '';
@@ -329,6 +349,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
           {current.id === 'leaves' && <LeavesTab {...tabProps} />}
           {current.id === 'requests' && <RequestsTab {...tabProps} />}
           {current.id === 'reports' && <ReportsTab {...tabProps} />}
+          {current.id === 'payroll' && <PayrollTab {...tabProps} />}
         </main>
       </div>
 

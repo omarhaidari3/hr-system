@@ -1,5 +1,6 @@
 import { CalendarCheck, Clock, Coins, FileText, PieChart, Users } from 'lucide-react';
 import { DEPT_COLORS, can, formatMoney } from '../../lib/config';
+import { grossMonthly } from '../../lib/payroll';
 
 const TONES = {
   brand: { bar: 'border-l-brand-600', icon: 'text-brand-600' },
@@ -39,7 +40,7 @@ export default function DashboardTab({ data, role, goTo }) {
   const rate = total ? Math.round((present / total) * 100) : 0;
   const pendingLeaves = leaveRequests.filter((l) => l.status === 'Pending').length;
   const pendingDocs = officialDocs.filter((d) => d.status === 'Pending').length;
-  const payroll = active.reduce((sum, e) => sum + (parseFloat(e.salary) || 0), 0);
+  const payroll = active.reduce((sum, e) => sum + grossMonthly(e), 0);
 
   const counts = {};
   active.forEach((e) => {
@@ -69,7 +70,7 @@ export default function DashboardTab({ data, role, goTo }) {
           onClick={can(role, 'approveLeave') ? () => goTo('leaves') : null}
         />
         {can(role, 'viewSalaries') ? (
-          <Kpi label="Monthly payroll" value={formatMoney(payroll)} note="Total base salaries" icon={<Coins className="w-5 h-5" />} tone="ink" />
+          <Kpi label="Monthly payroll" value={formatMoney(payroll)} note="Salaries + allowances" icon={<Coins className="w-5 h-5" />} tone="ink" onClick={() => goTo('payroll')} />
         ) : (
           <Kpi label="Document requests" value={pendingDocs} note="Waiting for HR" icon={<FileText className="w-5 h-5" />} tone="ink" />
         )}

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { CURRENCY, DOC_TYPES, LEAVE_TYPES, REQUEST_CATEGORIES } from '../lib/config';
 import { daysInclusive, getLocalDateString } from '../lib/dates';
+import { countWorkingDays } from '../lib/workCalendar';
+import { useWorkCalendar } from '../lib/useWorkCalendar';
 import { useToast } from '../components/toastContext';
 import { Field, Modal, ModalFooter, inputClass } from '../components/ui';
 
@@ -17,12 +19,16 @@ export function LeaveRequestModal({ profile, onClose, onSubmitted }) {
   const [busy, setBusy] = useState(false);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
-  const days = daysInclusive(form.start_date, form.end_date);
+  // Only working days count: the weekend and public holidays are skipped.
+  const { weekend, holidaySet } = useWorkCalendar();
+  const calendarDays = daysInclusive(form.start_date, form.end_date);
+  const days = calendarDays ? countWorkingDays(form.start_date, form.end_date, weekend, holidaySet) : 0;
   const balance = balanceFor(profile, form.type);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (form.start_date > form.end_date) return showToast('End date cannot be before the start date.', 'error');
+    if (days === 0) return showToast('Those dates are all weekend or public holidays, so no leave is needed.', 'error');
     if (balance !== null && days > balance) {
       return showToast(`You only have ${balance} day(s) of ${form.type.toLowerCase()} left.`, 'error');
     }
@@ -69,9 +75,10 @@ export function LeaveRequestModal({ profile, onClose, onSubmitted }) {
           </Field>
         </div>
         <p className="text-ink-500">
-          {days > 0 ? (
+          {calendarDays > 0 ? (
             <>
-              <strong className="text-ink-800">{days}</strong> day(s) requested
+              <strong className="text-ink-800">{days}</strong> working day(s) requested
+              {calendarDays > days && <> ({calendarDays - days} weekend or holiday day(s) not counted)</>}
               {balance !== null && <> • {balance} day(s) available</>}
             </>
           ) : (

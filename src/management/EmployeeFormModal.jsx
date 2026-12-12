@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import { BadgeCheck, Briefcase, Check, ChevronLeft, ChevronRight, Crown, FileText, IdCard, Mail, ShieldCheck, Trash2, UserCog, UserRound, UserX, Users, X } from 'lucide-react';
+import { BadgeCheck, Briefcase, Check, ChevronLeft, ChevronRight, Crown, FileSignature, FileText, IdCard, Mail, ShieldCheck, Trash2, UserCog, UserRound, UserX, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { CURRENCY, DEPARTMENTS, ROLES, formatMoney, roleLabel } from '../lib/config';
 import { useToast } from '../components/toastContext';
+import { getLocalDateString } from '../lib/dates';
 import { Avatar, inputClass } from '../components/ui';
 import { buttonClass } from '../components/styles';
 import { sendInvite } from './invite';
@@ -19,6 +20,14 @@ const FIELDS = {
   location: 'Dubai, UAE',
   work_schedule: 'Mon–Fri, 9:00–18:00',
   salary: '',
+  housing_allowance: '',
+  transport_allowance: '',
+  other_allowance: '',
+  contract_start: '',
+  contract_type: 'Unlimited',
+  contract_end: '',
+  probation_end: '',
+  iban: '',
   leave_annual: 21,
   leave_sick: 14,
   birth_date: '',
@@ -30,11 +39,22 @@ const FIELDS = {
   is_activated: true
 };
 
-const DATE_FIELDS = ['birth_date', 'passport_expiry', 'visa_expiry'];
+const DATE_FIELDS = ['birth_date', 'passport_expiry', 'visa_expiry', 'contract_start', 'contract_end', 'probation_end'];
+const MONEY_FIELDS = ['salary', 'housing_allowance', 'transport_allowance', 'other_allowance'];
+
+// Probation in the UAE is at most 6 months.
+const sixMonthsAfter = (date) => {
+  if (!date) return '';
+  const d = new Date(`${date}T00:00:00`);
+  d.setMonth(d.getMonth() + 6);
+  d.setDate(d.getDate() - 1);
+  return getLocalDateString(d);
+};
 
 const STEPS = [
   { id: 'personal', label: 'Personal details', hint: 'Name and contact', icon: UserRound },
-  { id: 'job', label: 'Job & pay', hint: 'Position, salary, leave', icon: Briefcase },
+  { id: 'job', label: 'Job', hint: 'Position, schedule, leave', icon: Briefcase },
+  { id: 'contract', label: 'Contract & pay', hint: 'Dates, salary, allowances', icon: FileSignature },
   { id: 'access', label: 'System access', hint: 'What they can see', icon: ShieldCheck },
   { id: 'documents', label: 'Identity documents', hint: 'Optional, can be added later', icon: IdCard },
   { id: 'review', label: 'Review & invite', hint: 'Check and confirm', icon: BadgeCheck }
@@ -79,6 +99,15 @@ function Field({ label, hint, required, optional, children, wide }) {
       {children}
       {hint && <span className="text-[10px] text-ink-400 block mt-1">{hint}</span>}
     </label>
+  );
+}
+
+function MoneyInput(props) {
+  return (
+    <span className="relative block">
+      <input type="number" min="0" step="any" placeholder="0" {...props} className={`${inputClass} font-mono pr-14 text-sm`} />
+      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 font-semibold">{CURRENCY}</span>
+    </span>
   );
 }
 
@@ -168,10 +197,14 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
       emp_code: form.emp_code.trim().toUpperCase(),
       name: form.name.trim(),
       email: form.email.trim().toLowerCase(),
-      salary: parseFloat(form.salary) || 0,
       leave_annual: parseInt(form.leave_annual, 10) || 0,
       leave_sick: parseInt(form.leave_sick, 10) || 0
     };
+    MONEY_FIELDS.forEach((key) => {
+      payload[key] = parseFloat(payload[key]) || 0;
+    });
+    payload.iban = payload.iban ? payload.iban.replace(/\s+/g, '').toUpperCase() : null;
+    if (payload.contract_type !== 'Limited') payload.contract_end = null;
     DATE_FIELDS.forEach((key) => {
       if (!payload[key]) payload[key] = null;
     });
@@ -188,6 +221,9 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
       onSaved();
     } catch (err) {
       setBusy(false);
+      if (/column|schema cache/i.test(err.message)) {
+        return showToast('The database needs the new contract & payroll update first. Ask the owner to run 20261213000000_contracts_payroll.sql in Supabase.', 'error');
+      }
       return showToast(err.message, 'error');
     }
 
@@ -330,18 +366,65 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
                 <Field label="Work schedule">
                   <input placeholder="Mon–Fri, 9:00–18:00" value={form.work_schedule} onChange={set('work_schedule')} className={inputClass} />
                 </Field>
-                <Field label="Monthly salary" required wide>
-                  <span className="relative block">
-                    <input required type="number" min="0" step="any" placeholder="0" value={form.salary} onChange={set('salary')} className={`${inputClass} font-mono pr-14 text-sm`} />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 font-semibold">{CURRENCY}</span>
-                  </span>
-                </Field>
                 <Field label="Annual leave days" hint="Days they can still take this year.">
                   <input type="number" min="0" value={form.leave_annual} onChange={set('leave_annual')} className={inputClass} />
                 </Field>
                 <Field label="Sick leave days">
                   <input type="number" min="0" value={form.leave_sick} onChange={set('leave_sick')} className={inputClass} />
                 </Field>
+              </div>
+            )}
+
+            {current.id === 'contract' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Joining date" required hint="Used for service length, end-of-service pay and part-month salary.">
+                  <input
+                    required
+                    autoFocus
+                    type="date"
+                    value={form.contract_start || ''}
+                    onChange={(e) => setForm({ ...form, contract_start: e.target.value, probation_end: form.probation_end || sixMonthsAfter(e.target.value) })}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Probation ends" optional hint="Filled in as 6 months after joining. You get a reminder.">
+                  <input type="date" min={form.contract_start || undefined} value={form.probation_end || ''} onChange={set('probation_end')} className={inputClass} />
+                </Field>
+                <Field label="Contract type">
+                  <select value={form.contract_type || 'Unlimited'} onChange={set('contract_type')} className={inputClass}>
+                    <option value="Unlimited">Unlimited (no end date)</option>
+                    <option value="Limited">Limited (fixed term)</option>
+                  </select>
+                </Field>
+                {form.contract_type === 'Limited' ? (
+                  <Field label="Contract ends" required hint="Shows on the calendar, with reminders 60 days before.">
+                    <input required type="date" min={form.contract_start || undefined} value={form.contract_end || ''} onChange={set('contract_end')} className={inputClass} />
+                  </Field>
+                ) : (
+                  <div className="hidden sm:block" />
+                )}
+
+                <div className="sm:col-span-2 border-t border-ink-200 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field label="Basic salary (monthly)" required hint="End-of-service pay is worked out on basic salary only.">
+                    <MoneyInput required value={form.salary} onChange={set('salary')} />
+                  </Field>
+                  <Field label="Housing allowance" optional>
+                    <MoneyInput value={form.housing_allowance} onChange={set('housing_allowance')} />
+                  </Field>
+                  <Field label="Transport allowance" optional>
+                    <MoneyInput value={form.transport_allowance} onChange={set('transport_allowance')} />
+                  </Field>
+                  <Field label="Other allowance" optional>
+                    <MoneyInput value={form.other_allowance} onChange={set('other_allowance')} />
+                  </Field>
+                  <div className="sm:col-span-2 flex items-baseline justify-between border-y-2 border-double border-ink-300 py-2.5 px-1">
+                    <span className="font-semibold text-ink-700">Total monthly pay</span>
+                    <span className="font-mono text-base text-ink-900">{formatMoney(MONEY_FIELDS.reduce((sum, key) => sum + (parseFloat(form[key]) || 0), 0))}</span>
+                  </div>
+                  <Field label="Bank IBAN" optional wide hint="Printed on the payslip, for salary transfers.">
+                    <input placeholder="AE07 0331 2345 6789 0123 456" value={form.iban || ''} onChange={set('iban')} className={`${inputClass} font-mono uppercase`} />
+                  </Field>
+                </div>
               </div>
             )}
 
@@ -425,7 +508,10 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
                   <p className="font-display text-sm font-semibold text-ink-900 mb-1">Job</p>
                   <SummaryRow label="Job title" value={form.role} />
                   <SummaryRow label="Department" value={form.department} />
-                  <SummaryRow label="Salary" value={form.salary !== '' ? formatMoney(form.salary) : ''} />
+                  <SummaryRow label="Joined" value={form.contract_start} />
+                  <SummaryRow label="Contract" value={form.contract_type === 'Limited' ? `Limited, ends ${form.contract_end || '?'}` : 'Unlimited'} />
+                  <SummaryRow label="Basic salary" value={form.salary !== '' ? formatMoney(form.salary) : ''} />
+                  <SummaryRow label="Total pay" value={formatMoney(MONEY_FIELDS.reduce((sum, key) => sum + (parseFloat(form[key]) || 0), 0))} />
                   <SummaryRow label="Leave" value={`${form.leave_annual} annual · ${form.leave_sick} sick`} />
                   <SummaryRow label="Access" value={roleLabel(form.system_role)} />
                 </div>

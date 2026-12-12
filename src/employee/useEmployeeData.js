@@ -13,6 +13,7 @@ export function useEmployeeData(employeeId) {
   const [documents, setDocuments] = useState([]);
   const [events, setEvents] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [payslips, setPayslips] = useState([]);
 
   const loaders = useCallback(() => {
     const today = getLocalDateString();
@@ -40,6 +41,12 @@ export function useEmployeeData(employeeId) {
         mine('official_documents')
           .order('created_at', { ascending: false })
           .then(({ data }) => setDocuments(data || [])),
+      // Missing before the payroll database update: then simply no payslips.
+      payslips: () =>
+        mine('payslips')
+          .order('period', { ascending: false })
+          .limit(24)
+          .then(({ data }) => setPayslips(data || [])),
       notifications: () =>
         mine('employee_notifications')
           .order('created_at', { ascending: false })
@@ -72,6 +79,7 @@ export function useEmployeeData(employeeId) {
     channel = watch(channel, 'leave_requests', load.leaves);
     channel = watch(channel, 'general_requests', load.requests);
     channel = watch(channel, 'official_documents', load.documents);
+    channel = watch(channel, 'payslips', load.payslips);
     channel = watch(channel, 'employee_notifications', (payload) => {
       load.notifications();
       if (payload.eventType === 'INSERT') showToast(payload.new.title || 'New notification from HR', 'info');
@@ -91,6 +99,7 @@ export function useEmployeeData(employeeId) {
     events,
     notifications,
     setNotifications,
+    payslips,
     reload: loaders,
     reloadAll
   };

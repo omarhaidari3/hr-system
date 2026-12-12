@@ -7,6 +7,8 @@ import OfficialLetter from '../components/OfficialLetter';
 import ProfileModal from '../components/ProfileModal';
 import ChangePasswordModal from '../components/ChangePasswordModal';
 import HomeTab from './HomeTab';
+import Payslip from '../components/Payslip';
+import { periodLabel } from '../lib/workCalendar';
 import NotificationsPanel from '../components/NotificationsPanel';
 import { timeAgo } from '../lib/dates';
 import { DocumentRequestModal, GeneralRequestModal, LeaveRequestModal } from './RequestModals';
@@ -42,6 +44,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
   const [tab, setTab] = useState('home');
   const [modal, setModal] = useState(null); // 'leave' | 'request' | 'document' | 'profile'
   const [printingDoc, setPrintingDoc] = useState(null);
+  const [payslip, setPayslip] = useState(null);
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -125,7 +128,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
         </nav>
 
         <main className="flex-1 overflow-y-auto px-4 sm:px-10 pt-6 pb-10">
-          {tab === 'home' && <HomeTab profile={profile} data={data} onOpen={setModal} onPrint={setPrintingDoc} />}
+          {tab === 'home' && <HomeTab profile={profile} data={data} onOpen={setModal} onPrint={setPrintingDoc} onPayslip={setPayslip} />}
 
           {tab === 'chat' && (
             <div className="flex h-[72vh] max-w-4xl mx-auto card overflow-hidden flex-col">
@@ -155,6 +158,22 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
       {modal === 'document' && <DocumentRequestModal profile={profile} onClose={closeModal} onSubmitted={() => data.reload().documents()} />}
       {modal === 'profile' && <ProfileModal employee={profile} onClose={closeModal} />}
       {modal === 'password' && <ChangePasswordModal onClose={closeModal} />}
+
+      {payslip && (
+        <Modal
+          title={`Payslip · ${periodLabel(payslip.period)}`}
+          subtitle="Issued by Human Resources"
+          onClose={() => setPayslip(null)}
+          size="xl"
+          actions={
+            <button onClick={() => window.print()} className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-cream-50 border border-brand-800 rounded-md font-semibold flex items-center gap-2 cursor-pointer">
+              <Printer className="w-4 h-4" /> Print / Save PDF
+            </button>
+          }
+        >
+          <Payslip slip={payslip} />
+        </Modal>
+      )}
 
       {printingDoc && (
         <Modal
