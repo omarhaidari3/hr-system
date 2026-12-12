@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Home, Info, KeyRound, LogOut, MessageSquare, Printer, Sparkles } from 'lucide-react';
+import { Home, Info, KeyRound, LogOut, MessageSquare, Phone, Printer, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Avatar, Modal } from '../components/ui';
 import ChatPanel from '../components/ChatPanel';
@@ -15,6 +15,8 @@ import { DocumentRequestModal, GeneralRequestModal, LeaveRequestModal } from './
 import { useEmployeeData } from './useEmployeeData';
 import AiChat from '../ai/AiChat';
 import { useAiEnabled } from '../ai/useAiEnabled';
+import CallsTab from '../calls/CallsTab';
+import { useCalls } from '../calls/callContext';
 import { COMPANY } from '../lib/config';
 
 function NotificationBell({ notifications, onOpen }) {
@@ -39,7 +41,8 @@ function NotificationBell({ notifications, onOpen }) {
 const TABS = [
   { id: 'home', label: 'My workspace', icon: Home },
   { id: 'assistant', label: 'Ask AI', icon: Sparkles },
-  { id: 'chat', label: 'Chat with HR', icon: MessageSquare }
+  { id: 'chat', label: 'Chat with HR', icon: MessageSquare },
+  { id: 'calls', label: 'Calls', icon: Phone }
 ];
 
 const STAFF_SUGGESTIONS = [
@@ -55,6 +58,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
   const data = useEmployeeData(profile.id);
   const [tab, setTab] = useState('home');
   const aiOn = useAiEnabled();
+  const { missed } = useCalls();
   const tabs = TABS.filter((t) => t.id !== 'assistant' || aiOn);
   const [modal, setModal] = useState(null); // 'leave' | 'request' | 'document' | 'profile'
   const [printingDoc, setPrintingDoc] = useState(null);
@@ -123,18 +127,21 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
         </header>
 
         <nav className="relative z-10 -mt-7 px-4 sm:px-10">
-          <div className="max-w-5xl mx-auto flex">
-            <div className="inline-flex rounded-md bg-cream-50 border border-ink-300 shadow-paper overflow-hidden divide-x divide-ink-200">
+          <div className="max-w-5xl mx-auto flex overflow-x-auto pb-1 -mb-1">
+            <div className="inline-flex shrink-0 rounded-md bg-cream-50 border border-ink-300 shadow-paper overflow-hidden divide-x divide-ink-200">
               {[...tabs, { id: 'profile', label: 'My profile', icon: Info }].map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
                   onClick={() => (id === 'profile' ? setModal('profile') : setTab(id))}
-                  className={`px-4 py-2.5 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-4 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${
                     tab === id ? 'bg-brand-600 text-cream-50' : 'text-ink-700 hover:bg-cream-200'
                   }`}
                 >
                   {Icon && <Icon className="w-3.5 h-3.5" />}
                   {label}
+                  {id === 'calls' && missed > 0 && (
+                    <span className="ml-0.5 min-w-4 px-1 rounded-sm bg-brand-600 text-cream-50 text-[10px] font-mono leading-4 text-center">{missed}</span>
+                  )}
                 </button>
               ))}
             </div>
@@ -158,6 +165,8 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
               />
             </div>
           )}
+
+          {tab === 'calls' && <CallsTab />}
 
           {tab === 'chat' && (
             <div className="flex h-[72vh] max-w-4xl mx-auto card overflow-hidden flex-col">

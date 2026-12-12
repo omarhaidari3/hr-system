@@ -6,6 +6,7 @@ import { FullScreenMessage } from './components/FullScreenMessage';
 import { SERVER_UNREACHABLE, isNetworkError } from './lib/errors';
 import ManagementWorkspace from './management/ManagementWorkspace';
 import EmployeeWorkspace from './employee/EmployeeWorkspace';
+import CallProvider from './calls/CallProvider';
 
 // Find the employee record for the signed-in user.
 async function loadProfile(user) {
@@ -107,15 +108,18 @@ export default function Workspace({ session }) {
 
   const role = profile.system_role || 'employee';
 
-  if (isManagementRole(role) && !employeeView) {
-    return <ManagementWorkspace profile={profile} role={role} onSignOut={signOut} onSwitchToEmployeeView={() => setEmployeeView(true)} />;
-  }
-
+  // Calls ring on every page, so the call system wraps both views.
   return (
-    <EmployeeWorkspace
-      profile={profile}
-      onSignOut={signOut}
-      onSwitchToManagement={isManagementRole(role) ? () => setEmployeeView(false) : null}
-    />
+    <CallProvider key={profile.id} profile={profile}>
+      {isManagementRole(role) && !employeeView ? (
+        <ManagementWorkspace profile={profile} role={role} onSignOut={signOut} onSwitchToEmployeeView={() => setEmployeeView(true)} />
+      ) : (
+        <EmployeeWorkspace
+          profile={profile}
+          onSignOut={signOut}
+          onSwitchToManagement={isManagementRole(role) ? () => setEmployeeView(false) : null}
+        />
+      )}
+    </CallProvider>
   );
 }
