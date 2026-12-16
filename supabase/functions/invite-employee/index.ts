@@ -30,6 +30,7 @@ Deno.serve(async (req) => {
   const asCaller = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } });
   const { data: allowed, error: roleError } = await asCaller.rpc('has_role', { roles: ['owner', 'hr_admin'] });
   if (roleError || !allowed) return json({ error: 'Only HR admins and owners can send invitations.' }, 403);
+  const { data: callerCompany } = await asCaller.rpc('my_company_id');
 
   // 2. Validate input.
   let body: { email?: string; redirectTo?: string };
@@ -43,9 +44,11 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
-  // 3. The email must belong to an employee record.
-  const { data: employee } = await admin.from('employees').select('id, user_id').ilike('email', email).maybeSingle();
-  if (!employee) return json({ error: 'No employee record uses this email. Add the employee first.' }, 404);
+  // 3. The email must belong to an employee of the caller's own company.
+  const { data: employee } = await admin.from('employees').select('id, user_id, company_id').ilike('email', email).maybeSingle();
+  if (!employee || !callerCompany || employee.company_id !== callerCompany) {
+    return json({ error: 'No employee record uses this email. Add the employee first.' }, 404);
+  }
   if (employee.user_id) return json({ error: 'This employee already has a login. They can use "Forgot password" instead.' }, 409);
 
   // 4. Send the invitation. (Supabase only allows redirect URLs listed under

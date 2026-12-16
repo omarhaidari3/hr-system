@@ -19,12 +19,15 @@ export default function OfficialLetter({ doc, employee }) {
     <div dir="ltr" lang="en" className="print-area relative overflow-hidden p-8 sm:p-12 bg-white border border-cream-300 rounded-2xl shadow-card space-y-6 text-ink-800 text-[13px] leading-relaxed">
       <span aria-hidden className="absolute inset-x-0 top-0 h-2 bg-brand-700" style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />
       <div className="flex justify-between items-start gap-4 border-b-2 border-sand-300 pb-4">
-        <div>
+        <div className="flex items-start gap-3">
+          {COMPANY.logo_url && <img src={COMPANY.logo_url} alt="" className="h-12 w-12 object-contain shrink-0" />}
+          <div>
           <h2 className="font-display text-2xl font-semibold tracking-tight text-brand-800">{COMPANY.name}</h2>
           <p className="text-[11px] text-ink-500">{COMPANY.address}</p>
           <p className="text-[11px] text-ink-500">
             Commercial License: {COMPANY.license} • TRN: {COMPANY.trn}
           </p>
+          </div>
         </div>
         <div className="text-end shrink-0">
           <span className="font-mono text-xs font-bold text-ink-400">

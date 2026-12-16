@@ -1,12 +1,32 @@
+import { supabase } from '../lib/supabase';
 import { t } from '../i18n';
 // Camera, microphone and screen helpers shared by calls and meetings.
 
 export const NETWORK_BLOCKED = t("Couldn't connect. One of you may be on a network that blocks calls (some office or hotel Wi-Fi). Try mobile data.");
 
-// Public STUN servers help browsers find each other for free. A TURN relay
-// (for very strict networks) can be added later in Vercel's settings.
+// Public STUN servers help browsers find each other for free. On strict networks
+// (some office or hotel Wi-Fi) calls also need a TURN relay. The "turn" server
+// function hands out short-lived relay passwords once the relay is set up;
+// until then calls use STUN only. A fixed relay can also be set in Vercel's settings.
+const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+let relay = null; // servers from the "turn" function
+let relayLoadedAt = 0;
+
+// Fetch relay passwords ahead of time (they last 24 hours; refreshed after 12).
+export async function loadRelay() {
+  if (Date.now() - relayLoadedAt < 12 * 3600 * 1000) return;
+  relayLoadedAt = Date.now();
+  try {
+    const { data, error } = await supabase.functions.invoke('turn');
+    if (!error && Array.isArray(data?.iceServers) && data.iceServers.length) relay = data.iceServers;
+  } catch {
+    // No relay set up yet: STUN only.
+  }
+}
+
 export function iceServers() {
-  const servers = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  if (relay) return relay;
+  const servers = [...STUN];
   const url = import.meta.env.VITE_TURN_URL;
   if (url) {
     servers.push({

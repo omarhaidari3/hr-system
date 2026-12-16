@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { COMPANY } from '../lib/config';
 import { startTone, stopTone } from './tones';
 import { NETWORK_BLOCKED, addVideoSlot, getMedia, getScreen, iceServers, mediaError, openVideoSlot, videoSender } from './media';
 import { t } from '../i18n';
@@ -78,7 +79,7 @@ export class CallEngine {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'calls', filter: `caller_id=eq.${this.me}` }, (e) => this.onRow(e))
       .subscribe();
 
-    const presence = supabase.channel('staff-online', { config: { private: true, presence: { key: this.me } } });
+    const presence = supabase.channel(`staff-online:${COMPANY.id}`, { config: { private: true, presence: { key: this.me } } });
     presence
       .on('presence', { event: 'sync' }, () => this.set({ online: new Set(Object.keys(presence.presenceState())) }))
       .subscribe((status) => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { CallContext, isMissedForMe } from './callContext';
 import { CallEngine } from './engine';
 import { MeetingEngine } from './meetingEngine';
+import { loadRelay } from './media';
 import CallScreen from './CallScreen';
 import MeetingScreen from './MeetingScreen';
 
@@ -21,9 +22,12 @@ export default function CallProvider({ profile, children }) {
   const meetingState = useSyncExternalStore(meetings.subscribe, meetings.getSnapshot);
 
   useEffect(() => {
+    loadRelay();
+    const relayTimer = setInterval(loadRelay, 3600 * 1000);
     calls.start();
     meetings.start();
     return () => {
+      clearInterval(relayTimer);
       calls.stop();
       meetings.stop();
     };

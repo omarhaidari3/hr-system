@@ -202,7 +202,7 @@ async function staffRecords(db: SupabaseClient, employeeId: string) {
     db.from('general_requests').select('category, amount, details, status, hr_feedback, created_at').eq('employee_id', employeeId).order('created_at', { ascending: false }).limit(20),
     db.from('official_documents').select('doc_type, addressed_to, purpose, status, created_at').eq('employee_id', employeeId).order('created_at', { ascending: false }).limit(20),
     db.from('public_holidays').select('holiday_date, name').gte('holiday_date', daysAgo(31)).order('holiday_date').limit(60),
-    db.from('company_settings').select('weekend_days').eq('id', 1).maybeSingle()
+    db.from('company_settings').select('weekend_days').maybeSingle()
   ]);
   return {
     me: clean(me.data)[0] ?? null,
@@ -251,7 +251,7 @@ async function companyRecords(db: SupabaseClient) {
     db.from('general_requests').select('employee_name, category, amount, status, created_at').order('created_at', { ascending: false }).limit(300),
     db.from('official_documents').select('employee_name, doc_type, status, created_at').order('created_at', { ascending: false }).limit(300),
     db.from('public_holidays').select('holiday_date, name').gte('holiday_date', daysAgo(400)).order('holiday_date').limit(100),
-    db.from('company_settings').select('weekend_days').eq('id', 1).maybeSingle(),
+    db.from('company_settings').select('weekend_days').maybeSingle(),
     db.from('company_events').select('title, event_date, event_type').gte('event_date', daysAgo(30)).order('event_date').limit(100)
   ]);
   return {
@@ -428,7 +428,7 @@ Deno.serve(async (req) => {
   const user = userData?.user;
   if (!user) return json({ error: 'Please sign in again.' }, 401);
 
-  const [{ data: role }, { data: employeeId }] = await Promise.all([db.rpc('my_role'), db.rpc('my_employee_id')]);
+  const [{ data: role }, { data: employeeId }, { data: companyId }] = await Promise.all([db.rpc('my_role'), db.rpc('my_employee_id'), db.rpc('my_company_id')]);
   const allowed = ROLES[action];
   if (allowed && !allowed.includes(String(role))) return json({ error: 'Your role cannot use this AI feature.' }, 403);
 
@@ -450,6 +450,7 @@ Deno.serve(async (req) => {
     } else out = await check(db, body);
 
     await admin.from('ai_usage').insert({
+      company_id: companyId,
       user_id: user.id,
       action,
       input_tokens: out.usage?.input_tokens ?? 0,

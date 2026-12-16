@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CalendarDays, CalendarPlus, Cake, ChevronLeft, ChevronRight, FileWarning, Flag, Plane, Plus, Settings2, Sparkles, Trash2, Video } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { can, EXPIRY_DOCS } from '../../lib/config';
+import { COMPANY, can, EXPIRY_DOCS } from '../../lib/config';
 import { getLocalDateString } from '../../lib/dates';
 import { useWorkCalendar } from '../../lib/useWorkCalendar';
 import { UAE_FIXED_HOLIDAYS, WEEKDAYS, datesBetween, isoDay } from '../../lib/workCalendar';
@@ -123,7 +123,7 @@ function WorkCalendarModal({ calendar, year, onClose }) {
   const saveWeekend = async () => {
     if (weekend.length > 3) return showToast(t("Pick at most 3 weekend days."), 'error');
     setBusy(true);
-    const { error } = await supabase.from('company_settings').upsert({ id: 1, weekend_days: weekend, updated_at: new Date().toISOString() });
+    const { error } = await supabase.from('company_settings').update({ weekend_days: weekend, updated_at: new Date().toISOString() }).eq('company_id', COMPANY.id);
     setBusy(false);
     if (error) return showToast(error.message, 'error');
     calendar.reload();
@@ -132,7 +132,7 @@ function WorkCalendarModal({ calendar, year, onClose }) {
 
   const addHolidays = async (rows) => {
     setBusy(true);
-    const { error } = await supabase.from('public_holidays').upsert(rows, { onConflict: 'holiday_date' });
+    const { error } = await supabase.from('public_holidays').upsert(rows, { onConflict: 'company_id,holiday_date' });
     setBusy(false);
     if (error) return showToast(error.message, 'error');
     calendar.reload();

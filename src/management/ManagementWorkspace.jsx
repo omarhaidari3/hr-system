@@ -24,6 +24,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  Building2,
   X
 } from 'lucide-react';
 import { COMPANY, EXPIRY_DOCS, can, roleLabel } from '../lib/config';
@@ -53,6 +54,7 @@ import CallsTab from '../calls/CallsTab';
 import MeetingsTab from '../calls/MeetingsTab';
 import { useCalls } from '../calls/callContext';
 import WriterTab from './tabs/WriterTab';
+import CompanyTab from './tabs/CompanyTab';
 import { t, LOCALE } from '../i18n';
 
 // Expiring documents and birthdays, shown in the bell.
@@ -179,7 +181,8 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
     { section: t("Finance"), id: 'payroll', label: t("Payroll"), icon: Wallet, show: can(role, 'viewSalaries') },
     { section: t("Finance"), id: 'reports', label: t("Reports"), icon: BarChart3, show: can(role, 'viewReports') },
     { section: t("AI tools"), id: 'ask', label: t("Ask your data"), icon: Sparkles, show: aiOn && can(role, 'viewSalaries') },
-    { section: t("AI tools"), id: 'writer', label: t("Writing helper"), icon: PenLine, show: aiOn }
+    { section: t("AI tools"), id: 'writer', label: t("Writing helper"), icon: PenLine, show: aiOn },
+    { section: t("Settings"), id: 'company', label: t("Company & branding"), icon: Building2, show: can(role, 'manageEmployees') }
   ].filter((item) => item.show);
 
   const sections = [...new Set(NAV.map((n) => n.section))];
@@ -205,9 +208,15 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
       >
         <div className={`h-20 flex items-center justify-between border-b border-white/10 ${mini ? 'md:px-0 md:justify-center' : ''} px-6`}>
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 shrink-0 rounded-full border-2 border-sand-300/80 outline outline-1 outline-offset-2 outline-sand-300/40 flex items-center justify-center text-sand-200 -rotate-6">
-              <Shield className="w-5 h-5" />
-            </div>
+            {COMPANY.logo_url ? (
+              <div className="h-10 w-10 shrink-0 rounded-xl bg-white p-1 flex items-center justify-center overflow-hidden">
+                <img src={COMPANY.logo_url} alt="" className="max-h-full max-w-full object-contain" />
+              </div>
+            ) : (
+              <div className="h-10 w-10 shrink-0 rounded-full border-2 border-sand-300/80 outline outline-1 outline-offset-2 outline-sand-300/40 flex items-center justify-center text-sand-200 -rotate-6">
+                <Shield className="w-5 h-5" />
+              </div>
+            )}
             <div className={`leading-tight ${hideWhenMini}`}>
               <span className="font-display text-[15px] font-semibold text-cream-50 block">{COMPANY.name}</span>
               <span className="text-[11px] text-sand-200/80">{t("Staff office")}</span>
@@ -370,6 +379,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
           {current.id === 'meetings' && <MeetingsTab />}
           {current.id === 'ask' && <AskDataTab {...tabProps} />}
           {current.id === 'writer' && <WriterTab {...tabProps} />}
+          {current.id === 'company' && <CompanyTab />}
         </main>
       </div>
 

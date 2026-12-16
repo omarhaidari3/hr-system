@@ -87,7 +87,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
               <Avatar url={profile.avatar} name={profile.name} className="h-12 w-12 rounded-full ring-2 ring-sand-300/60" />
               <div className="min-w-0">
-                <p className="text-[11px] text-sand-200/80">{greeting}</p>
+                <p className="text-[11px] text-sand-200/80 truncate">{greeting} · {COMPANY.name}</p>
                 <div className="flex items-center gap-2">
                   <h1 className="font-display text-xl sm:text-2xl font-semibold truncate">{profile.name}</h1>
                   <span

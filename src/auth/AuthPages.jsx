@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, KeyRound, Lock, Mail, Shield } from 'lucide-react';
+import { AlertTriangle, Building2, CheckCircle2, KeyRound, Lock, Mail, Shield, User } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { COMPANY } from '../lib/config';
 import { clearPasswordLink } from './passwordLink';
@@ -84,7 +84,11 @@ function AuthCard({ icon, title, subtitle, children }) {
             <p className="text-sm text-ink-600 leading-relaxed">{subtitle}</p>
           </div>
           {children}
-          <p className="text-[11px] text-ink-400 pt-4 border-t border-ink-200 lg:hidden">{COMPANY.name}</p>
+          <p className="text-[11px] text-ink-400 pt-4 border-t border-ink-200 flex flex-wrap gap-x-3 gap-y-1">
+            <span className="lg:hidden">{COMPANY.name}</span>
+            <Link to="/privacy" className="hover:text-ink-700 underline">{t("Privacy policy")}</Link>
+            <Link to="/terms" className="hover:text-ink-700 underline">{t("Terms of use")}</Link>
+          </p>
         </div>
       </main>
     </div>
@@ -170,6 +174,12 @@ export function LoginPage() {
         </button>
       </form>
       <p className="text-center text-[11px] text-ink-400">{t("New employee? Use the invitation link HR emailed you to set your password.")}</p>
+      <p className="text-center text-xs border-t border-ink-200 pt-4">
+        {t("Setting up HR for your company?")}{' '}
+        <Link to="/signup" className="text-brand-600 hover:text-brand-700 font-semibold">
+          {t("Create a company account")}
+        </Link>
+      </p>
     </AuthCard>
   );
 }
@@ -296,6 +306,104 @@ export function SetPasswordPage({ session }) {
           {busy ? t("Saving...") : t("Save password & continue")}
         </button>
       </form>
+    </AuthCard>
+  );
+}
+
+// A new customer creates a login. After confirming the email and signing in,
+// they name their company (CreateCompanyPage) and become its owner.
+export function SignUpPage() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (password.length < 8) return setError(t("Use at least 8 characters."));
+    setBusy(true);
+    setError('');
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { emailRedirectTo: window.location.origin }
+    });
+    setBusy(false);
+    if (signUpError) {
+      if (/signups? not allowed|disabled/i.test(signUpError.message)) return setError(t("New company sign-ups are switched off right now."));
+      return setError(friendlyError(signUpError.message));
+    }
+    // With email confirmation on, there is no session yet: they confirm by email first.
+    if (!data.session) setSent(true);
+  };
+
+  return (
+    <AuthCard icon={<Building2 className="w-5 h-5" />} title={t("Create a company account")} subtitle={t("Use your work email. You will be the owner of your company's HR workspace.")}>
+      {error && <Message type="error">{error}</Message>}
+      {sent ? (
+        <Message type="success">{t("Check your inbox: we sent a confirmation link to {v0}. Open it, then sign in to set up your company.", { v0: email.trim() })}</Message>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          <IconInput icon={Mail} label={t("Work email")} required type="email" autoComplete="email" placeholder={t("name@company.com")} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <IconInput icon={Lock} label={t("Password")} required type="password" autoComplete="new-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button type="submit" disabled={busy} className={buttonClass}>
+            {busy ? t("Creating...") : t("Create account")}
+          </button>
+          <p className="text-[11px] text-ink-500 text-center">
+            {t("By creating an account you agree to the")}{' '}
+            <Link to="/terms" className="underline">{t("Terms of use")}</Link>{' '}{t("and the")}{' '}
+            <Link to="/privacy" className="underline">{t("Privacy policy")}</Link>.
+          </p>
+        </form>
+      )}
+      <p className="text-center text-xs">
+        <Link to="/login" className="text-brand-600 hover:text-brand-700 font-semibold">
+          {t("← Back to sign in")}
+        </Link>
+      </p>
+    </AuthCard>
+  );
+}
+
+// Signed in, but not part of any company yet: either HR still has to add them,
+// or they are a new customer starting their own company.
+export function CreateCompanyPage({ email, onSignOut }) {
+  const [companyName, setCompanyName] = useState('');
+  const [yourName, setYourName] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    const { error: createError } = await supabase.rpc('create_company', { p_company_name: companyName, p_your_name: yourName });
+    if (createError) {
+      setBusy(false);
+      return setError(friendlyError(createError.message));
+    }
+    window.location.reload();
+  };
+
+  return (
+    <AuthCard icon={<Building2 className="w-5 h-5" />} title={t("Set up your company")} subtitle={t("You're signed in as {v0}. Name your company to open its HR workspace.", { v0: email })}>
+      {error && <Message type="error">{error}</Message>}
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <IconInput icon={Building2} label={t("Company name")} required maxLength={120} placeholder={t("e.g. Al Noor Trading LLC")} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+        <IconInput icon={User} label={t("Your full name")} required maxLength={120} autoComplete="name" value={yourName} onChange={(e) => setYourName(e.target.value)} />
+        <button type="submit" disabled={busy} className={buttonClass}>
+          {busy ? t("Setting up...") : t("Create my company")}
+        </button>
+      </form>
+      <div className="p-3 rounded-md bg-cream-100 border border-cream-300 text-[11px] text-ink-600 leading-relaxed">
+        {t("Joining an existing company instead? Ask its HR team to add you with this email, then sign in again.")}
+      </div>
+      <p className="text-center text-xs">
+        <button type="button" onClick={onSignOut} className="text-brand-600 hover:text-brand-700 font-semibold cursor-pointer">
+          {t("Sign out")}
+        </button>
+      </p>
     </AuthCard>
   );
 }

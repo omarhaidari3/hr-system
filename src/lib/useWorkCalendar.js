@@ -4,7 +4,7 @@ import { DEFAULT_WEEKEND } from './workCalendar';
 
 const fetchCalendar = () =>
   Promise.all([
-    supabase.from('company_settings').select('*').eq('id', 1).maybeSingle(),
+    supabase.from('company_settings').select('*').maybeSingle(), // the database only returns your company's row
     supabase.from('public_holidays').select('*').order('holiday_date', { ascending: true })
   ]);
 

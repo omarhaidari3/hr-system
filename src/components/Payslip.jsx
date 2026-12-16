@@ -16,9 +16,12 @@ export default function Payslip({ slip, draft = false }) {
     <div dir="ltr" lang="en" className="print-area relative p-7 sm:p-10 bg-white border border-ink-200 rounded-md text-ink-800 text-[12.5px] leading-relaxed space-y-6">
       <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-brand-700" style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />
       <header className="flex flex-wrap justify-between items-start gap-4 border-b-2 border-ink-800 pb-4">
-        <div>
-          <h2 className="font-display text-2xl font-semibold text-brand-800">{COMPANY.name}</h2>
-          <p className="text-[11px] text-ink-500">{COMPANY.address}</p>
+        <div className="flex items-center gap-3">
+          {COMPANY.logo_url && <img src={COMPANY.logo_url} alt="" className="h-12 w-12 object-contain shrink-0" />}
+          <div>
+            <h2 className="font-display text-2xl font-semibold text-brand-800">{COMPANY.name}</h2>
+            <p className="text-[11px] text-ink-500">{COMPANY.address}</p>
+          </div>
         </div>
         <div className="text-end">
           <p className="font-display text-xl text-ink-900">Payslip</p>

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
-import { isManagementRole } from './lib/config';
+import { applyCompany, isManagementRole } from './lib/config';
+import { applyBrand } from './lib/brand';
+import { CreateCompanyPage } from './auth/AuthPages';
 import { useToast } from './components/toastContext';
 import { FullScreenMessage } from './components/FullScreenMessage';
 import { SERVER_UNREACHABLE, isNetworkError } from './lib/errors';
@@ -30,6 +32,14 @@ async function loadProfile(user) {
   return byEmail.data;
 }
 
+// The person's company: its name, details, logo and colour.
+async function loadCompany() {
+  const { data, error } = await supabase.from('companies').select('*').maybeSingle();
+  if (error) throw error;
+  applyCompany(data);
+  applyBrand(data?.brand_color);
+}
+
 export default function Workspace({ session }) {
   const showToast = useToast();
   const [state, setState] = useState({ status: 'loading', profile: null, error: '' });
@@ -41,7 +51,10 @@ export default function Workspace({ session }) {
   useEffect(() => {
     let active = true;
     loadProfile(user)
-      .then((profile) => active && setState({ status: profile ? 'ready' : 'unlinked', profile, error: '' }))
+      .then(async (profile) => {
+        if (profile) await loadCompany();
+        if (active) setState({ status: profile ? 'ready' : 'unlinked', profile, error: '' });
+      })
       .catch((err) => active && setState({ status: 'error', profile: null, error: err.message }));
     return () => {
       active = false;
@@ -86,13 +99,7 @@ export default function Workspace({ session }) {
   }
 
   if (state.status === 'unlinked') {
-    return (
-      <FullScreenMessage
-        title={t("No employee record found")}
-        message={t("You're signed in as {v0}, but HR hasn't added an employee record with this email yet. Please ask HR to add you, then sign in again.", { v0: user.email })}
-        onSignOut={signOut}
-      />
-    );
+    return <CreateCompanyPage email={user.email} onSignOut={signOut} />;
   }
 
   const profile = state.profile;

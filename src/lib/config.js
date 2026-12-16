@@ -1,8 +1,12 @@
 import { t } from '../i18n';
-// Company-wide settings. Values come from .env so each company can set its own.
+// Company details. Before sign-in these come from .env (shown on the sign-in page);
+// after sign-in they are replaced by the signed-in person's company from the database.
 const env = import.meta.env;
 
 export const COMPANY = {
+  id: null,
+  logo_url: null,
+  brand_color: null,
   name: env.VITE_COMPANY_NAME || 'Executive Enterprises LLC',
   address: env.VITE_COMPANY_ADDRESS || 'Business Bay, Commercial Tower, Level 14 • Dubai, United Arab Emirates',
   license: env.VITE_COMPANY_LICENSE || '884920',
@@ -10,6 +14,17 @@ export const COMPANY = {
   country: env.VITE_COMPANY_COUNTRY || 'United Arab Emirates',
   refPrefix: env.VITE_COMPANY_REF_PREFIX || 'EE'
 };
+
+// Fill COMPANY with the signed-in company's row (empty fields keep the defaults).
+export function applyCompany(row) {
+  if (!row) return;
+  COMPANY.id = row.id;
+  COMPANY.logo_url = row.logo_url || null;
+  COMPANY.brand_color = row.brand_color || null;
+  for (const [key, column] of [['name', 'name'], ['address', 'address'], ['license', 'license'], ['trn', 'trn'], ['country', 'country'], ['refPrefix', 'ref_prefix']]) {
+    COMPANY[key] = row[column] || '';
+  }
+}
 
 export const CURRENCY = env.VITE_CURRENCY || 'AED';
 

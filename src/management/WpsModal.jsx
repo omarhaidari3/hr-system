@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Download } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { formatMoney } from '../lib/config';
+import { COMPANY, formatMoney } from '../lib/config';
 import { periodLabel } from '../lib/workCalendar';
 import { buildSif, companyProblems } from '../lib/wps';
 import { useToast } from '../components/toastContext';
@@ -21,7 +21,6 @@ export default function WpsModal({ rows, period, canEdit, onEditEmployee, onClos
     supabase
       .from('company_settings')
       .select('*')
-      .eq('id', 1)
       .maybeSingle()
       .then(({ data }) => {
         if (!alive) return;
@@ -37,7 +36,7 @@ export default function WpsModal({ rows, period, canEdit, onEditEmployee, onClos
     e.preventDefault();
     setSaving(true);
     const values = { mohre_establishment_id: form.mohre_establishment_id.replace(/\D/g, ''), employer_routing_code: form.employer_routing_code.replace(/\D/g, '') };
-    const { error } = await supabase.from('company_settings').update(values).eq('id', 1);
+    const { error } = await supabase.from('company_settings').update(values).eq('company_id', COMPANY.id);
     setSaving(false);
     if (error) return showToast(error.message, 'error');
     setSettings({ ...settings, ...values });

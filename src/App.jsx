@@ -1,7 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { clearLocalSession, useSession } from './auth/useSession';
-import { ForgotPasswordPage, LoginPage, SetPasswordPage } from './auth/AuthPages';
+import { ForgotPasswordPage, LoginPage, SetPasswordPage, SignUpPage } from './auth/AuthPages';
 import Workspace from './Workspace';
+import { PrivacyPage, TermsPage } from './legal/LegalPages';
 import { FullScreenMessage } from './components/FullScreenMessage';
 import { SERVER_UNREACHABLE } from './lib/errors';
 import { supabaseUrl } from './lib/supabase';
@@ -37,7 +38,10 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={guard(session ? <Navigate to="/" replace /> : <LoginPage />)} />
+      <Route path="/signup" element={session ? <Navigate to="/" replace /> : <SignUpPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
       <Route path="/set-password" element={<SetPasswordPage session={session} />} />
       <Route path="/*" element={guard(session ? <Workspace key={session.user.id} session={session} /> : <Navigate to="/login" replace />)} />
     </Routes>
