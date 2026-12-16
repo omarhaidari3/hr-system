@@ -882,4 +882,8 @@ export const AR = {
   "{n} absent": "{n} يوم غياب",
   "part month": "شهر جزئي",
   " and ": " و",
+  "This file can't be shown.": "لا يمكن عرض هذا الملف.",
+  "Only photos and videos can be attached.": "يمكن إرفاق الصور والفيديو فقط.",
+  "Files must be under {v0} MB.": "يجب أن يكون حجم الملف أقل من {v0} ميجابايت.",
+  "Attach a photo or video": "إرفاق صورة أو فيديو",
 };

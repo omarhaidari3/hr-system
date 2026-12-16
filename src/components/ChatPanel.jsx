@@ -1,10 +1,52 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image as ImageIcon, Send } from 'lucide-react';
+import { Download, Image as ImageIcon, Send } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useToast } from './toastContext';
 import { t } from '../i18n';
 
-const MAX_IMAGE_MB = 5;
+const MAX_FILE_MB = 25;
+const isVideo = (value) => /\.(mp4|webm|mov|m4v|ogv)(\?|$)/i.test(value);
+const BUCKET = 'chat-attachments';
+
+// Chat photos are private. Older messages saved a full public link, newer ones just the file path.
+const storagePath = (value) => {
+  const marker = `/${BUCKET}/`;
+  const at = value.indexOf(marker);
+  return at >= 0 ? decodeURIComponent(value.slice(at + marker.length).split('?')[0]) : value;
+};
+
+// Shows a private chat photo or video through short-lived signed links,
+// with a Save button. Nobody can replace or delete a file once it is sent.
+function ChatMedia({ value }) {
+  const [links, setLinks] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const bucket = supabase.storage.from(BUCKET);
+    const path = storagePath(value);
+    Promise.all([bucket.createSignedUrl(path, 60 * 60), bucket.createSignedUrl(path, 60 * 60, { download: true })]).then(([view, save]) => {
+      if (alive) setLinks({ view: view.data?.signedUrl ?? null, save: save.data?.signedUrl ?? null });
+    });
+    return () => { alive = false; };
+  }, [value]);
+  if (!links) return <div className="w-40 h-28 rounded-xl bg-cream-200 animate-pulse" />;
+  if (!links.view) return <p className="text-xs italic opacity-70">{t("This file can't be shown.")}</p>;
+  return (
+    <div className="space-y-1">
+      {isVideo(value) ? (
+        <video src={links.view} controls playsInline preload="metadata" className="rounded-xl max-h-64 w-auto max-w-full" />
+      ) : (
+        <a href={links.view} target="_blank" rel="noreferrer" className="block">
+          <img src={links.view} alt={t("Attachment")} className="rounded-xl max-h-52 w-auto object-cover" />
+        </a>
+      )}
+      {links.save && (
+        <a href={links.save} className="inline-flex items-center gap-1 text-[11px] font-semibold opacity-80 hover:opacity-100 underline">
+          <Download className="w-3 h-3" /> {t("Save")}
+        </a>
+      )}
+    </div>
+  );
+}
 
 // One conversation between HR and one employee.
 // side = 'HR' when used by management, 'EMPLOYEE' when used by the employee.
@@ -85,17 +127,16 @@ export default function ChatPanel({ employeeId, side, senderName, header, emptyT
     const file = e.target.files?.[0];
     if (fileRef.current) fileRef.current.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) return showToast(t("Only images can be attached."), 'error');
-    if (file.size > MAX_IMAGE_MB * 1024 * 1024) return showToast(t("Images must be under {v0} MB.", { v0: MAX_IMAGE_MB }), 'error');
+    if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) return showToast(t("Only photos and videos can be attached."), 'error');
+    if (file.size > MAX_FILE_MB * 1024 * 1024) return showToast(t("Files must be under {v0} MB.", { v0: MAX_FILE_MB }), 'error');
 
     setUploading(true);
     try {
       const ext = file.name.split('.').pop();
       const path = `${side === 'HR' ? 'mgmt' : 'emp'}_${employeeId}/${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage.from('chat-attachments').upload(path, file);
+      const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file);
       if (uploadError) throw uploadError;
-      const { data } = supabase.storage.from('chat-attachments').getPublicUrl(path);
-      await insertMessage({ text: null, photo_url: data.publicUrl });
+      await insertMessage({ text: null, photo_url: path });
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -129,11 +170,7 @@ export default function ChatPanel({ employeeId, side, senderName, header, emptyT
                   ) : (
                     <>
                       {m.text && <p className="leading-relaxed whitespace-pre-wrap break-words">{m.text}</p>}
-                      {m.photo_url && (
-                        <a href={m.photo_url} target="_blank" rel="noreferrer" className="block">
-                          <img src={m.photo_url} alt={t("Attachment")} className="rounded-xl max-h-52 w-auto object-cover" />
-                        </a>
-                      )}
+                      {m.photo_url && <ChatMedia value={m.photo_url} />}
                     </>
                   )}
                 </div>
@@ -150,10 +187,10 @@ export default function ChatPanel({ employeeId, side, senderName, header, emptyT
       </div>
 
       <form onSubmit={handleSend} className="p-4 bg-cream-50 border-t border-cream-300 flex items-center gap-2">
-        <input type="file" accept="image/*" ref={fileRef} onChange={handleUpload} className="hidden" />
+        <input type="file" accept="image/*,video/*" ref={fileRef} onChange={handleUpload} className="hidden" />
         <button
           type="button"
-          title={t("Attach image")}
+          title={t("Attach a photo or video")}
           disabled={uploading}
           onClick={() => fileRef.current?.click()}
           className="p-2.5 bg-white border border-cream-300 text-ink-600 rounded-xl hover:bg-cream-100 cursor-pointer"
