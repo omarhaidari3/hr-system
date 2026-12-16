@@ -22,6 +22,10 @@ export function slugify(name) {
     .replace(/-+$/g, '');
 }
 
+// True when this browser opened a company's sign-in link before (so it belongs
+// to that company's staff and goes straight to sign-in, not the homepage).
+export const hasCompanyLink = () => Boolean(localStorage.getItem(KEY)) || /^\/c\//.test(window.location.pathname);
+
 export const companyLinkUrl = (slug) => `${window.location.origin}/c/${slug}`;
 
 const slugInPath = () => window.location.pathname.match(/^\/c\/([a-z0-9-]+)\/?$/i)?.[1]?.toLowerCase() || null;

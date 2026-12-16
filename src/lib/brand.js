@@ -17,7 +17,7 @@ const SHADES = {
 export const isHexColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value || ''));
 
 // Ready-made colours to pick from (the first is the app's own).
-export const BRAND_PRESETS = ['#1F5FAD', '#0F766E', '#334155', '#4338CA', '#A52A2A', '#B45309', '#4D7C0F', '#BE185D'];
+export const BRAND_PRESETS = ['#A52A2A', '#1F5FAD', '#0F766E', '#334155', '#4338CA', '#B45309', '#4D7C0F', '#BE185D'];
 
 export function applyBrand(color) {
   const root = document.documentElement.style;
@@ -56,19 +56,19 @@ export const THEME_FONTS = [
 
 // Text and line colours (the "ink" shades). null = the app's own cool grey.
 export const THEME_TEXT = [
-  { id: 'cool', label: 'Cool grey', swatch: '#1d2939', shades: null },
+  { id: 'warm', label: 'Warm brown', swatch: '#342e28', shades: null },
+  { id: 'cool', label: 'Cool grey', swatch: '#1d2939', shades: scale(['#f9fafb', '#f2f4f7', '#e4e7ec', '#d0d5dd', '#98a2b3', '#667085', '#475467', '#344054', '#1d2939', '#101828', '#0c111d']) },
   { id: 'neutral', label: 'Neutral grey', swatch: '#262626', shades: scale(['#fafafa', '#f5f5f5', '#e5e5e5', '#d4d4d4', '#a3a3a3', '#737373', '#525252', '#404040', '#262626', '#171717', '#0a0a0a']) },
   { id: 'slate', label: 'Slate blue', swatch: '#1e293b', shades: scale(['#f8fafc', '#f1f5f9', '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b', '#475569', '#334155', '#1e293b', '#0f172a', '#020617']) },
   { id: 'stone', label: 'Stone', swatch: '#292524', shades: scale(['#fafaf9', '#f5f5f4', '#e7e5e4', '#d6d3d1', '#a8a29e', '#78716c', '#57534e', '#44403c', '#292524', '#1c1917', '#0c0a09']) },
-  { id: 'warm', label: 'Warm brown', swatch: '#342e28', shades: scale(['#f8f6f3', '#efebe6', '#e2dcd4', '#cbc2b7', '#a39889', '#7d7265', '#5f564b', '#4a423a', '#342e28', '#241f1b', '#15120f']) },
   { id: 'brand', label: 'Main colour', swatch: null, shades: 'brand' }
 ];
 
-// Page and card backgrounds (the "cream" shades). null = light grey page, white cards.
+// Page and card backgrounds (the "cream" shades). null = cream paper (the default).
 export const THEME_BACKGROUNDS = [
-  { id: 'light', label: 'Light grey', shades: null, swatch: '#f5f6f8' },
+  { id: 'cream', label: 'Cream paper', shades: null, swatch: '#f2ebe2' },
+  { id: 'light', label: 'Light grey', shades: { 50: '#ffffff', 100: '#f5f6f8', 200: '#eceef2', 300: '#e2e5ea', 400: '#cdd2da' }, swatch: '#f5f6f8' },
   { id: 'white', label: 'White', shades: { 50: '#ffffff', 100: '#ffffff', 200: '#f2f4f7', 300: '#e4e7ec', 400: '#d0d5dd' }, swatch: '#ffffff' },
-  { id: 'cream', label: 'Cream paper', shades: { 50: '#fcfaf7', 100: '#f7f2eb', 200: '#f2ebe2', 300: '#e8ddcf', 400: '#d9c9b6' }, swatch: '#f2ebe2' },
   { id: 'mint', label: 'Mint', shades: { 50: '#fbfdfc', 100: '#eef5f1', 200: '#e3ede7', 300: '#d3e2d9', 400: '#bcd2c5' }, swatch: '#e3ede7' },
   { id: 'blush', label: 'Blush', shades: { 50: '#fffbfb', 100: '#f9f0ef', 200: '#f3e6e4', 300: '#e9d6d3', 400: '#dbc0bc' }, swatch: '#f3e6e4' }
 ];
@@ -88,7 +88,7 @@ export const THEME_PANELS = [
   { id: 'dark', label: 'Dark' }
 ];
 
-export const DEFAULT_THEME = { font: 'modern', text: 'cool', background: 'light', corners: 'standard', panel: 'brand', texture: false, underline: false, statusColours: false };
+export const DEFAULT_THEME = { font: 'modern', text: 'warm', background: 'cream', corners: 'standard', panel: 'brand', texture: false, underline: false, statusColours: true };
 
 // The earlier paper-and-ink style, one click away.
 export const CLASSIC_THEME = { font: 'classic', text: 'warm', background: 'cream', corners: 'small', panel: 'brand', texture: true, underline: true, statusColours: true };
@@ -105,7 +105,7 @@ export function normalizeTheme(theme) {
     panel: pick(THEME_PANELS, t.panel).id,
     texture: t.texture === true,
     underline: t.underline === true,
-    statusColours: t.statusColours === true
+    statusColours: t.statusColours !== false
   };
 }
 

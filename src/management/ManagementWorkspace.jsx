@@ -188,8 +188,6 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
   const sections = [...new Set(NAV.map((n) => n.section))];
   const current = NAV.find((n) => n.id === tab) || NAV[0];
 
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? t("Good morning") : hour < 18 ? t("Good afternoon") : t("Good evening");
   const today = new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   const tabProps = { data, role, profile, onEdit: setEditing, goTo: setTab, onPerson: setViewing };
@@ -340,7 +338,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
             <div className="min-w-0">
               <p className="text-[11px] text-ink-500 truncate">{today}</p>
               <h1 className="font-display text-lg sm:text-2xl font-semibold text-ink-900 truncate leading-tight">
-                <span className="hand-underline">{current.id === 'dashboard' ? `${greeting}${t(',')} ${profile.name.split(' ')[0]}` : current.label}</span>
+                <span className="hand-underline">{current.label}</span>
               </h1>
             </div>
           </div>

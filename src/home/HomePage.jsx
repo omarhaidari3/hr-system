@@ -1,0 +1,284 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Building2, CalendarDays, Check, FileSignature, HandCoins, Languages, MessageSquare, Minus, Plus, Wallet } from 'lucide-react';
+import LanguageSwitch from '../i18n/LanguageSwitch';
+import { t } from '../i18n';
+import { AttendanceArt, HeroArt, PayslipCard, PhoneArt, RemindersArt, Signature } from './HomeArt';
+
+// The public homepage: what HR Workspace is, for people who are not signed in.
+const PRODUCT = 'HR Workspace';
+
+const primary =
+  'inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg font-semibold text-white bg-brand-600 border border-brand-600 hover:bg-brand-700 shadow-xs transition-colors';
+const secondary =
+  'inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg font-semibold text-ink-800 bg-white border border-ink-300 hover:bg-ink-50 shadow-xs transition-colors';
+
+function Logo() {
+  return (
+    <Link to="/" className="flex items-center gap-2.5">
+      <span className="h-8 w-8 rounded-lg bg-brand-700 text-white flex items-center justify-center">
+        <Signature className="h-5 w-6 text-white" />
+      </span>
+      <span className="font-semibold text-ink-900 tracking-tight whitespace-nowrap">{PRODUCT}</span>
+    </Link>
+  );
+}
+
+function Eyebrow({ children }) {
+  return <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">{children}</p>;
+}
+
+function Feature({ eyebrow, title, text, points, art, flip }) {
+  return (
+    <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+      <div className={`space-y-5 ${flip ? 'lg:order-2' : ''}`}>
+        <Eyebrow>{eyebrow}</Eyebrow>
+        <h3 className="font-serif-display text-3xl sm:text-[2.1rem] leading-tight text-ink-900">{title}</h3>
+        <p className="text-ink-600 leading-relaxed">{text}</p>
+        <ul className="space-y-2.5 text-sm text-ink-700">
+          {points.map((point) => (
+            <li key={point} className="flex gap-3">
+              <Check className="w-4 h-4 mt-0.5 text-sage-600 shrink-0" />
+              {point}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className={`rounded-2xl bg-sand-50 border border-sand-200 p-6 sm:p-10 flex justify-center ${flip ? 'lg:order-1' : ''}`}>{art}</div>
+    </div>
+  );
+}
+
+function Question({ q, a }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border-b border-ink-200">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="w-full py-5 flex items-center justify-between gap-4 text-start font-semibold text-ink-900 cursor-pointer">
+        {q}
+        {open ? <Minus className="w-4 h-4 shrink-0 text-ink-500" /> : <Plus className="w-4 h-4 shrink-0 text-ink-500" />}
+      </button>
+      {open && <p className="pb-5 -mt-1 text-sm text-ink-600 leading-relaxed max-w-2xl">{a}</p>}
+    </div>
+  );
+}
+
+export default function HomePage() {
+  const more = [
+    [Wallet, t("Payroll and WPS"), t("Salaries, allowances and deductions in one table, and the WPS salary file for your bank.")],
+    [HandCoins, t("Advances and loans"), t("Staff ask from their phone; you approve, and a signed receipt is ready to print.")],
+    [CalendarDays, t("Company calendar"), t("Public holidays, leave, meetings, birthdays and expiry dates in one calendar.")],
+    [MessageSquare, t("Chat, calls and meetings"), t("Talk to your team privately, call them, or start a video meeting, without another app.")],
+    [Languages, t("English and Arabic"), t("Every screen works in both languages, right to left included. Each person picks their own.")],
+    [Building2, t("Your company's look"), t("Your logo, colours and sign-in link, so staff see your company, not ours.")]
+  ];
+
+  return (
+    <div className="min-h-screen bg-cream-50 text-ink-800 font-sans">
+      {/* Top bar */}
+      <header className="sticky top-0 z-20 bg-cream-50/90 backdrop-blur border-b border-ink-100">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+          <Logo />
+          <nav className="hidden md:flex items-center gap-7 text-sm text-ink-600">
+            <a href="#features" className="hover:text-ink-900">{t("Features")}</a>
+            <a href="#uae" className="hover:text-ink-900">{t("Made for the UAE")}</a>
+            <a href="#questions" className="hover:text-ink-900">{t("Questions")}</a>
+          </nav>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <span className="hidden sm:block"><LanguageSwitch /></span>
+            <Link to="/login" className="px-2 sm:px-3 py-2 text-sm font-semibold text-ink-700 hover:text-ink-900 whitespace-nowrap">{t("Sign in")}</Link>
+            <Link to="/signup" className={`${primary} !px-3 sm:!px-4 !py-2 text-sm whitespace-nowrap`}>{t("Start free")}</Link>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0 home-paper-lines pointer-events-none" aria-hidden="true" />
+        <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-24 sm:pb-32 grid lg:grid-cols-[1fr_1.1fr] gap-14 lg:gap-12 items-center">
+          <div className="space-y-7">
+            <Eyebrow>{t("HR software for UAE companies")}</Eyebrow>
+            <h1 className="font-serif-display text-[2.6rem] sm:text-6xl leading-[1.05] text-ink-900 tracking-tight">
+              {t("Your company's HR,")}{' '}
+              <span className="italic text-brand-700">{t("signed and stamped.")}</span>
+            </h1>
+            <p className="text-lg text-ink-600 leading-relaxed max-w-xl">
+              {t("Attendance, leave, payroll and official letters in one place, in English and Arabic. Every payslip and letter goes out on your letterhead, with your signature and stamp.")}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/signup" className={primary}>
+                {t("Create your company account")} <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+              </Link>
+              <Link to="/login" className={secondary}>{t("Sign in")}</Link>
+            </div>
+            <p className="text-xs text-ink-500 flex flex-wrap gap-x-5 gap-y-1">
+              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("No card needed")}</span>
+              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("Ready in a few minutes")}</span>
+              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("Works on any phone")}</span>
+            </p>
+          </div>
+          <HeroArt />
+        </div>
+      </section>
+
+      {/* A quiet line between hero and features */}
+      <section className="border-y border-sand-200 bg-sand-50">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+          {[
+            [t("One place"), t("for the whole team")],
+            [t("Two languages"), t("English and العربية")],
+            [t("Five roles"), t("from owner to employee")],
+            [t("Your brand"), t("logo, colours, letterhead")]
+          ].map(([big, small]) => (
+            <div key={big}>
+              <p className="font-serif-display text-xl text-ink-900">{big}</p>
+              <p className="text-xs text-ink-500 mt-1">{small}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Features */}
+      <section id="features" className="max-w-6xl mx-auto px-5 sm:px-8 py-24 space-y-28">
+        <div className="max-w-2xl space-y-4">
+          <Eyebrow>{t("What you get")}</Eyebrow>
+          <h2 className="font-serif-display text-4xl sm:text-5xl leading-tight text-ink-900">{t("The paperwork, done properly.")}</h2>
+          <p className="text-lg text-ink-600 leading-relaxed">{t("Built around the things HR does every week, not around a template.")}</p>
+        </div>
+
+        <Feature
+          eyebrow={t("Payslips and letters")}
+          title={t("Papers that look like they came from your office.")}
+          text={t("Upload your signature and stamp once. From then on every payslip, salary certificate, NOC and receipt carries them, on your letterhead.")}
+          points={[
+            t("Salary certificates, salary transfer letters, NOCs, employment and experience letters"),
+            t("Three paper styles: Classic, Modern and Minimal"),
+            t("Print or save as PDF in one click")
+          ]}
+          art={<div className="w-full max-w-[300px] -rotate-1"><PayslipCard /></div>}
+        />
+
+        <Feature
+          flip
+          eyebrow={t("Attendance and leave")}
+          title={t("Know who is in, without asking.")}
+          text={t("Staff clock in and out from their phone. Leave requests come to you with the balance already worked out.")}
+          points={[t("Live list of who is on shift"), t("UAE leave types, Hajj leave included"), t("Approve or decline with one click; staff are told straight away")]}
+          art={<div className="w-full max-w-sm"><AttendanceArt /></div>}
+        />
+
+        <Feature
+          eyebrow={t("For your staff")}
+          title={t("A workspace each employee actually uses.")}
+          text={t("Employees get their own simple view: clock in, ask for leave or an advance, download payslips and request letters, all from their phone.")}
+          points={[t("Invites by email; staff choose their own password"), t("Each person sees only what their role allows"), t("Notifications when something is approved")]}
+          art={<PhoneArt />}
+        />
+      </section>
+
+      {/* More features */}
+      <section className="bg-cream-100 border-y border-ink-100">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-20 space-y-12">
+          <h2 className="font-serif-display text-3xl sm:text-4xl text-ink-900 max-w-xl">{t("And everything around it.")}</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-px bg-ink-200 border border-ink-200 rounded-xl overflow-hidden">
+            {more.map(([Icon, title, text]) => (
+              <div key={title} className="bg-white p-7 space-y-3">
+                <Icon className="w-5 h-5 text-brand-700" />
+                <h3 className="font-semibold text-ink-900">{title}</h3>
+                <p className="text-sm text-ink-600 leading-relaxed">{text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* UAE */}
+      <section id="uae" className="max-w-6xl mx-auto px-5 sm:px-8 py-24 grid lg:grid-cols-2 gap-14 items-center">
+        <div className="space-y-6">
+          <Eyebrow>{t("Made for the UAE")}</Eyebrow>
+          <h2 className="font-serif-display text-4xl leading-tight text-ink-900">{t("It already knows how things work here.")}</h2>
+          <p className="text-ink-600 leading-relaxed">{t("No setting up from zero. The details UAE companies deal with are already in.")}</p>
+          <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm text-ink-700">
+            {[
+              t("Salaries in AED"),
+              t("WPS salary file for your bank"),
+              t("Trade licence and TRN on letters"),
+              t("Visa, Emirates ID and labour card reminders"),
+              t("Passport and health insurance expiry"),
+              t("UAE leave types; holidays skipped in leave and payroll")
+            ].map((item) => (
+              <li key={item} className="flex gap-2.5">
+                <Check className="w-4 h-4 mt-0.5 text-sage-600 shrink-0" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="space-y-5">
+          <RemindersArt />
+          <div className="rounded-xl border border-ink-200 bg-white p-6 text-center">
+            <p className="font-arabic-display text-3xl text-ink-900" dir="rtl" lang="ar">مرحبًا بفريقك</p>
+            <p className="text-xs text-ink-500 mt-2">{t("Every screen in Arabic too, right to left.")}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* How to start */}
+      <section className="bg-brand-800 brand-panel text-white">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-20 space-y-12">
+          <h2 className="font-serif-display text-3xl sm:text-4xl max-w-xl">{t("Up and running this afternoon.")}</h2>
+          <ol className="grid md:grid-cols-3 gap-8">
+            {[
+              [t("Create your company"), t("Sign up with your work email and your company name. You become the owner.")],
+              [t("Make it yours"), t("Add your logo, colour, signature and stamp. Pick your own sign-in link.")],
+              [t("Invite your team"), t("Add each person once. They get an email, choose a password and they are in.")]
+            ].map(([title, text], i) => (
+              <li key={title} className="space-y-3 border-t border-white/20 pt-5">
+                <span className="font-serif-display text-4xl text-white/40">{String(i + 1).padStart(2, '0')}</span>
+                <h3 className="font-semibold text-lg">{title}</h3>
+                <p className="text-sm text-white/70 leading-relaxed">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Questions */}
+      <section id="questions" className="max-w-3xl mx-auto px-5 sm:px-8 py-24">
+        <h2 className="font-serif-display text-4xl text-ink-900 mb-8">{t("Questions")}</h2>
+        <Question q={t("Who can see our company's data?")} a={t("Only people in your company. Each company's data is kept apart, and each person sees only what their role allows: employees see their own things, HR and owners see the team.")} />
+        <Question q={t("Do my staff need to install anything?")} a={t("No. It opens in any browser, on a phone or a computer. Give them your company's sign-in link and they are ready.")} />
+        <Question q={t("Can we use it in Arabic?")} a={t("Yes. Every screen works in English and Arabic, and each person switches with one button.")} />
+        <Question q={t("Will the papers have our logo and signature?")} a={t("Yes. Payslips, letters and receipts use your logo, your letterhead style, and the signature and stamp you upload.")} />
+        <Question q={t("Can I try it before deciding?")} a={t("Yes. Create your company account and try everything with your own team. No card needed.")} />
+      </section>
+
+      {/* Final call */}
+      <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-24">
+        <div className="rounded-2xl border border-sand-200 bg-sand-50 px-6 sm:px-14 py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
+          <div className="space-y-3 max-w-xl">
+            <h2 className="font-serif-display text-3xl sm:text-4xl text-ink-900">{t("Give your team an HR office they can open on their phone.")}</h2>
+            <p className="text-ink-600">{t("Set up takes a few minutes. You can change everything later.")}</p>
+          </div>
+          <Link to="/signup" className={`${primary} shrink-0`}>
+            {t("Start free")} <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+          </Link>
+        </div>
+      </section>
+
+      <footer className="border-t border-ink-100">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ink-500">
+          <div className="flex items-center gap-3">
+            <FileSignature className="w-4 h-4 text-ink-400" />
+            <span>© {new Date().getFullYear()} {PRODUCT}</span>
+          </div>
+          <div className="flex items-center gap-5">
+            <span className="sm:hidden"><LanguageSwitch /></span>
+            <Link to="/privacy" className="hover:text-ink-800">{t("Privacy policy")}</Link>
+            <Link to="/terms" className="hover:text-ink-800">{t("Terms of use")}</Link>
+            <Link to="/login" className="hover:text-ink-800">{t("Sign in")}</Link>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

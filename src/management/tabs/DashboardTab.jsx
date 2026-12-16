@@ -1,148 +1,321 @@
-import { CalendarCheck, Clock, Coins, FileText, PieChart, Users } from 'lucide-react';
-import { DEPT_COLORS, can, formatMoney } from '../../lib/config';
+import { useState } from 'react';
+import { ArrowRight, CalendarDays, CheckCircle2, Circle, Gift, X } from 'lucide-react';
+import { COMPANY, can, formatMoney } from '../../lib/config';
 import { grossMonthly } from '../../lib/payroll';
-import { t } from '../../i18n';
+import { getLocalDateString } from '../../lib/dates';
+import { Avatar } from '../../components/ui';
+import { LOCALE, t } from '../../i18n';
 
-const TONES = {
-  brand: { bar: 'border-s-brand-600', icon: 'text-brand-600' },
-  sage: { bar: 'border-s-sage-600', icon: 'text-sage-700' },
-  sand: { bar: 'border-s-sand-400', icon: 'text-sand-700' },
-  ink: { bar: 'border-s-ink-400', icon: 'text-ink-500' }
-};
+const CHECKLIST_KEY = 'hr-hide-checklist';
+const clock = (value) => (value ? new Date(value).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : '');
+const shortDate = (value) => (value ? new Date(`${String(value).slice(0, 10)}T00:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }) : '');
+const firstName = (name = '') => name.split(' ')[0];
 
-function Kpi({ label, value, note, icon, tone = 'brand', onClick }) {
-  const tone_ = TONES[tone];
-  // "39,000 AED" -> big number, small currency
+function Panel({ title, right, children, className = '' }) {
+  return (
+    <section className={`card ${className}`}>
+      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-ink-100">
+        <h3 className="font-semibold text-[15px] text-ink-900">{title}</h3>
+        {right}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Stat({ label, value, note, onClick }) {
   const [number, unit] = String(value).split(' ');
   return (
-    <button
-      onClick={onClick}
-      disabled={!onClick}
-      className={`group card border-s-4 ${tone_.bar} p-5 flex items-start justify-between text-start transition-colors enabled:hover:bg-white enabled:hover:border-ink-300 enabled:cursor-pointer`}
-    >
-      <div className="min-w-0">
-        <span className="text-xs font-semibold text-ink-600">{label}</span>
-        <h3 className={`font-mono font-medium text-ink-900 mt-1.5 tabular-nums whitespace-nowrap ${number.length > 4 ? 'text-2xl' : 'text-3xl'}`} title={String(value)}>
-          {number}
-          {unit && <span className="ms-1 text-xs font-sans font-semibold text-ink-500">{unit}</span>}
-        </h3>
-        <p className="text-[11px] text-ink-500 mt-1">{note}</p>
-      </div>
-      <div className={`pt-0.5 ${tone_.icon}`}>{icon}</div>
+    <button onClick={onClick} disabled={!onClick} className="card p-5 text-start transition-colors enabled:hover:border-ink-300 enabled:cursor-pointer group">
+      <p className="text-xs font-medium text-ink-500">{label}</p>
+      <p className={`mt-2 font-semibold text-ink-900 tabular-nums whitespace-nowrap ${number.length > 5 ? 'text-2xl' : 'text-3xl'}`}>
+        {number}
+        {unit && <span className="ms-1 text-xs font-medium text-ink-500">{unit}</span>}
+      </p>
+      <p className="mt-1 text-xs text-ink-500 flex items-center justify-between gap-2">
+        {note}
+        {onClick && <ArrowRight className="w-3.5 h-3.5 text-ink-300 group-hover:text-brand-600 transition-colors rtl:rotate-180" />}
+      </p>
     </button>
   );
 }
 
-export default function DashboardTab({ data, role, goTo }) {
-  const { employees, attendanceLogs, leaveRequests, officialDocs } = data;
+// Next birthday within the coming days, as a date string, or null.
+function upcomingBirthday(birthDate, days) {
+  if (!birthDate) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const [, m, d] = String(birthDate).slice(0, 10).split('-').map(Number);
+  for (const year of [today.getFullYear(), today.getFullYear() + 1]) {
+    const date = new Date(year, m - 1, d);
+    const diff = (date - today) / 86400000;
+    if (diff >= 0 && diff <= days) return getLocalDateString(date);
+  }
+  return null;
+}
+
+export default function DashboardTab({ data, role, profile, goTo, onEdit, onPerson }) {
+  const { employees, attendanceLogs, leaveRequests, generalRequests, officialDocs, events } = data;
+  const [hideChecklist, setHideChecklist] = useState(() => localStorage.getItem(CHECKLIST_KEY) === '1');
+
   const active = employees.filter((e) => e.is_activated !== false);
-  const total = active.length;
-  const present = new Set(attendanceLogs.filter((l) => l.clock_in && !l.clock_out).map((l) => String(l.employee_id))).size;
-  const rate = total ? Math.round((present / total) * 100) : 0;
-  const pendingLeaves = leaveRequests.filter((l) => l.status === 'Pending').length;
-  const pendingDocs = officialDocs.filter((d) => d.status === 'Pending').length;
+  const byId = new Map(employees.map((e) => [String(e.id), e]));
+  const logs = new Map(attendanceLogs.map((l) => [String(l.employee_id), l]));
+  const onShift = active.filter((e) => logs.get(String(e.id))?.clock_in && !logs.get(String(e.id))?.clock_out);
   const payroll = active.reduce((sum, e) => sum + grossMonthly(e), 0);
 
-  const counts = {};
-  active.forEach((e) => {
-    const dept = e.department || 'Other';
-    counts[dept] = (counts[dept] || 0) + 1;
-  });
-  const slices = Object.entries(counts)
-    .sort((a, b) => b[1] - a[1])
-    .reduce((list, [dept, count]) => {
-      const percent = (count / total) * 100;
-      const offset = list.reduce((sum, s) => sum + s.rawPercent, 0);
-      const color = DEPT_COLORS[dept] || DEPT_COLORS.Other;
-      return [...list, { dept, count, color, rawPercent: percent, percent: Math.round(percent), dash: `${Math.max(percent - 0.8, 0.5)} ${100 - Math.max(percent - 0.8, 0.5)}`, offset: -offset }];
-    }, []);
+  // Everything waiting for a decision from this person.
+  const waiting = [
+    ...(can(role, 'approveLeave') ? leaveRequests.filter((r) => r.status === 'Pending').map((r) => ({ key: `l${r.id}`, row: r, what: t(r.type || r.leave_type || 'Leave'), tab: 'leaves' })) : []),
+    ...(can(role, 'approveRequests')
+      ? generalRequests.filter((r) => r.status === 'Pending').map((r) => ({ key: `g${r.id}`, row: r, what: `${t(r.category)}${Number(r.amount) > 0 ? ` · ${formatMoney(r.amount)}` : ''}`, tab: 'requests' }))
+      : []),
+    ...(can(role, 'certifyDocuments') ? officialDocs.filter((d) => d.status === 'Pending').map((d) => ({ key: `d${d.id}`, row: d, what: t(d.doc_type), tab: 'documents' })) : [])
+  ].sort((a, b) => String(b.row.created_at).localeCompare(String(a.row.created_at)));
+
+  const today = getLocalDateString();
+  const coming = [
+    ...events.filter((ev) => ev.event_date >= today).map((ev) => ({ key: `e${ev.id}`, date: ev.event_date, title: ev.title || ev.name, sub: t(ev.event_type || 'Event'), icon: CalendarDays })),
+    ...active
+      .map((e) => ({ e, date: upcomingBirthday(e.birth_date, 30) }))
+      .filter((b) => b.date)
+      .map(({ e, date }) => ({ key: `b${e.id}`, date, title: e.name, sub: t("Birthday"), icon: Gift, person: e }))
+  ]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 5);
+
+  const departments = Object.entries(
+    active.reduce((counts, e) => {
+      const dept = e.department || 'Other';
+      return { ...counts, [dept]: (counts[dept] || 0) + 1 };
+    }, {})
+  ).sort((a, b) => b[1] - a[1]);
+  const biggest = departments[0]?.[1] || 1;
+
+  const steps = [
+    { done: Boolean(COMPANY.logo_url), label: t("Add your logo and colour"), go: () => goTo('company') },
+    { done: employees.length > 1, label: t("Add your first team member"), go: () => onEdit({}) },
+    { done: Boolean(COMPANY.documents?.signature_path), label: t("Upload your signature and stamp"), go: () => goTo('company') },
+    { done: Boolean(COMPANY.slug), label: t("Choose your staff sign-in link"), go: () => goTo('company') },
+    { done: events.length > 0, label: t("Add a company event"), go: () => goTo('calendar') }
+  ];
+  const doneCount = steps.filter((s) => s.done).length;
+  const showChecklist = can(role, 'manageEmployees') && !hideChecklist && doneCount < steps.length;
+  const hide = () => {
+    localStorage.setItem(CHECKLIST_KEY, '1');
+    setHideChecklist(true);
+  };
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? t("Good morning") : hour < 18 ? t("Good afternoon") : t("Good evening");
+  const summary =
+    waiting.length === 0
+      ? t("Nothing is waiting for you. {v0} of {v1} people are on shift.", { v0: onShift.length, v1: active.length })
+      : t("{v0} requests are waiting for you, and {v1} of {v2} people are on shift.", { v0: waiting.length, v1: onShift.length, v2: active.length });
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Kpi label={t("Headcount")} value={total} note={t("Active employees")} icon={<Users className="w-5 h-5" />} tone="brand" onClick={() => goTo('employees')} />
-        <Kpi label={t("On shift now")} value={present} note={t("{v0}% of the team", { v0: rate })} icon={<Clock className="w-5 h-5" />} tone="sage" onClick={() => goTo('attendance')} />
-        <Kpi
-          label={t("Leave requests")}
-          value={pendingLeaves}
-          note={t("Waiting for a decision")}
-          icon={<CalendarCheck className="w-5 h-5" />}
-          tone="sand"
-          onClick={can(role, 'approveLeave') ? () => goTo('leaves') : null}
-        />
+      {/* Welcome */}
+      <section className="relative overflow-hidden rounded-2xl bg-brand-800 brand-panel text-white px-6 sm:px-8 py-7 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="absolute inset-0 welcome-lines pointer-events-none" aria-hidden="true" />
+        <div className="relative space-y-2 max-w-xl">
+          <p className="text-xs text-white/60">{COMPANY.name}</p>
+          <h2 className="font-serif-display text-3xl sm:text-[2.1rem] leading-tight">
+            {greeting}
+            {t(",")} {firstName(profile?.name)}
+          </h2>
+          <p className="text-sm text-white/75">{summary}</p>
+        </div>
+        <div className="relative flex flex-wrap items-center gap-4">
+          {onShift.length > 0 && (
+            <div className="flex items-center gap-3">
+              <div className="flex -space-x-2 rtl:space-x-reverse">
+                {onShift.slice(0, 5).map((e) => (
+                  <span key={e.id} title={e.name} className="rounded-full ring-2 ring-brand-800">
+                    <Avatar url={e.avatar} name={e.name} className="h-8 w-8 rounded-full text-[11px]" />
+                  </span>
+                ))}
+              </div>
+              <span className="text-xs text-white/70">{t("On shift now")}</span>
+            </div>
+          )}
+          {waiting.length > 0 && (
+            <button onClick={() => goTo(waiting[0].tab)} className="px-4 py-2 rounded-lg bg-white text-brand-800 text-sm font-semibold hover:bg-white/90 transition-colors cursor-pointer">
+              {t("Review requests")}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Numbers */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Stat label={t("Headcount")} value={active.length} note={t("Active employees")} onClick={() => goTo('employees')} />
+        <Stat label={t("On shift now")} value={onShift.length} note={t("{v0}% of the team", { v0: active.length ? Math.round((onShift.length / active.length) * 100) : 0 })} onClick={() => goTo('attendance')} />
+        <Stat label={t("Waiting for you")} value={waiting.length} note={t("Requests to decide")} onClick={waiting.length ? () => goTo(waiting[0].tab) : null} />
         {can(role, 'viewSalaries') ? (
-          <Kpi label={t("Monthly payroll")} value={formatMoney(payroll)} note={t("Salaries + allowances")} icon={<Coins className="w-5 h-5" />} tone="ink" onClick={() => goTo('payroll')} />
+          <Stat label={t("Monthly payroll")} value={formatMoney(payroll)} note={t("Salaries + allowances")} onClick={() => goTo('payroll')} />
         ) : (
-          <Kpi label={t("Document requests")} value={pendingDocs} note={t("Waiting for HR")} icon={<FileText className="w-5 h-5" />} tone="ink" />
+          <Stat label={t("Coming up")} value={coming.length} note={t("Events and birthdays")} onClick={() => goTo('calendar')} />
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="card p-6 space-y-4">
-          <div className="flex justify-between items-center border-b border-ink-100 pb-3">
-            <h3 className="font-display font-semibold text-[15px] text-ink-900 flex items-center gap-2">
-              <PieChart className="w-4 h-4 text-brand-600" />{' '}{t("Team by department")}
-            </h3>
-            <span className="text-xs font-mono text-ink-400">{total}{' '}{t("people")}</span>
-          </div>
-          {total === 0 ? (
-            <p className="text-center text-xs text-ink-400 py-8">{t("No employees yet.")}</p>
-          ) : (
-            <div className="flex flex-col xl:flex-row items-center justify-around gap-6 pt-2">
-              <div className="relative w-40 h-40 flex items-center justify-center shrink-0">
-                <svg viewBox="0 0 36 36" className="w-36 h-36 -rotate-90" role="img" aria-label={t("Employees by department")}>
-                  <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="var(--color-cream-200)" strokeWidth="4.5" />
-                  {slices.map((s) => (
-                    <circle key={s.dept} cx="18" cy="18" r="15.915" fill="transparent" stroke={s.color} strokeWidth="4.5" strokeLinecap="butt" strokeDasharray={s.dash} strokeDashoffset={s.offset} />
-                  ))}
-                </svg>
-                <div className="absolute flex flex-col items-center">
-                  <span className="font-display text-3xl font-semibold text-ink-900">{total}</span>
-                  <span className="text-[11px] text-ink-500 font-display italic">{t("people")}</span>
-                </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div className="lg:col-span-2 space-y-6">
+          <Panel title={t("Waiting for you")} right={waiting.length > 0 && <span className="text-xs text-ink-500">{waiting.length}</span>}>
+            {waiting.length === 0 ? (
+              <div className="px-5 py-10 text-center space-y-2">
+                <CheckCircle2 className="w-7 h-7 mx-auto text-brand-500" />
+                <p className="font-semibold text-ink-800">{t("You're all caught up")}</p>
+                <p className="text-xs text-ink-500">{t("New leave, advance and letter requests will show here.")}</p>
               </div>
-              <div className="space-y-2 flex-1 w-full text-xs">
-                {slices.map((s) => (
-                  <div key={s.dept} className="flex items-center justify-between">
-                    <span className="flex items-center gap-2 text-ink-700 font-medium">
-                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
-                      {t(s.dept)}
-                    </span>
-                    <span className="font-mono text-ink-500 whitespace-nowrap ps-3">
-                      <strong className="text-ink-800">{s.count}</strong> ({s.percent}%)
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+            ) : (
+              <ul className="text-sm">
+                {waiting.slice(0, 6).map(({ key, row, what, tab }) => {
+                  const person = byId.get(String(row.employee_id));
+                  return (
+                    <li key={key} className="flex items-center gap-3 px-5 py-3 border-b border-ink-100 last:border-0">
+                      <Avatar url={person?.avatar} name={row.employee_name || person?.name} className="h-9 w-9 rounded-full text-xs" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-ink-900 truncate">{row.employee_name || person?.name}</p>
+                        <p className="text-xs text-ink-500 truncate">{what}</p>
+                      </div>
+                      <span className="hidden sm:block text-xs text-ink-400 whitespace-nowrap">{shortDate(row.created_at)}</span>
+                      <button onClick={() => goTo(tab)} className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-ink-300 text-ink-700 hover:bg-ink-50 cursor-pointer">
+                        {t("Review")}
+                      </button>
+                    </li>
+                  );
+                })}
+                {waiting.length > 6 && <li className="px-5 py-3 text-xs text-ink-500">{t("And {v0} more", { v0: waiting.length - 6 })}</li>}
+              </ul>
+            )}
+          </Panel>
+
+          <Panel
+            title={t("Today")}
+            right={
+              <button onClick={() => goTo('attendance')} className="text-xs font-semibold text-brand-700 hover:text-brand-800 cursor-pointer">
+                {t("Attendance")}
+              </button>
+            }
+          >
+            {active.length === 0 ? (
+              <p className="px-5 py-10 text-center text-xs text-ink-500">{t("No employees yet.")}</p>
+            ) : (
+              <ul className="grid xl:grid-cols-2 text-sm">
+                {active.slice(0, 10).map((e) => {
+                  const log = logs.get(String(e.id));
+                  const state = log?.clock_in && !log?.clock_out ? 'on' : log?.clock_in ? 'done' : 'out';
+                  return (
+                    <li key={e.id} className="border-b border-ink-100 xl:odd:border-e">
+                      <button onClick={() => onPerson(e)} className="w-full flex items-center gap-3 px-5 py-3 text-start hover:bg-cream-50 cursor-pointer">
+                        <Avatar url={e.avatar} name={e.name} className="h-9 w-9 rounded-full text-xs" />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-ink-900 truncate">{e.name}</p>
+                          <p className="text-xs text-ink-500 truncate">{e.role || t(e.department || 'Other')}</p>
+                        </div>
+                        <span
+                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${
+                            state === 'on' ? 'bg-sage-50 text-sage-700' : 'bg-sand-50 text-sand-700'
+                          }`}
+                        >
+                          {state === 'on' ? t("In since {v0}", { v0: clock(log.clock_in) }) : state === 'done' ? t("Finished") : t("Not in")}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Panel>
         </div>
 
-        <div className="card p-6 space-y-4">
-          <div className="flex justify-between items-center border-b border-ink-100 pb-3">
-            <h3 className="font-display font-semibold text-[15px] text-ink-900 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-sage-600" />{' '}{t("Attendance today")}
-            </h3>
-            <span className="text-xs font-mono text-sage-700 font-bold bg-sage-50 px-2.5 py-0.5 rounded-full">{rate}{t("% on shift")}</span>
-          </div>
-          <div className="space-y-4 pt-2 text-xs">
-            {[
-              { label: t("On shift"), value: present, pct: rate, color: 'bg-sage-500' },
-              { label: t("Not clocked in / clocked out"), value: Math.max(0, total - present), pct: 100 - rate, color: 'bg-sand-300' }
-            ].map((row) => (
-              <div key={row.label}>
-                <div className="flex justify-between text-ink-600 mb-1 font-medium">
-                  <span>{row.label}</span>
-                  <span className="font-bold text-ink-900">
-                    {row.value} / {total}
-                  </span>
+        <div className="space-y-6">
+          {showChecklist && (
+            <Panel
+              title={t("Getting started")}
+              right={
+                <button onClick={hide} aria-label={t("Hide")} title={t("Hide")} className="p-1 text-ink-400 hover:text-ink-700 cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              }
+            >
+              <div className="px-5 pt-4">
+                <div className="flex justify-between text-xs text-ink-500 mb-1.5">
+                  <span>{t("{v0} of {v1} done", { v0: doneCount, v1: steps.length })}</span>
                 </div>
-                <div className="w-full h-2 bg-ink-100 rounded-full overflow-hidden">
-                  <div className={`h-full ${row.color} rounded-full transition-all duration-500`} style={{ width: `${total ? row.pct : 0}%` }} />
+                <div className="h-1.5 rounded-full bg-ink-100 overflow-hidden">
+                  <div className="h-full bg-brand-600 rounded-full transition-all" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
                 </div>
               </div>
-            ))}
-          </div>
+              <ul className="p-2">
+                {steps.map((step) => (
+                  <li key={step.label}>
+                    <button
+                      onClick={step.go}
+                      disabled={step.done}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-start text-sm enabled:hover:bg-cream-50 enabled:cursor-pointer"
+                    >
+                      {step.done ? <CheckCircle2 className="w-4 h-4 text-brand-600 shrink-0" /> : <Circle className="w-4 h-4 text-ink-300 shrink-0" />}
+                      <span className={step.done ? 'text-ink-400 line-through' : 'text-ink-800 font-medium'}>{step.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+
+          <Panel
+            title={t("Coming up")}
+            right={
+              <button onClick={() => goTo('calendar')} className="text-xs font-semibold text-brand-700 hover:text-brand-800 cursor-pointer">
+                {t("Calendar")}
+              </button>
+            }
+          >
+            {coming.length === 0 ? (
+              <p className="px-5 py-8 text-center text-xs text-ink-500">{t("No events or birthdays in the next 30 days.")}</p>
+            ) : (
+              <ul className="text-sm">
+                {coming.map((item) => (
+                  <li key={item.key} className="flex items-center gap-3 px-5 py-3 border-b border-ink-100 last:border-0">
+                    <div className="w-11 shrink-0 rounded-lg border border-ink-200 text-center py-1 bg-white">
+                      <p className="text-[10px] uppercase text-brand-700 font-semibold leading-none">
+                        {new Date(`${item.date}T00:00`).toLocaleDateString(LOCALE, { month: 'short' })}
+                      </p>
+                      <p className="text-base font-semibold text-ink-900 leading-tight">{Number(item.date.slice(8, 10))}</p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-ink-900 truncate">{item.title}</p>
+                      <p className="text-xs text-ink-500 flex items-center gap-1.5">
+                        <item.icon className="w-3 h-3" /> {item.sub}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          <Panel title={t("Team by department")}>
+            {departments.length === 0 ? (
+              <p className="px-5 py-8 text-center text-xs text-ink-500">{t("No employees yet.")}</p>
+            ) : (
+              <ul className="px-5 py-4 space-y-3">
+                {departments.map(([dept, count]) => (
+                  <li key={dept}>
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="text-ink-700 font-medium">{t(dept)}</span>
+                      <span className="text-ink-500 tabular-nums">{count}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-ink-100 overflow-hidden">
+                      <div className="h-full bg-brand-600 rounded-full" style={{ width: `${(count / biggest) * 100}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
         </div>
       </div>
     </div>

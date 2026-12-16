@@ -4,6 +4,7 @@ import { AlertTriangle, Building2, Check, CheckCircle2, KeyRound, Lock, Mail, Sh
 import { supabase } from '../lib/supabase';
 import { COMPANY } from '../lib/config';
 import { clearPasswordLink } from './passwordLink';
+import { hasCompanyLink } from './companyLink';
 import { SERVER_UNREACHABLE, isNetworkError } from '../lib/errors';
 import { t } from '../i18n';
 import LanguageSwitch from '../i18n/LanguageSwitch';
@@ -88,6 +89,7 @@ function AuthCard({ icon, title, subtitle, children }) {
           {children}
           <p className="text-[11px] text-ink-400 pt-4 border-t border-ink-200 flex flex-wrap gap-x-3 gap-y-1">
             <span className="lg:hidden">{COMPANY.name}</span>
+            {!hasCompanyLink() && <Link to="/" className="hover:text-ink-700 underline">{t("About HR Workspace")}</Link>}
             <Link to="/privacy" className="hover:text-ink-700 underline">{t("Privacy policy")}</Link>
             <Link to="/terms" className="hover:text-ink-700 underline">{t("Terms of use")}</Link>
           </p>
