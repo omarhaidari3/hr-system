@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarCheck, CalendarDays, ChevronRight, Clock, FileCheck2, FileText, HandCoins, Printer, Wallet } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { formatMoney } from '../lib/config';
+import { formatMoney, hasReceipt } from '../lib/config';
 import { formatDate, formatDuration, formatTime, getLocalDateString } from '../lib/dates';
 import { useToast } from '../components/toastContext';
 import { Card, StatusBadge } from '../components/ui';
@@ -111,7 +111,7 @@ function ShiftCard({ profile, data }) {
   );
 }
 
-export default function HomeTab({ profile, data, onOpen, onPrint, onPayslip }) {
+export default function HomeTab({ profile, data, onOpen, onPrint, onPayslip, onReceipt }) {
   const { documents, punches, leaveRequests, generalRequests, events, payslips = [] } = data;
 
   return (
@@ -244,7 +244,14 @@ export default function HomeTab({ profile, data, onOpen, onPrint, onPayslip }) {
                       </p>
                       <span className="text-[10px] text-ink-400">{g.details}</span>
                     </div>
-                    <StatusBadge status={g.status} />
+                    <div className="flex items-center gap-2 shrink-0">
+                      {hasReceipt(g) && (
+                        <button onClick={() => onReceipt(g)} className={`${buttonClass.secondary} !py-1 !px-2 text-[11px]`}>
+                          <Printer className="w-3 h-3" /> {t("Receipt")}
+                        </button>
+                      )}
+                      <StatusBadge status={g.status} />
+                    </div>
                   </div>
                 ))}
               </>

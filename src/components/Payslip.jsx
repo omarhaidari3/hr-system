@@ -1,10 +1,11 @@
 import { COMPANY, CURRENCY } from '../lib/config';
+import { PaperFooter, PaperHeader, PaperSheet, SignOff } from './Paper';
 import { periodLabel } from '../lib/workCalendar';
 
 const money = (v) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // The printable payslip. `slip` is a payslips row (or a preview with the same shape).
-export default function Payslip({ slip, draft = false }) {
+export default function Payslip({ slip, draft = false, settings }) {
   const lines = Array.isArray(slip.lines) ? slip.lines : [];
   const earnings = lines.filter((l) => l.type === 'earning');
   const deductions = lines.filter((l) => l.type === 'deduction');
@@ -13,22 +14,17 @@ export default function Payslip({ slip, draft = false }) {
   const issued = slip.created_at ? new Date(slip.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
 
   return (
-    <div dir="ltr" lang="en" className="print-area relative p-7 sm:p-10 bg-white border border-ink-200 rounded-md text-ink-800 text-[12.5px] leading-relaxed space-y-6">
-      <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-brand-700" style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />
-      <header className="flex flex-wrap justify-between items-start gap-4 border-b-2 border-ink-800 pb-4">
-        <div className="flex items-center gap-3">
-          {COMPANY.logo_url && <img src={COMPANY.logo_url} alt="" className="h-12 w-12 object-contain shrink-0" />}
-          <div>
-            <h2 className="font-display text-2xl font-semibold text-brand-800">{COMPANY.name}</h2>
-            <p className="text-[11px] text-ink-500">{COMPANY.address}</p>
-          </div>
-        </div>
-        <div className="text-end">
-          <p className="font-display text-xl text-ink-900">Payslip</p>
-          <p className="font-mono text-ink-600">{periodLabel(slip.period, 'en-GB')}</p>
-          {draft && <span className="inline-block mt-1.5 -rotate-3 border-2 border-sand-500 text-sand-700 font-mono text-[11px] px-2 py-0.5 rounded-sm">PREVIEW · NOT ISSUED</span>}
-        </div>
-      </header>
+    <PaperSheet settings={settings} className="text-[12.5px] space-y-6">
+      <PaperHeader
+        settings={settings}
+        right={
+          <>
+            <p className="font-display text-xl text-ink-900">Payslip</p>
+            <p className="font-mono text-ink-600">{periodLabel(slip.period, 'en-GB')}</p>
+            {draft && <span className="inline-block mt-1.5 border border-sand-400 bg-sand-50 text-sand-800 text-[11px] font-semibold px-2 py-0.5 rounded-md">PREVIEW · NOT ISSUED</span>}
+          </>
+        }
+      />
 
       <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2">
         {[
@@ -87,9 +83,11 @@ export default function Payslip({ slip, draft = false }) {
         </div>
       </div>
 
-      <p className="text-[10.5px] text-ink-400 border-t border-ink-200 pt-3">
+      <SignOff settings={settings} final={!draft} />
+
+      <PaperFooter settings={settings}>
         This payslip was produced by the {COMPANY.name} HR system. Please tell HR within 7 days if anything looks wrong.
-      </p>
-    </div>
+      </PaperFooter>
+    </PaperSheet>
   );
 }

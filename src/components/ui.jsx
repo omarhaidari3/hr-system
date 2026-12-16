@@ -5,7 +5,7 @@ import { t } from '../i18n';
 
 // ---- Shared style strings -------------------------------------------------
 export const inputClass =
-  'w-full bg-white border border-ink-300 rounded-md px-3 py-2.5 text-ink-800 placeholder:text-ink-300 outline-none transition-colors focus:border-brand-600 focus:shadow-[inset_0_-2px_0_var(--color-brand-600)]';
+  'w-full bg-white border border-ink-300 rounded-lg px-3 py-2.5 text-ink-800 placeholder:text-ink-400 outline-none transition-shadow shadow-xs focus:border-brand-500 focus:ring-4 focus:ring-brand-100';
 
 export const tableClass = 'w-full text-start border-collapse text-ink-600 min-w-[700px]';
 export const theadRowClass = 'border-b-2 border-ink-800/80 bg-cream-100 text-[11px] font-semibold text-ink-700';

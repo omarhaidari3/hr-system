@@ -316,7 +316,7 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
         {/* Left: steps and live preview */}
         <aside className="relative p-6 text-cream-50 bg-brand-800 texture-linen brand-panel flex flex-col gap-6">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.16em] text-sand-300/80">{isNew ? t("New team member") : t("Edit team member")}</p>
+            <p className="text-[10px] uppercase tracking-[0.16em] text-white/60">{isNew ? t("New team member") : t("Edit team member")}</p>
             <h2 className="font-display text-2xl font-semibold mt-1">{isNew ? t("Add a member") : t("Update details")}</h2>
           </div>
 

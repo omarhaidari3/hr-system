@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { COMPANY } from '../../lib/config';
 import {
   BRAND_PRESETS,
+  CLASSIC_THEME,
   DEFAULT_THEME,
   THEME_BACKGROUNDS,
   THEME_CORNERS,
@@ -15,6 +16,10 @@ import {
   isHexColor,
   normalizeTheme
 } from '../../lib/brand';
+import { SLUG_PATTERN, slugify } from '../../auth/companyLink';
+import { paperSettings } from '../../lib/paper';
+import CompanyLinkCard from './CompanyLinkCard';
+import PapersCard from './PapersCard';
 import { useToast } from '../../components/toastContext';
 import { Card, Field, inputClass } from '../../components/ui';
 import { buttonClass } from '../../components/styles';
@@ -46,6 +51,8 @@ export default function CompanyTab() {
     brand_color: COMPANY.brand_color || BRAND_PRESETS[0]
   });
   const [theme, setTheme] = useState(() => normalizeTheme(COMPANY.theme));
+  const [slug, setSlug] = useState(() => COMPANY.slug || slugify(COMPANY.name));
+  const [papers, setPapers] = useState(() => paperSettings(COMPANY.documents));
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -70,6 +77,7 @@ export default function CompanyTab() {
   const pickColor = (color) => set('brand_color', color);
   const changeTheme = (key, value) => setTheme((current) => ({ ...current, [key]: value }));
   const resetTheme = () => setTheme(DEFAULT_THEME);
+  const classicTheme = () => setTheme(CLASSIC_THEME);
 
   const uploadLogo = async (e) => {
     const file = e.target.files?.[0];
@@ -96,9 +104,21 @@ export default function CompanyTab() {
     values.logo_url = form.logo_url || null;
     values.brand_color = form.brand_color.toUpperCase();
     values.theme = theme;
+    if (slug && !SLUG_PATTERN.test(slug)) {
+      setBusy(false);
+      return showToast(t("Fix the sign-in link first."), 'error');
+    }
+    values.slug = slug || null;
+    values.documents = {
+      ...papers,
+      signer_name: papers.signer_name.trim(),
+      signer_title: papers.signer_title.trim(),
+      footer: papers.footer.trim()
+    };
     const { error } = await supabase.from('companies').update(values).eq('id', COMPANY.id);
     if (error) {
       setBusy(false);
+      if (error.code === '23505') return showToast(t("Another company already uses this sign-in link. Pick a different one."), 'error');
       return showToast(error.message, 'error');
     }
     COMPANY.theme = theme; // so leaving the page keeps the new look until the reload
@@ -108,7 +128,7 @@ export default function CompanyTab() {
   };
 
   return (
-    <form onSubmit={save} className="grid gap-6 lg:grid-cols-[1fr_340px] items-start text-xs">
+    <form onSubmit={save} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] items-start text-xs">
       <div className="space-y-6">
         <Card title={t("Company details")} icon={<Building2 className="w-4 h-4" />}>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -127,9 +147,14 @@ export default function CompanyTab() {
           title={t("Design")}
           icon={<Paintbrush className="w-4 h-4" />}
           right={
-            <button type="button" onClick={resetTheme} className="flex items-center gap-1 text-[11px] text-ink-500 hover:text-brand-700 cursor-pointer">
-              <RotateCcw className="w-3 h-3" /> {t("Back to the original look")}
-            </button>
+            <span className="flex items-center gap-3">
+              <button type="button" onClick={classicTheme} className="text-[11px] text-ink-500 hover:text-brand-700 cursor-pointer">
+                {t("Classic paper style")}
+              </button>
+              <button type="button" onClick={resetTheme} className="flex items-center gap-1 text-[11px] text-ink-500 hover:text-brand-700 cursor-pointer">
+                <RotateCcw className="w-3 h-3" /> {t("Default look")}
+              </button>
+            </span>
           }
         >
           <div className="space-y-6">
@@ -192,9 +217,11 @@ export default function CompanyTab() {
             <p className="text-[10px] text-ink-400">{t("Everyone in your company sees this design. Changes show straight away; save to keep them.")}</p>
           </div>
         </Card>
+
+        <PapersCard papers={papers} onChange={setPapers} />
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-6 lg:sticky lg:top-4">
         <Card title={t("Logo and colour")} icon={<Palette className="w-4 h-4" />}>
           <div className="space-y-5">
             <div className="flex items-center gap-4">
@@ -251,6 +278,8 @@ export default function CompanyTab() {
             </div>
           </div>
         </Card>
+
+        <CompanyLinkCard slug={slug} onChange={setSlug} saved={Boolean(COMPANY.slug) && slug === COMPANY.slug} />
 
         <button type="submit" disabled={busy || uploading} className={`${buttonClass.primary} w-full justify-center`}>
           {busy ? t("Saving...") : t("Save company details")}

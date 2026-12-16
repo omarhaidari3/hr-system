@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { Printer, ReceiptText } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { formatMoney } from '../../lib/config';
+import { formatMoney, hasReceipt } from '../../lib/config';
+import AdvanceReceipt from '../../components/AdvanceReceipt';
 import { formatDate } from '../../lib/dates';
 import { useToast } from '../../components/toastContext';
-import { EmptyRow, StatusBadge, tableClass, theadRowClass } from '../../components/ui';
+import { EmptyRow, Modal, StatusBadge, tableClass, theadRowClass } from '../../components/ui';
 import { notifyEmployee } from '../useManagementData';
 import { t } from '../../i18n';
 
@@ -12,13 +14,14 @@ export default function RequestsTab({ data }) {
   const showToast = useToast();
   const [filter, setFilter] = useState('Pending');
   const [busyId, setBusyId] = useState(null);
+  const [receipt, setReceipt] = useState(null);
   const { generalRequests, employeesById } = data;
   const rows = filter === 'all' ? generalRequests : generalRequests.filter((r) => r.status === filter);
   const pendingTotal = generalRequests.filter((r) => r.status === 'Pending').reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0);
 
   const decide = async (req, status) => {
     setBusyId(req.id);
-    const { error } = await supabase.from('general_requests').update({ status }).eq('id', req.id).eq('status', 'Pending');
+    const { error } = await supabase.from('general_requests').update({ status, decided_at: new Date().toISOString() }).eq('id', req.id).eq('status', 'Pending');
     if (error) {
       setBusyId(null);
       return showToast(error.message, 'error');
@@ -67,7 +70,7 @@ export default function RequestsTab({ data }) {
           </thead>
           <tbody className="divide-y divide-cream-300">
             {rows.length === 0 ? (
-              <EmptyRow colSpan={7}>{filter === 'Pending' ? t("No requests waiting. 🎉") : t("Nothing here.")}</EmptyRow>
+              <EmptyRow colSpan={7}>{filter === 'Pending' ? t("No requests waiting.") : t("Nothing here.")}</EmptyRow>
             ) : (
               rows.map((req) => {
                 const emp = employeesById.get(String(req.employee_id));
@@ -85,6 +88,14 @@ export default function RequestsTab({ data }) {
                       <StatusBadge status={req.status} />
                     </td>
                     <td className="p-3.5 text-end whitespace-nowrap space-x-2">
+                      {hasReceipt(req) && (
+                        <button
+                          onClick={() => setReceipt(req)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-ink-700 bg-white border border-ink-300 hover:bg-cream-100 transition cursor-pointer"
+                        >
+                          <ReceiptText className="w-3.5 h-3.5" /> {t("Receipt")}
+                        </button>
+                      )}
                       {req.status === 'Pending' && (
                         <>
                           <button
@@ -111,6 +122,22 @@ export default function RequestsTab({ data }) {
           </tbody>
         </table>
       </div>
+
+      {receipt && (
+        <Modal
+          title={t("Payment receipt · {v0}", { v0: receipt.employee_name })}
+          subtitle={t("Print it, then have the employee sign when they receive the money.")}
+          onClose={() => setReceipt(null)}
+          size="xl"
+          actions={
+            <button onClick={() => window.print()} className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-cream-50 border border-brand-800 rounded-md font-semibold flex items-center gap-2 cursor-pointer">
+              <Printer className="w-4 h-4" /> {t("Print / Save PDF")}
+            </button>
+          }
+        >
+          <AdvanceReceipt req={receipt} employee={employeesById.get(String(receipt.employee_id))} />
+        </Modal>
+      )}
     </div>
   );
 }

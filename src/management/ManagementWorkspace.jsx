@@ -213,13 +213,13 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
                 <img src={COMPANY.logo_url} alt="" className="max-h-full max-w-full object-contain" />
               </div>
             ) : (
-              <div className="h-10 w-10 shrink-0 rounded-full border-2 border-sand-300/80 outline outline-1 outline-offset-2 outline-sand-300/40 flex items-center justify-center text-sand-200 -rotate-6">
+              <div className="h-10 w-10 shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-white">
                 <Shield className="w-5 h-5" />
               </div>
             )}
             <div className={`leading-tight ${hideWhenMini}`}>
               <span className="font-display text-[15px] font-semibold text-cream-50 block">{COMPANY.name}</span>
-              <span className="text-[11px] text-sand-200/80">{t("Staff office")}</span>
+              <span className="text-[11px] text-white/60">{t("Staff office")}</span>
             </div>
           </div>
           <button onClick={() => setMenuOpen(false)} aria-label={t("Close menu")} className="md:hidden p-1.5 text-cream-200">
@@ -243,7 +243,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
                 <Avatar url={profile.avatar} name={profile.name} className="h-10 w-10 rounded-xl text-xs" />
                 <div className="min-w-0">
                   <h4 className="text-xs font-semibold text-cream-50 truncate">{profile.name}</h4>
-                  <p className="text-[10px] text-sand-300/80 truncate">{roleLabel(role)}</p>
+                  <p className="text-[10px] text-white/60 truncate">{roleLabel(role)}</p>
                 </div>
               </div>
               <div className="flex">
@@ -257,7 +257,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
             </div>
             <button
               onClick={onSwitchToEmployeeView}
-              className="w-full px-2.5 py-2 rounded-md bg-sand-300 text-brand-900 border border-sand-500 hover:bg-sand-200 font-semibold text-[11px] cursor-pointer transition-colors"
+              className="w-full px-2.5 py-2 rounded-md bg-white/10 text-white border border-white/20 hover:bg-white/20 font-semibold text-[11px] cursor-pointer transition-colors"
             >
               {t("My employee view · clock in, leave →")}
             </button>
@@ -267,7 +267,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
         <nav className={`flex-1 overflow-y-auto py-1 space-y-5 text-xs font-medium ${mini ? 'md:px-3' : ''} px-4`}>
           {sections.map((section) => (
             <div key={section} className="space-y-1">
-              <span className={`px-3 pb-1 font-display italic text-[13px] text-sand-200/70 block ${hideWhenMini}`}>{section}</span>
+              <span className={`px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-white/45 block ${hideWhenMini}`}>{section}</span>
               {mini && <span className="hidden md:block mx-3 mb-2 border-t border-white/10" />}
               {NAV.filter((n) => n.section === section).map(({ id, label, icon: Icon, count, badge }) => (
                 <button
@@ -281,15 +281,15 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
                     tab === id ? 'bg-cream-50 text-brand-800 font-semibold' : 'text-cream-200/85 hover:bg-white/[0.07] hover:text-white'
                   }`}
                 >
-                  {tab === id && <span className={`absolute top-2 bottom-2 w-1 rounded-e-full bg-sand-300 ${mini ? '-start-3' : '-start-4'}`} />}
+                  {tab === id && <span className={`absolute top-2 bottom-2 w-1 rounded-e-full bg-white ${mini ? '-start-3' : '-start-4'}`} />}
                   <span className="flex items-center gap-3">
-                    <Icon className={`w-4 h-4 shrink-0 ${tab === id ? 'text-brand-600' : 'text-sand-300/80'}`} /> <span className={hideWhenMini}>{label}</span>
+                    <Icon className={`w-4 h-4 shrink-0 ${tab === id ? 'text-brand-600' : 'text-white/60'}`} /> <span className={hideWhenMini}>{label}</span>
                   </span>
                   {badge > 0 ? (
                     mini ? (
-                      <span className="hidden md:block absolute top-1.5 end-2.5 h-2 w-2 rounded-full bg-sand-300 ring-2 ring-brand-900" />
+                      <span className="hidden md:block absolute top-1.5 end-2.5 h-2 w-2 rounded-full bg-white ring-2 ring-brand-900" />
                     ) : (
-                      <span className="text-[10px] min-w-5 text-center bg-sand-300 text-brand-900 px-1.5 py-0.5 rounded-sm font-mono font-medium">{badge}</span>
+                      <span className="text-[10px] min-w-5 text-center bg-white/15 text-white px-1.5 py-0.5 rounded-full font-medium">{badge}</span>
                     )
                   ) : count !== undefined && !mini ? (
                     <span className={`text-[10px] px-2 py-0.5 rounded-full tabular-nums ${tab === id ? 'bg-brand-50 text-brand-700' : 'bg-white/10 text-cream-200'}`}>{count}</span>

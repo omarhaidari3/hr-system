@@ -53,7 +53,7 @@ export default function LeavesTab({ data, profile }) {
           </thead>
           <tbody className="divide-y divide-cream-300">
             {rows.length === 0 ? (
-              <EmptyRow colSpan={7}>{filter === 'Pending' ? t("No leave requests waiting. 🎉") : t("Nothing here.")}</EmptyRow>
+              <EmptyRow colSpan={7}>{filter === 'Pending' ? t("No leave requests waiting.") : t("Nothing here.")}</EmptyRow>
             ) : (
               rows.map((req) => {
                 const emp = employeesById.get(String(req.employee_id));

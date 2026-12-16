@@ -17,7 +17,7 @@ const SHADES = {
 export const isHexColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value || ''));
 
 // Ready-made colours to pick from (the first is the app's own).
-export const BRAND_PRESETS = ['#A52A2A', '#1F4E79', '#0F766E', '#4D7C0F', '#B45309', '#6D28D9', '#BE185D', '#334155'];
+export const BRAND_PRESETS = ['#1F5FAD', '#0F766E', '#334155', '#4338CA', '#A52A2A', '#B45309', '#4D7C0F', '#BE185D'];
 
 export function applyBrand(color) {
   const root = document.documentElement.style;
@@ -42,147 +42,42 @@ const scale = (hexes) => Object.fromEntries(SHADE_KEYS.map((k, i) => [k, hexes[i
 const ARABIC_SANS = '"IBM Plex Sans Arabic"';
 const ARABIC_SERIF = '"Noto Naskh Arabic Variable"';
 
+// The first choice of each list is the app's own look (set in index.css).
+// "Classic" brings back the earlier paper-and-ink style.
+const PLEX = `"IBM Plex Sans Variable", ${ARABIC_SANS}, ui-sans-serif, system-ui, sans-serif`;
 export const THEME_FONTS = [
-  {
-    id: 'classic',
-    label: 'Classic',
-    sans: null,
-    display: null,
-    sample: '"Source Serif 4 Variable", serif'
-  },
-  {
-    id: 'modern',
-    label: 'Modern',
-    sans: `"Inter Variable", ${ARABIC_SANS}, ui-sans-serif, system-ui, sans-serif`,
-    display: `"Inter Variable", ${ARABIC_SANS}, ui-sans-serif, sans-serif`,
-    sample: '"Inter Variable", sans-serif'
-  },
-  {
-    id: 'friendly',
-    label: 'Friendly',
-    sans: `"Nunito Variable", ${ARABIC_SANS}, ui-rounded, system-ui, sans-serif`,
-    display: `"Nunito Variable", ${ARABIC_SANS}, ui-rounded, sans-serif`,
-    sample: '"Nunito Variable", sans-serif'
-  },
-  {
-    id: 'elegant',
-    label: 'Elegant',
-    sans: `"Inter Variable", ${ARABIC_SANS}, ui-sans-serif, system-ui, sans-serif`,
-    display: `"Playfair Display Variable", ${ARABIC_SERIF}, Georgia, serif`,
-    sample: '"Playfair Display Variable", serif'
-  },
-  {
-    id: 'simple',
-    label: 'Simple',
-    sans: `system-ui, ${ARABIC_SANS}, "Segoe UI", Roboto, sans-serif`,
-    display: `system-ui, ${ARABIC_SANS}, "Segoe UI", Roboto, sans-serif`,
-    sample: 'system-ui, sans-serif'
-  }
+  { id: 'modern', label: 'Modern', sans: null, display: null, mono: null, sample: '"Inter Variable", sans-serif' },
+  { id: 'classic', label: 'Classic', sans: PLEX, display: `"Source Serif 4 Variable", ${ARABIC_SERIF}, ui-serif, Georgia, serif`, mono: `"IBM Plex Mono", ${ARABIC_SANS}, ui-monospace, monospace`, sample: '"Source Serif 4 Variable", serif' },
+  { id: 'friendly', label: 'Friendly', sans: `"Nunito Variable", ${ARABIC_SANS}, ui-rounded, system-ui, sans-serif`, display: `"Nunito Variable", ${ARABIC_SANS}, ui-rounded, sans-serif`, mono: `"Nunito Variable", ${ARABIC_SANS}, sans-serif`, sample: '"Nunito Variable", sans-serif' },
+  { id: 'elegant', label: 'Elegant', sans: null, display: `"Playfair Display Variable", ${ARABIC_SERIF}, Georgia, serif`, mono: null, sample: '"Playfair Display Variable", serif' },
+  { id: 'plex', label: 'Technical', sans: PLEX, display: PLEX, mono: null, sample: '"IBM Plex Sans Variable", sans-serif' },
+  { id: 'simple', label: 'Simple', sans: `system-ui, ${ARABIC_SANS}, "Segoe UI", Roboto, sans-serif`, display: `system-ui, ${ARABIC_SANS}, "Segoe UI", Roboto, sans-serif`, mono: `system-ui, ${ARABIC_SANS}, "Segoe UI", Roboto, sans-serif`, sample: 'system-ui, sans-serif' }
 ];
 
-// Text and line colours (the "ink" shades). null = the app's own warm brown.
+// Text and line colours (the "ink" shades). null = the app's own cool grey.
 export const THEME_TEXT = [
-  { id: 'warm', label: 'Warm brown', swatch: '#342e28', shades: null },
-  {
-    id: 'stone',
-    label: 'Stone',
-    swatch: '#292524',
-    shades: scale(['#fafaf9', '#f5f5f4', '#e7e5e4', '#d6d3d1', '#a8a29e', '#78716c', '#57534e', '#44403c', '#292524', '#1c1917', '#0c0a09'])
-  },
-  {
-    id: 'neutral',
-    label: 'Neutral grey',
-    swatch: '#262626',
-    shades: scale(['#fafafa', '#f5f5f5', '#e5e5e5', '#d4d4d4', '#a3a3a3', '#737373', '#525252', '#404040', '#262626', '#171717', '#0a0a0a'])
-  },
-  {
-    id: 'cool',
-    label: 'Cool grey',
-    swatch: '#1f2937',
-    shades: scale(['#f9fafb', '#f3f4f6', '#e5e7eb', '#d1d5db', '#9ca3af', '#6b7280', '#4b5563', '#374151', '#1f2937', '#111827', '#030712'])
-  },
-  {
-    id: 'slate',
-    label: 'Slate blue',
-    swatch: '#1e293b',
-    shades: scale(['#f8fafc', '#f1f5f9', '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b', '#475569', '#334155', '#1e293b', '#0f172a', '#020617'])
-  },
+  { id: 'cool', label: 'Cool grey', swatch: '#1d2939', shades: null },
+  { id: 'neutral', label: 'Neutral grey', swatch: '#262626', shades: scale(['#fafafa', '#f5f5f5', '#e5e5e5', '#d4d4d4', '#a3a3a3', '#737373', '#525252', '#404040', '#262626', '#171717', '#0a0a0a']) },
+  { id: 'slate', label: 'Slate blue', swatch: '#1e293b', shades: scale(['#f8fafc', '#f1f5f9', '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b', '#475569', '#334155', '#1e293b', '#0f172a', '#020617']) },
+  { id: 'stone', label: 'Stone', swatch: '#292524', shades: scale(['#fafaf9', '#f5f5f4', '#e7e5e4', '#d6d3d1', '#a8a29e', '#78716c', '#57534e', '#44403c', '#292524', '#1c1917', '#0c0a09']) },
+  { id: 'warm', label: 'Warm brown', swatch: '#342e28', shades: scale(['#f8f6f3', '#efebe6', '#e2dcd4', '#cbc2b7', '#a39889', '#7d7265', '#5f564b', '#4a423a', '#342e28', '#241f1b', '#15120f']) },
   { id: 'brand', label: 'Main colour', swatch: null, shades: 'brand' }
 ];
 
-// Page and card backgrounds (the "cream" shades). null = cream paper.
+// Page and card backgrounds (the "cream" shades). null = light grey page, white cards.
 export const THEME_BACKGROUNDS = [
-  { id: 'cream', label: 'Cream paper', shades: null, swatch: '#f2ebe2' },
-  {
-    id: 'white',
-    label: 'White',
-    shades: {
-      50: '#ffffff',
-      100: '#f7f7f7',
-      200: '#efefef',
-      300: '#e4e4e4',
-      400: '#d4d4d4'
-    },
-    swatch: '#ffffff'
-  },
-  {
-    id: 'grey',
-    label: 'Cool grey',
-    shades: {
-      50: '#ffffff',
-      100: '#f1f4f8',
-      200: '#e7ebf1',
-      300: '#dbe1e9',
-      400: '#c6cfdb'
-    },
-    swatch: '#e7ebf1'
-  },
-  {
-    id: 'mint',
-    label: 'Mint',
-    shades: {
-      50: '#fbfdfc',
-      100: '#eef5f1',
-      200: '#e3ede7',
-      300: '#d3e2d9',
-      400: '#bcd2c5'
-    },
-    swatch: '#e3ede7'
-  },
-  {
-    id: 'blush',
-    label: 'Blush',
-    shades: {
-      50: '#fffbfb',
-      100: '#f9f0ef',
-      200: '#f3e6e4',
-      300: '#e9d6d3',
-      400: '#dbc0bc'
-    },
-    swatch: '#f3e6e4'
-  }
+  { id: 'light', label: 'Light grey', shades: null, swatch: '#f5f6f8' },
+  { id: 'white', label: 'White', shades: { 50: '#ffffff', 100: '#ffffff', 200: '#f2f4f7', 300: '#e4e7ec', 400: '#d0d5dd' }, swatch: '#ffffff' },
+  { id: 'cream', label: 'Cream paper', shades: { 50: '#fcfaf7', 100: '#f7f2eb', 200: '#f2ebe2', 300: '#e8ddcf', 400: '#d9c9b6' }, swatch: '#f2ebe2' },
+  { id: 'mint', label: 'Mint', shades: { 50: '#fbfdfc', 100: '#eef5f1', 200: '#e3ede7', 300: '#d3e2d9', 400: '#bcd2c5' }, swatch: '#e3ede7' },
+  { id: 'blush', label: 'Blush', shades: { 50: '#fffbfb', 100: '#f9f0ef', 200: '#f3e6e4', 300: '#e9d6d3', 400: '#dbc0bc' }, swatch: '#f3e6e4' }
 ];
 
 export const THEME_CORNERS = [
-  { id: 'standard', label: 'Standard', radius: null, preview: '4px' },
-  {
-    id: 'sharp',
-    label: 'Sharp',
-    radius: ['0', '0', '0', '0', '0'],
-    preview: '0'
-  },
-  {
-    id: 'soft',
-    label: 'Soft',
-    radius: ['0.5rem', '0.625rem', '0.75rem', '1rem', '1.25rem'],
-    preview: '10px'
-  },
-  {
-    id: 'round',
-    label: 'Round',
-    radius: ['0.75rem', '1rem', '1.25rem', '1.5rem', '2rem'],
-    preview: '18px'
-  }
+  { id: 'standard', label: 'Standard', radius: null, preview: '8px' },
+  { id: 'small', label: 'Small', radius: ['0.25rem', '0.3rem', '0.375rem', '0.5rem', '0.625rem'], preview: '4px' },
+  { id: 'sharp', label: 'Sharp', radius: ['0', '0', '0', '0', '0'], preview: '0' },
+  { id: 'round', label: 'Round', radius: ['0.75rem', '1rem', '1.25rem', '1.5rem', '2rem'], preview: '18px' }
 ];
 const RADIUS_KEYS = ['md', 'lg', 'xl', '2xl', '3xl'];
 
@@ -193,15 +88,10 @@ export const THEME_PANELS = [
   { id: 'dark', label: 'Dark' }
 ];
 
-export const DEFAULT_THEME = {
-  font: 'classic',
-  text: 'warm',
-  background: 'cream',
-  corners: 'standard',
-  panel: 'brand',
-  texture: true,
-  underline: true
-};
+export const DEFAULT_THEME = { font: 'modern', text: 'cool', background: 'light', corners: 'standard', panel: 'brand', texture: false, underline: false };
+
+// The earlier paper-and-ink style, one click away.
+export const CLASSIC_THEME = { font: 'classic', text: 'warm', background: 'cream', corners: 'small', panel: 'brand', texture: true, underline: true };
 
 const pick = (list, id) => list.find((o) => o.id === id) || list[0];
 
@@ -213,8 +103,8 @@ export function normalizeTheme(theme) {
     background: pick(THEME_BACKGROUNDS, t.background).id,
     corners: pick(THEME_CORNERS, t.corners).id,
     panel: pick(THEME_PANELS, t.panel).id,
-    texture: t.texture !== false,
-    underline: t.underline !== false
+    texture: t.texture === true,
+    underline: t.underline === true
   };
 }
 
@@ -227,6 +117,7 @@ export function applyTheme(theme, brandColor) {
   const font = pick(THEME_FONTS, th.font);
   setOrClear('--font-sans', font.sans);
   setOrClear('--font-display', font.display);
+  setOrClear('--font-mono', font.mono);
 
   const text = pick(THEME_TEXT, th.text);
   const neutral = THEME_TEXT.find((o) => o.id === 'neutral').shades;

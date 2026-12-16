@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, Building2, CheckCircle2, KeyRound, Lock, Mail, Shield, User } from 'lucide-react';
+import { AlertTriangle, Building2, Check, CheckCircle2, KeyRound, Lock, Mail, Shield, User } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { COMPANY } from '../lib/config';
 import { clearPasswordLink } from './passwordLink';
@@ -9,9 +9,9 @@ import { t } from '../i18n';
 import LanguageSwitch from '../i18n/LanguageSwitch';
 
 const inputClass =
-  'w-full ps-10 pe-4 py-3 bg-white border border-ink-300 rounded-md text-ink-900 placeholder:text-ink-300 outline-none transition-colors focus:border-brand-600 focus:shadow-[inset_0_-2px_0_var(--color-brand-600)]';
+  'w-full ps-10 pe-4 py-3 bg-white border border-ink-300 rounded-lg text-ink-900 placeholder:text-ink-400 outline-none transition-shadow shadow-xs focus:border-brand-500 focus:ring-4 focus:ring-brand-100';
 const buttonClass =
-  'w-full py-3 rounded-md font-semibold text-cream-50 bg-brand-600 border border-brand-800 hover:bg-brand-700 shadow-[0_2px_0_var(--color-brand-900)] active:shadow-none active:translate-y-px disabled:opacity-60 transition-colors cursor-pointer';
+  'w-full py-3 rounded-lg font-semibold text-white bg-brand-600 border border-brand-600 hover:bg-brand-700 shadow-xs disabled:opacity-60 transition-colors cursor-pointer';
 
 const friendlyError = (message = '') => {
   if (isNetworkError({ message })) return SERVER_UNREACHABLE;
@@ -24,62 +24,64 @@ const friendlyError = (message = '') => {
   return message || t("Something went wrong. Please try again.");
 };
 
-const OFFICE_DESK = [
-  [t("Clock in & out"), t("every day")],
-  [t("Leave & time off"), 'approved by HR'],
-  [t("Official letters"), t("signed & stamped")],
-  [t("Advances & loans"), t("on request")]
-];
+const FEATURES = [t("Attendance and leave"), t("Payslips and official letters"), t("Salary advances and loans"), t("Team chat, calls and meetings")];
 
 // The company's initials, e.g. "Executive Enterprises LLC" -> "EE".
-const initials = COMPANY.name
-  .split(/\s+/)
-  .filter((w) => /^[A-Z]/.test(w) && !/^(LLC|LTD|INC|FZE|FZCO|CO)\.?$/i.test(w))
-  .slice(0, 2)
-  .map((w) => w[0])
-  .join('');
+// (Worked out on each render: a company sign-in link changes the name.)
+const companyInitials = () =>
+  COMPANY.name
+    .split(/\s+/)
+    .filter((w) => /^[A-Z]/.test(w) && !/^(LLC|LTD|INC|FZE|FZCO|CO)\.?$/i.test(w))
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('');
 
 function AuthCard({ icon, title, subtitle, children }) {
   return (
     <div className="min-h-screen w-full grid lg:grid-cols-[1fr_1fr] font-sans text-ink-800">
       {/* Letterhead panel */}
-      <aside className="relative hidden lg:flex flex-col justify-between p-12 xl:p-16 text-cream-100 bg-brand-800 texture-linen brand-panel">
-        <div className="flex items-center gap-4">
-          <div className="h-14 w-14 rounded-full border-2 border-sand-300/80 outline outline-1 outline-offset-[3px] outline-sand-300/40 flex items-center justify-center font-display text-xl text-sand-200 -rotate-6">
-            {initials || 'HR'}
-          </div>
+      <aside className="relative hidden lg:flex flex-col justify-between p-12 xl:p-16 text-white bg-brand-800 texture-linen brand-panel">
+        <div className="flex items-center gap-3">
+          {COMPANY.logo_url ? (
+            <img src={COMPANY.logo_url} alt="" className="h-12 w-12 rounded-lg bg-white p-1.5 object-contain" />
+          ) : (
+            <div className="h-12 w-12 rounded-lg bg-white/10 flex items-center justify-center text-base font-semibold">{companyInitials() || 'HR'}</div>
+          )}
           <div className="leading-snug">
-            <span className="font-display text-xl block text-cream-50">{COMPANY.name}</span>
-            <span className="text-xs text-sand-200/80">{t("Staff office")}</span>
+            <span className="text-lg font-semibold block">{COMPANY.name}</span>
+            <span className="text-xs text-white/60">{t("HR workspace")}</span>
           </div>
         </div>
 
-        <div className="max-w-md space-y-6">
-          <h2 className="font-display text-4xl xl:text-[2.75rem] leading-[1.15] text-cream-50">
-            {t("The front desk")}
-            <br />
-            {t("for everyone who works here.")}
-          </h2>
-          <ul className="font-mono text-[12.5px] text-cream-200/90 space-y-2.5">
-            {OFFICE_DESK.map(([what, how]) => (
-              <li key={what} className="flex items-baseline gap-2">
-                <span>{what}</span>
-                <span aria-hidden className="flex-1 border-b border-dotted border-cream-200/35 translate-y-[-3px]" />
-                <span className="text-sand-200">{how}</span>
+        <div className="max-w-md space-y-8">
+          <h2 className="font-display text-4xl xl:text-[2.6rem] font-semibold leading-[1.15] tracking-tight">{t("Everything your team needs from HR, in one place.")}</h2>
+          <ul className="space-y-3.5 text-sm text-white/80">
+            {FEATURES.map((feature) => (
+              <li key={feature} className="flex items-center gap-3">
+                <span className="h-6 w-6 shrink-0 rounded-full bg-white/10 flex items-center justify-center">
+                  <Check className="w-3.5 h-3.5" />
+                </span>
+                {feature}
               </li>
             ))}
           </ul>
         </div>
 
-        <p className="text-[11px] text-cream-200/60 border-t border-cream-200/15 pt-4 max-w-md">{COMPANY.address}</p>
+        <p className="text-xs text-white/50 max-w-md">{COMPANY.address}</p>
       </aside>
 
       {/* Form */}
       <main className="relative flex items-center justify-center p-6 sm:p-12">
         <LanguageSwitch className="absolute top-4 end-4" />
         <div className="w-full max-w-sm space-y-7">
+          {COMPANY.logo_url && (
+            <div className="lg:hidden flex items-center gap-3">
+              <img src={COMPANY.logo_url} alt="" className="h-10 w-10 object-contain" />
+              <span className="font-display text-lg text-ink-900">{COMPANY.name}</span>
+            </div>
+          )}
           <div className="space-y-3">
-            <div className="h-11 w-11 rounded-full border-2 border-brand-600 text-brand-700 flex items-center justify-center">{icon}</div>
+            <div className="h-11 w-11 rounded-lg border border-ink-200 bg-white text-brand-700 shadow-xs flex items-center justify-center">{icon}</div>
             <h1 className="font-display text-3xl font-semibold text-ink-900"><span className="hand-underline">{title}</span></h1>
             <p className="text-sm text-ink-600 leading-relaxed">{subtitle}</p>
           </div>

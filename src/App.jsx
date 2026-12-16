@@ -7,14 +7,16 @@ import { FullScreenMessage } from './components/FullScreenMessage';
 import { SERVER_UNREACHABLE } from './lib/errors';
 import { supabaseUrl } from './lib/supabase';
 import { mustSetPassword, passwordLinkExpired } from './auth/passwordLink';
+import { usePublicBranding } from './auth/companyLink';
 import { t } from './i18n';
 
 // One website for everyone. After sign-in, Workspace decides what each person sees
 // based on their role in the employees table.
 export default function App() {
   const { session, loading, error } = useSession();
+  const brandingReady = usePublicBranding(!loading && !session);
 
-  if (loading) return <FullScreenMessage loading title={t("Loading...")} />;
+  if (loading || !brandingReady) return <FullScreenMessage loading title={t("Loading...")} />;
 
   if (error && !session) {
     return (
@@ -37,6 +39,7 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/c/:slug" element={<Navigate to={session ? '/' : '/login'} replace />} />
       <Route path="/login" element={guard(session ? <Navigate to="/" replace /> : <LoginPage />)} />
       <Route path="/signup" element={session ? <Navigate to="/" replace /> : <SignUpPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />

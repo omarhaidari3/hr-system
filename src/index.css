@@ -16,93 +16,93 @@
 @import "@fontsource-variable/noto-naskh-arabic";
 
 /* =====================================================================
-   Brand palette
-   brand = brick red  #A52A2A   (primary actions, identity)
-   sage  = sage green #8F9779   (success, "on shift", approvals)
-   sand  = tan        #D2B48C   (accents, pending / warnings)
-   cream = cream      #F2EBE2   (backgrounds)
-   ink   = warm neutral text & lines, mixed from the same family
+   Default look: clean and businesslike.
+   brand  = the company's colour (default a calm blue; companies pick their own)
+   sage   = green  (success, "on shift", approvals)
+   sand   = amber  (pending, warnings)
+   cream  = page and card backgrounds (light grey / white)
+   ink    = text and lines (cool grey)
+   danger = red    (errors, declines)
+   Companies can switch to other looks under Company & branding -> Design
+   (src/lib/brand.js); the old "paper" style is the Classic choices there.
    ===================================================================== */
 @theme {
-  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Source Serif 4 Variable", "Noto Naskh Arabic Variable", ui-serif, Georgia, serif;
-  --font-mono: "IBM Plex Mono", "IBM Plex Sans Arabic", ui-monospace, monospace;
+  --font-sans: "Inter Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Inter Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
 
-  /* Small, honest corners instead of soft pill shapes */
-  --radius-md: 0.25rem;
-  --radius-lg: 0.3rem;
-  --radius-xl: 0.375rem;
-  --radius-2xl: 0.5rem;
-  --radius-3xl: 0.625rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
 
-  --color-brand-50: #fbf3f2;
-  --color-brand-100: #f6e3e1;
-  --color-brand-200: #edc5c1;
-  --color-brand-300: #de9c95;
-  --color-brand-400: #c96a61;
-  --color-brand-500: #b6463c;
-  --color-brand-600: #a52a2a;
-  --color-brand-700: #8a2222;
-  --color-brand-800: #6f1c1c;
-  --color-brand-900: #561717;
-  --color-brand-950: #300b0b;
+  --color-brand-50: color-mix(in oklab, #1F5FAD 6%, white);
+  --color-brand-100: color-mix(in oklab, #1F5FAD 12%, white);
+  --color-brand-200: color-mix(in oklab, #1F5FAD 25%, white);
+  --color-brand-300: color-mix(in oklab, #1F5FAD 45%, white);
+  --color-brand-400: color-mix(in oklab, #1F5FAD 70%, white);
+  --color-brand-500: color-mix(in oklab, #1F5FAD 87%, white);
+  --color-brand-600: #1F5FAD;
+  --color-brand-700: color-mix(in oklab, #1F5FAD 82%, black);
+  --color-brand-800: color-mix(in oklab, #1F5FAD 66%, black);
+  --color-brand-900: color-mix(in oklab, #1F5FAD 54%, black);
+  --color-brand-950: color-mix(in oklab, #1F5FAD 30%, black);
 
-  --color-sage-50: #f5f6f1;
-  --color-sage-100: #e9ebe1;
-  --color-sage-200: #d4d8c6;
-  --color-sage-300: #b9bfa4;
-  --color-sage-400: #a2aa8c;
-  --color-sage-500: #8f9779;
-  --color-sage-600: #6f775b;
-  --color-sage-700: #585f47;
-  --color-sage-800: #454a38;
-  --color-sage-900: #34382b;
+  --color-sage-50: #ecfdf3;
+  --color-sage-100: #d1fadf;
+  --color-sage-200: #a6f4c5;
+  --color-sage-300: #6ce9a6;
+  --color-sage-400: #32d583;
+  --color-sage-500: #12b76a;
+  --color-sage-600: #039855;
+  --color-sage-700: #027a48;
+  --color-sage-800: #05603a;
+  --color-sage-900: #054f31;
 
-  --color-sand-50: #fbf7f1;
-  --color-sand-100: #f5ebdd;
-  --color-sand-200: #ead8be;
-  --color-sand-300: #d2b48c;
-  --color-sand-400: #c09b6b;
-  --color-sand-500: #ad8550;
-  --color-sand-600: #8f6b3e;
-  --color-sand-700: #735532;
-  --color-sand-800: #5a4329;
-  --color-sand-900: #463420;
+  --color-sand-50: #fffaeb;
+  --color-sand-100: #fef0c7;
+  --color-sand-200: #fedf89;
+  --color-sand-300: #fec84b;
+  --color-sand-400: #fdb022;
+  --color-sand-500: #f79009;
+  --color-sand-600: #dc6803;
+  --color-sand-700: #b54708;
+  --color-sand-800: #93370d;
+  --color-sand-900: #7a2e0e;
 
-  --color-cream-50: #fcfaf7;
-  --color-cream-100: #f7f2eb;
-  --color-cream-200: #f2ebe2;
-  --color-cream-300: #e8ddcf;
-  --color-cream-400: #d9c9b6;
+  --color-cream-50: #ffffff;
+  --color-cream-100: #f5f6f8;
+  --color-cream-200: #eceef2;
+  --color-cream-300: #e2e5ea;
+  --color-cream-400: #cdd2da;
 
-  --color-ink-50: #f8f6f3;
-  --color-ink-100: #efebe6;
-  --color-ink-200: #e2dcd4;
-  --color-ink-300: #cbc2b7;
-  --color-ink-400: #a39889;
-  --color-ink-500: #7d7265;
-  --color-ink-600: #5f564b;
-  --color-ink-700: #4a423a;
-  --color-ink-800: #342e28;
-  --color-ink-900: #241f1b;
-  --color-ink-950: #15120f;
+  --color-ink-50: #f9fafb;
+  --color-ink-100: #f2f4f7;
+  --color-ink-200: #e4e7ec;
+  --color-ink-300: #d0d5dd;
+  --color-ink-400: #98a2b3;
+  --color-ink-500: #667085;
+  --color-ink-600: #475467;
+  --color-ink-700: #344054;
+  --color-ink-800: #1d2939;
+  --color-ink-900: #101828;
+  --color-ink-950: #0c111d;
 
-  /* "danger" uses the brand red so the palette stays to your four colors */
-  --color-danger-50: #fbf3f2;
-  --color-danger-100: #f6e3e1;
-  --color-danger-200: #edc5c1;
-  --color-danger-300: #de9c95;
-  --color-danger-400: #c96a61;
-  --color-danger-500: #b6463c;
-  --color-danger-600: #a52a2a;
-  --color-danger-700: #8a2222;
-  --color-danger-800: #6f1c1c;
-  --color-danger-950: #300b0b;
+  --color-danger-50: #fef3f2;
+  --color-danger-100: #fee4e2;
+  --color-danger-200: #fecdca;
+  --color-danger-300: #fda29b;
+  --color-danger-400: #f97066;
+  --color-danger-500: #f04438;
+  --color-danger-600: #d92d20;
+  --color-danger-700: #b42318;
+  --color-danger-800: #912018;
+  --color-danger-950: #55160c;
 
-  /* Paper on a desk: a thin edge, no glow */
-  --shadow-card: 0 1px 0 rgb(52 46 40 / 0.06);
-  --shadow-lift: 2px 3px 0 rgb(52 46 40 / 0.10);
-  --shadow-paper: 0 1px 0 rgb(52 46 40 / 0.05), 3px 4px 0 -1px rgb(52 46 40 / 0.10);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-lift: 0 4px 8px -2px rgb(16 24 40 / 0.10), 0 2px 4px -2px rgb(16 24 40 / 0.06);
+  --shadow-paper: 0 1px 3px rgb(16 24 40 / 0.10), 0 1px 2px rgb(16 24 40 / 0.06);
 
   --animate-drop: drop 140ms ease-out;
   --animate-call-pop: call-pop 220ms ease-out;
@@ -124,7 +124,9 @@
 
   body {
     @apply bg-cream-100 text-ink-800 font-sans;
-    /* Soft paper grain over the cream background */
+  }
+  /* Optional paper grain (Company & branding -> Design -> texture) */
+  html[data-texture="on"] body {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.32 0 0 0 0 0.24 0 0 0 0 0.16 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
@@ -133,7 +135,12 @@
   h3 {
     @apply font-display;
     font-optical-sizing: auto;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
+  }
+
+  /* Numbers line up in columns; "mono" text uses the main font with even-width digits */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
   }
 
   /* Numbers line up like a ledger */
@@ -143,7 +150,7 @@
   }
 
   ::selection {
-    @apply bg-sand-200 text-ink-900;
+    @apply bg-brand-100 text-ink-900;
   }
 
   :focus-visible {
@@ -164,7 +171,7 @@
 
 @layer components {
   /* Linen texture for the dark brand panels (sidebar, sign-in) */
-  .texture-linen {
+  html[data-texture="on"] .texture-linen {
     background-image:
       repeating-linear-gradient(45deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 7px),
       repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.05) 0 1px, transparent 1px 7px),
@@ -173,7 +180,7 @@
 
   /* A sheet of paper: flat, ruled edge */
   .card {
-    @apply bg-cream-50 border border-ink-200 rounded-md shadow-card;
+    @apply bg-cream-50 border border-ink-200 rounded-xl shadow-card;
   }
 
   /* A pen stroke under a heading, drawn by hand (slightly uneven on purpose) */
@@ -181,7 +188,7 @@
     position: relative;
     padding-bottom: 0.18em;
   }
-  .hand-underline::after {
+  html[data-underline="on"] .hand-underline::after {
     content: '';
     position: absolute;
     inset-inline: 0;
@@ -196,7 +203,7 @@
 
   /* Rubber-stamp label for statuses */
   .stamp {
-    @apply inline-flex items-center gap-1 px-1.5 py-[1px] rounded-[3px] border font-mono text-[10px] font-medium uppercase tracking-wider;
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap;
   }
 
   /* Weekend days: lightly hatched, like a crossed-out box */
@@ -217,13 +224,6 @@ html[data-panel="bright"] .brand-panel {
 }
 html[data-panel="dark"] .brand-panel {
   background-color: var(--color-ink-900);
-}
-html[data-texture="off"] body,
-html[data-texture="off"] .texture-linen {
-  background-image: none;
-}
-html[data-underline="off"] .hand-underline::after {
-  display: none;
 }
 
 /* Printing: only the official letter is printed, nothing else on the page. */

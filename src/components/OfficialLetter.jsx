@@ -1,9 +1,10 @@
 import { COMPANY, formatMoney } from '../lib/config';
+import { PaperFooter, PaperHeader, PaperSheet, SignOff } from './Paper';
 
 // The printable company letter. Used by HR (to review before issuing) and by
 // the employee (to print once approved), so both always see the same letter.
 // `doc` = official_documents row, `employee` = employees row.
-export default function OfficialLetter({ doc, employee }) {
+export default function OfficialLetter({ doc, employee, settings }) {
   const name = employee?.name || doc.employee_name;
   const role = employee?.role || 'Staff Member';
   const department = employee?.department || '--';
@@ -16,26 +17,17 @@ export default function OfficialLetter({ doc, employee }) {
   });
 
   return (
-    <div dir="ltr" lang="en" className="print-area relative overflow-hidden p-8 sm:p-12 bg-white border border-cream-300 rounded-2xl shadow-card space-y-6 text-ink-800 text-[13px] leading-relaxed">
-      <span aria-hidden className="absolute inset-x-0 top-0 h-2 bg-brand-700" style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />
-      <div className="flex justify-between items-start gap-4 border-b-2 border-sand-300 pb-4">
-        <div className="flex items-start gap-3">
-          {COMPANY.logo_url && <img src={COMPANY.logo_url} alt="" className="h-12 w-12 object-contain shrink-0" />}
-          <div>
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-brand-800">{COMPANY.name}</h2>
-          <p className="text-[11px] text-ink-500">{COMPANY.address}</p>
-          <p className="text-[11px] text-ink-500">
-            Commercial License: {COMPANY.license} • TRN: {COMPANY.trn}
-          </p>
-          </div>
-        </div>
-        <div className="text-end shrink-0">
-          <span className="font-mono text-xs font-bold text-ink-400">
-            REF: {doc.ref_number || 'Assigned on approval'}
-          </span>
-          <p className="text-xs text-ink-600 mt-1">Date: {issuedOn}</p>
-        </div>
-      </div>
+    <PaperSheet settings={settings} className="space-y-6 text-[13px]">
+      <PaperHeader
+        settings={settings}
+        showRegistration
+        right={
+          <>
+            <span className="font-mono text-xs font-bold text-ink-400">REF: {doc.ref_number || 'Assigned on approval'}</span>
+            <p className="text-xs text-ink-600 mt-1">Date: {issuedOn}</p>
+          </>
+        }
+      />
 
       <div>
         <p className="font-bold text-ink-900">{doc.addressed_to || 'To Whom It May Concern'}</p>
@@ -119,25 +111,8 @@ export default function OfficialLetter({ doc, employee }) {
         </div>
       )}
 
-      <div className="pt-8 flex justify-between items-end border-t border-cream-300">
-        <div className="space-y-1">
-          <p className="font-bold text-ink-900">Human Resources Department</p>
-          <p className="text-xs text-ink-500">{COMPANY.name}</p>
-        </div>
-        {doc.status === 'Approved' ? (
-          <div className="h-28 w-28 rounded-full border-[3px] border-double border-brand-700/70 text-brand-700/80 flex flex-col items-center justify-center -rotate-12 text-center">
-            <span className="text-[8px] font-bold uppercase tracking-[0.14em] leading-tight px-2">{COMPANY.name}</span>
-            <span className="my-1 h-px w-14 bg-brand-700/50" />
-            <span className="font-display text-sm font-semibold">Certified</span>
-            <span className="text-[8px] uppercase tracking-[0.14em]">HR Dept.</span>
-          </div>
-        ) : (
-          <div className="text-center p-3 border-2 border-dashed border-cream-400 rounded-2xl w-36">
-            <span className="text-[10px] text-ink-400 uppercase font-bold tracking-wider block">Official stamp</span>
-            <div className="h-10 flex items-center justify-center text-ink-400 font-display italic text-xs">Draft</div>
-          </div>
-        )}
-      </div>
-    </div>
+      <SignOff settings={settings} final={doc.status === 'Approved'} />
+      <PaperFooter settings={settings} />
+    </PaperSheet>
   );
 }

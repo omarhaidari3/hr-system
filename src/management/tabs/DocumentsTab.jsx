@@ -178,7 +178,7 @@ export default function DocumentsTab({ data }) {
           </thead>
           <tbody className="divide-y divide-cream-300">
             {rows.length === 0 ? (
-              <EmptyRow colSpan={6}>{filter === 'pending' ? t("No requests waiting. 🎉") : t("Nothing issued yet.")}</EmptyRow>
+              <EmptyRow colSpan={6}>{filter === 'pending' ? t("No requests waiting.") : t("Nothing issued yet.")}</EmptyRow>
             ) : (
               rows.map((doc) => (
                 <tr key={doc.id} className="hover:bg-cream-50">

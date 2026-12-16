@@ -8,6 +8,7 @@ import ProfileModal from '../components/ProfileModal';
 import ChangePasswordModal from '../components/ChangePasswordModal';
 import HomeTab from './HomeTab';
 import Payslip from '../components/Payslip';
+import AdvanceReceipt from '../components/AdvanceReceipt';
 import { periodLabel } from '../lib/workCalendar';
 import NotificationsPanel from '../components/NotificationsPanel';
 import { timeAgo } from '../lib/dates';
@@ -68,6 +69,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
   const [modal, setModal] = useState(null); // 'leave' | 'request' | 'document' | 'profile'
   const [printingDoc, setPrintingDoc] = useState(null);
   const [payslip, setPayslip] = useState(null);
+  const [receipt, setReceipt] = useState(null);
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? t("Good morning") : hour < 18 ? t("Good afternoon") : t("Good evening");
@@ -85,9 +87,9 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
         <header className="relative shrink-0 px-4 sm:px-10 text-cream-50 bg-brand-800 texture-linen brand-panel">
           <div className="max-w-5xl mx-auto pt-5 pb-14 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-              <Avatar url={profile.avatar} name={profile.name} className="h-12 w-12 rounded-full ring-2 ring-sand-300/60" />
+              <Avatar url={profile.avatar} name={profile.name} className="h-12 w-12 rounded-full ring-2 ring-white/30" />
               <div className="min-w-0">
-                <p className="text-[11px] text-sand-200/80 truncate">{greeting} · {COMPANY.name}</p>
+                <p className="text-[11px] text-white/70 truncate">{greeting} · {COMPANY.name}</p>
                 <div className="flex items-center gap-2">
                   <h1 className="font-display text-xl sm:text-2xl font-semibold truncate">{profile.name}</h1>
                   <span
@@ -96,7 +98,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
                   />
                 </div>
                 <p className="text-xs text-cream-200/80 truncate">
-                  {profile.role} · <span className="font-mono text-sand-200">{profile.emp_code}</span>
+                  {profile.role} · <span className="font-mono text-white/80">{profile.emp_code}</span>
                 </p>
               </div>
             </div>
@@ -105,7 +107,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
               {onSwitchToManagement && (
                 <button
                   onClick={onSwitchToManagement}
-                  className="px-3 py-2 bg-sand-300 text-brand-900 border border-sand-500 hover:bg-sand-200 text-xs font-semibold rounded-md cursor-pointer transition-colors"
+                  className="px-3 py-2 bg-white/10 text-white border border-white/20 hover:bg-white/20 text-xs font-semibold rounded-md cursor-pointer transition-colors"
                 >
                   {t("← Management")}
                 </button>
@@ -146,7 +148,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
                   {Icon && <Icon className="w-3.5 h-3.5" />}
                   {label}
                   {badges[id] > 0 && (
-                    <span className="ms-0.5 min-w-4 px-1 rounded-sm bg-sand-300 text-brand-900 text-[10px] font-mono leading-4 text-center">{badges[id]}</span>
+                    <span className="ms-0.5 min-w-4 px-1 rounded-full bg-danger-600 text-white text-[10px] leading-4 text-center">{badges[id]}</span>
                   )}
                 </button>
               ))}
@@ -155,7 +157,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
         </nav>
 
         <main className="flex-1 overflow-y-auto px-4 sm:px-10 pt-6 pb-10">
-          {tab === 'home' && <HomeTab profile={profile} data={data} onOpen={setModal} onPrint={setPrintingDoc} onPayslip={setPayslip} />}
+          {tab === 'home' && <HomeTab profile={profile} data={data} onOpen={setModal} onPrint={setPrintingDoc} onPayslip={setPayslip} onReceipt={setReceipt} />}
 
           {tab === 'assistant' && aiOn && (
             <div className="flex h-[72vh] max-w-4xl mx-auto card overflow-hidden flex-col">
@@ -217,6 +219,22 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
           }
         >
           <Payslip slip={payslip} />
+        </Modal>
+      )}
+
+      {receipt && (
+        <Modal
+          title={t("Payment receipt")}
+          subtitle={t("Issued by Human Resources")}
+          onClose={() => setReceipt(null)}
+          size="xl"
+          actions={
+            <button onClick={() => window.print()} className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-cream-50 border border-brand-800 rounded-md font-semibold flex items-center gap-2 cursor-pointer">
+              <Printer className="w-4 h-4" />{' '}{t("Print / Save PDF")}
+            </button>
+          }
+        >
+          <AdvanceReceipt req={receipt} employee={profile} />
         </Modal>
       )}
 
