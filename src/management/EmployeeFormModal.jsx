@@ -314,7 +314,7 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
     >
       <div role="dialog" aria-modal="true" aria-label={isNew ? t("Add a team member") : t("Edit {v0}", { v0: employee.name })} className="w-full max-w-5xl my-4 grid md:grid-cols-[17rem_1fr] rounded-md overflow-hidden shadow-[4px_5px_0_rgb(21_18_15/0.25)] border border-ink-300 bg-cream-50 text-xs">
         {/* Left: steps and live preview */}
-        <aside className="relative p-6 text-cream-50 bg-brand-800 texture-linen flex flex-col gap-6">
+        <aside className="relative p-6 text-cream-50 bg-brand-800 texture-linen brand-panel flex flex-col gap-6">
           <div>
             <p className="text-[10px] uppercase tracking-[0.16em] text-sand-300/80">{isNew ? t("New team member") : t("Edit team member")}</p>
             <h2 className="font-display text-2xl font-semibold mt-1">{isNew ? t("Add a member") : t("Update details")}</h2>

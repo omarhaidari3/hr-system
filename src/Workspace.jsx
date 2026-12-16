@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
 import { applyCompany, isManagementRole } from './lib/config';
-import { applyBrand } from './lib/brand';
+import { applyBrand, applyTheme } from './lib/brand';
 import { CreateCompanyPage } from './auth/AuthPages';
 import { useToast } from './components/toastContext';
 import { FullScreenMessage } from './components/FullScreenMessage';
@@ -38,6 +38,7 @@ async function loadCompany() {
   if (error) throw error;
   applyCompany(data);
   applyBrand(data?.brand_color);
+  applyTheme(data?.theme, data?.brand_color);
 }
 
 export default function Workspace({ session }) {

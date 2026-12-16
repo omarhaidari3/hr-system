@@ -202,7 +202,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
       {menuOpen && <div className="fixed inset-0 z-30 bg-ink-950/40 md:hidden" onClick={() => setMenuOpen(false)} />}
 
       <aside
-        className={`fixed inset-y-0 start-0 z-40 w-72 ${mini ? 'md:w-20' : ''} flex flex-col text-cream-100 bg-brand-800 texture-linen shadow-xl md:shadow-none transition-all duration-200 md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 start-0 z-40 w-72 ${mini ? 'md:w-20' : ''} flex flex-col text-cream-100 bg-brand-800 texture-linen brand-panel shadow-xl md:shadow-none transition-all duration-200 md:static md:translate-x-0 ${
           menuOpen ? 'translate-x-0' : 'max-md:-translate-x-full max-md:rtl:translate-x-full'
         }`}
       >

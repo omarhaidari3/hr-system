@@ -43,7 +43,7 @@ function AuthCard({ icon, title, subtitle, children }) {
   return (
     <div className="min-h-screen w-full grid lg:grid-cols-[1fr_1fr] font-sans text-ink-800">
       {/* Letterhead panel */}
-      <aside className="relative hidden lg:flex flex-col justify-between p-12 xl:p-16 text-cream-100 bg-brand-800 texture-linen">
+      <aside className="relative hidden lg:flex flex-col justify-between p-12 xl:p-16 text-cream-100 bg-brand-800 texture-linen brand-panel">
         <div className="flex items-center gap-4">
           <div className="h-14 w-14 rounded-full border-2 border-sand-300/80 outline outline-1 outline-offset-[3px] outline-sand-300/40 flex items-center justify-center font-display text-xl text-sand-200 -rotate-6">
             {initials || 'HR'}

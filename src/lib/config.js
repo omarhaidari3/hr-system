@@ -7,6 +7,7 @@ export const COMPANY = {
   id: null,
   logo_url: null,
   brand_color: null,
+  theme: null,
   name: env.VITE_COMPANY_NAME || 'Executive Enterprises LLC',
   address: env.VITE_COMPANY_ADDRESS || 'Business Bay, Commercial Tower, Level 14 • Dubai, United Arab Emirates',
   license: env.VITE_COMPANY_LICENSE || '884920',
@@ -21,6 +22,7 @@ export function applyCompany(row) {
   COMPANY.id = row.id;
   COMPANY.logo_url = row.logo_url || null;
   COMPANY.brand_color = row.brand_color || null;
+  COMPANY.theme = row.theme || null;
   for (const [key, column] of [['name', 'name'], ['address', 'address'], ['license', 'license'], ['trn', 'trn'], ['country', 'country'], ['refPrefix', 'ref_prefix']]) {
     COMPANY[key] = row[column] || '';
   }
@@ -32,12 +34,12 @@ export const formatMoney = (value) => `${Number(value || 0).toLocaleString()} ${
 
 export const DEPARTMENTS = ['Engineering', 'Operations', 'Finance', 'Design', 'Logistics', 'Support', 'Executive Board'];
 
-// Chart colors, drawn from the brand palette
+// Chart colors, drawn from the brand palette (the brand ones follow the company's own colour)
 export const DEPT_COLORS = {
-  Engineering: '#A52A2A',
+  Engineering: 'var(--color-brand-600)',
   Operations: '#8F9779',
   Finance: '#D2B48C',
-  Design: '#6F1C1C',
+  Design: 'var(--color-brand-800)',
   Logistics: '#585F47',
   Support: '#AD8550',
   'Executive Board': '#4A423A',

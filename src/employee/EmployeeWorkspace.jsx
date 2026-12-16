@@ -82,7 +82,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
   return (
     <div className="flex h-screen w-full font-sans text-ink-800 antialiased overflow-hidden">
       <div className="flex-1 flex flex-col h-full overflow-hidden">
-        <header className="relative shrink-0 px-4 sm:px-10 text-cream-50 bg-brand-800 texture-linen">
+        <header className="relative shrink-0 px-4 sm:px-10 text-cream-50 bg-brand-800 texture-linen brand-panel">
           <div className="max-w-5xl mx-auto pt-5 pb-14 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
               <Avatar url={profile.avatar} name={profile.name} className="h-12 w-12 rounded-full ring-2 ring-sand-300/60" />
