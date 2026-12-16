@@ -88,10 +88,10 @@ export const THEME_PANELS = [
   { id: 'dark', label: 'Dark' }
 ];
 
-export const DEFAULT_THEME = { font: 'modern', text: 'cool', background: 'light', corners: 'standard', panel: 'brand', texture: false, underline: false };
+export const DEFAULT_THEME = { font: 'modern', text: 'cool', background: 'light', corners: 'standard', panel: 'brand', texture: false, underline: false, statusColours: false };
 
 // The earlier paper-and-ink style, one click away.
-export const CLASSIC_THEME = { font: 'classic', text: 'warm', background: 'cream', corners: 'small', panel: 'brand', texture: true, underline: true };
+export const CLASSIC_THEME = { font: 'classic', text: 'warm', background: 'cream', corners: 'small', panel: 'brand', texture: true, underline: true, statusColours: true };
 
 const pick = (list, id) => list.find((o) => o.id === id) || list[0];
 
@@ -104,7 +104,8 @@ export function normalizeTheme(theme) {
     corners: pick(THEME_CORNERS, t.corners).id,
     panel: pick(THEME_PANELS, t.panel).id,
     texture: t.texture === true,
-    underline: t.underline === true
+    underline: t.underline === true,
+    statusColours: t.statusColours === true
   };
 }
 
@@ -138,4 +139,5 @@ export function applyTheme(theme, brandColor) {
   html.dataset.panel = th.panel;
   html.dataset.texture = th.texture ? 'on' : 'off';
   html.dataset.underline = th.underline ? 'on' : 'off';
+  html.dataset.status = th.statusColours ? 'colour' : 'single';
 }

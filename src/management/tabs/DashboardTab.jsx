@@ -91,7 +91,7 @@ export default function DashboardTab({ data, role, goTo }) {
             <div className="flex flex-col xl:flex-row items-center justify-around gap-6 pt-2">
               <div className="relative w-40 h-40 flex items-center justify-center shrink-0">
                 <svg viewBox="0 0 36 36" className="w-36 h-36 -rotate-90" role="img" aria-label={t("Employees by department")}>
-                  <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#F2EBE2" strokeWidth="4.5" />
+                  <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="var(--color-cream-200)" strokeWidth="4.5" />
                   {slices.map((s) => (
                     <circle key={s.dept} cx="18" cy="18" r="15.915" fill="transparent" stroke={s.color} strokeWidth="4.5" strokeLinecap="butt" strokeDasharray={s.dash} strokeDashoffset={s.offset} />
                   ))}

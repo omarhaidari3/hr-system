@@ -38,16 +38,16 @@ export const formatMoney = (value) => `${Number(value || 0).toLocaleString()} ${
 
 export const DEPARTMENTS = ['Engineering', 'Operations', 'Finance', 'Design', 'Logistics', 'Support', 'Executive Board'];
 
-// Chart colours (the brand ones follow the company's own colour)
+// Chart colours: shades of the company's own colour
 export const DEPT_COLORS = {
   Engineering: 'var(--color-brand-600)',
-  Operations: '#0E9384',
-  Finance: '#F79009',
-  Design: 'var(--color-brand-300)',
-  Logistics: '#667085',
-  Support: '#7A5AF8',
-  'Executive Board': '#344054',
-  Other: '#D0D5DD'
+  Operations: 'var(--color-brand-300)',
+  Finance: 'var(--color-brand-800)',
+  Design: 'var(--color-brand-400)',
+  Logistics: 'var(--color-brand-950)',
+  Support: 'var(--color-brand-200)',
+  'Executive Board': 'var(--color-brand-700)',
+  Other: 'var(--color-ink-300)'
 }
 
 export const DOC_TYPES = [

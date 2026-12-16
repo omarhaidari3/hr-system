@@ -1004,4 +1004,8 @@ export const AR = {
   "Small": "صغيرة",
   "Technical": "تقني",
   "Minimal": "بسيط جداً",
+  "Saved. It is added automatically to every payslip, letter and receipt.": "تم الحفظ. سيُضاف تلقائياً إلى كل قسيمة راتب وخطاب وإيصال.",
+  "Saved": "تم الحفظ",
+  "Removed": "تمت الإزالة",
+  "Green, amber and red for statuses": "الأخضر والكهرماني والأحمر للحالات",
 };

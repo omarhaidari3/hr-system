@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Check, FileSignature, ImagePlus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { COMPANY } from '../../lib/config';
-import { PAPER_BUCKET, PAPER_LAYOUTS, useCompanyFile } from '../../lib/paper';
+import { PAPER_BUCKET, PAPER_LAYOUTS, paperSettings, useCompanyFile } from '../../lib/paper';
 import { useToast } from '../../components/toastContext';
 import { Card, Field, inputClass } from '../../components/ui';
 import { buttonClass } from '../../components/styles';
@@ -71,8 +71,8 @@ export default function PapersCard({ papers, onChange }) {
           <Field label={t("Job title")}>
             <input className={inputClass} value={papers.signer_title} maxLength={80} placeholder={t("e.g. General Manager")} onChange={(e) => set('signer_title', e.target.value)} />
           </Field>
-          <ImagePicker label={t("Signature")} hint={t("A photo or scan of the signature on white paper.")} kind="signature" path={papers.signature_path} onChange={(p) => set('signature_path', p)} />
-          <ImagePicker label={t("Company stamp")} hint={t("A scan of your official stamp, ideally on a see-through (PNG) background.")} kind="stamp" path={papers.stamp_path} onChange={(p) => set('stamp_path', p)} />
+          <ImagePicker label={t("Signature")} hint={t("A photo or scan of the signature on white paper.")} kind="signature" path={papers.signature_path} field="signature_path" onChange={(p) => set('signature_path', p)} />
+          <ImagePicker label={t("Company stamp")} hint={t("A scan of your official stamp, ideally on a see-through (PNG) background.")} kind="stamp" path={papers.stamp_path} field="stamp_path" onChange={(p) => set('stamp_path', p)} />
           <div className="sm:col-span-2">
             <Field label={t("Note at the bottom of every paper (optional)")}>
               <textarea
@@ -102,7 +102,16 @@ export default function PapersCard({ papers, onChange }) {
   );
 }
 
-function ImagePicker({ label, hint, kind, path, onChange }) {
+// Signature and stamp are saved the moment they are uploaded or removed (no need
+// to press Save), so they are on every paper from then on.
+async function saveFile(field, path) {
+  const documents = { ...paperSettings(COMPANY.documents), [field]: path };
+  const { error } = await supabase.from('companies').update({ documents }).eq('id', COMPANY.id);
+  if (!error) COMPANY.documents = documents;
+  return error;
+}
+
+function ImagePicker({ label, hint, kind, field, path, onChange }) {
   const showToast = useToast();
   const fileRef = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -118,9 +127,24 @@ function ImagePicker({ label, hint, kind, path, onChange }) {
     const ext = file.type.split('/')[1].replace('jpeg', 'jpg');
     const newPath = `${COMPANY.id}/${kind}-${Date.now()}.${ext}`;
     const { error } = await supabase.storage.from(PAPER_BUCKET).upload(newPath, file, { contentType: file.type });
+    if (error) {
+      setBusy(false);
+      return showToast(error.message, 'error');
+    }
+    const saveError = await saveFile(field, newPath);
+    setBusy(false);
+    if (saveError) return showToast(saveError.message, 'error');
+    onChange(newPath);
+    showToast(t("Saved. It is added automatically to every payslip, letter and receipt."));
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    const error = await saveFile(field, '');
     setBusy(false);
     if (error) return showToast(error.message, 'error');
-    onChange(newPath);
+    onChange('');
+    showToast(t("Removed"));
   };
 
   return (
@@ -136,12 +160,13 @@ function ImagePicker({ label, hint, kind, path, onChange }) {
             {busy ? t("Uploading...") : path ? t("Change") : t("Upload")}
           </button>
           {path && (
-            <button type="button" onClick={() => onChange('')} className="flex items-center gap-1 text-[11px] text-ink-500 hover:text-brand-700 cursor-pointer">
+            <button type="button" disabled={busy} onClick={remove} className="flex items-center gap-1 text-[11px] text-ink-500 hover:text-brand-700 cursor-pointer">
               <Trash2 className="w-3 h-3" /> {t("Remove")}
             </button>
           )}
         </div>
       </div>
+      {path && url && <p className="text-[10px] text-sage-700 flex items-center gap-1"><Check className="w-3 h-3" /> {t("Saved")}</p>}
       <p className="text-[10px] text-ink-400">{hint}</p>
     </div>
   );

@@ -213,6 +213,7 @@ export default function CompanyTab() {
             <div className="flex flex-wrap gap-x-6 gap-y-2">
               <Toggle checked={theme.texture} onChange={(v) => changeTheme('texture', v)} label={t("Paper and linen texture")} />
               <Toggle checked={theme.underline} onChange={(v) => changeTheme('underline', v)} label={t("Hand-drawn line under page titles")} />
+            <Toggle checked={theme.statusColours} onChange={(v) => changeTheme('statusColours', v)} label={t("Green, amber and red for statuses")} />
             </div>
             <p className="text-[10px] text-ink-400">{t("Everyone in your company sees this design. Changes show straight away; save to keep them.")}</p>
           </div>

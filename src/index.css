@@ -18,11 +18,14 @@
 /* =====================================================================
    Default look: clean and businesslike.
    brand  = the company's colour (default a calm blue; companies pick their own)
-   sage   = green  (success, "on shift", approvals)
-   sand   = amber  (pending, warnings)
+   sage   = success, "on shift", approvals  -> the main colour
+   sand   = pending, warnings               -> grey
+   danger = errors, declines                -> dark grey
+   (One colour by default. "Green, amber and red for statuses" under
+   Company & branding -> Design brings real status colours back: see
+   html[data-status="colour"] below.)
    cream  = page and card backgrounds (light grey / white)
    ink    = text and lines (cool grey)
-   danger = red    (errors, declines)
    Companies can switch to other looks under Company & branding -> Design
    (src/lib/brand.js); the old "paper" style is the Classic choices there.
    ===================================================================== */
@@ -49,27 +52,27 @@
   --color-brand-900: color-mix(in oklab, #1F5FAD 54%, black);
   --color-brand-950: color-mix(in oklab, #1F5FAD 30%, black);
 
-  --color-sage-50: #ecfdf3;
-  --color-sage-100: #d1fadf;
-  --color-sage-200: #a6f4c5;
-  --color-sage-300: #6ce9a6;
-  --color-sage-400: #32d583;
-  --color-sage-500: #12b76a;
-  --color-sage-600: #039855;
-  --color-sage-700: #027a48;
-  --color-sage-800: #05603a;
-  --color-sage-900: #054f31;
+  --color-sage-50: var(--color-brand-50);
+  --color-sage-100: var(--color-brand-100);
+  --color-sage-200: var(--color-brand-200);
+  --color-sage-300: var(--color-brand-300);
+  --color-sage-400: var(--color-brand-400);
+  --color-sage-500: var(--color-brand-500);
+  --color-sage-600: var(--color-brand-600);
+  --color-sage-700: var(--color-brand-700);
+  --color-sage-800: var(--color-brand-800);
+  --color-sage-900: var(--color-brand-900);
 
-  --color-sand-50: #fffaeb;
-  --color-sand-100: #fef0c7;
-  --color-sand-200: #fedf89;
-  --color-sand-300: #fec84b;
-  --color-sand-400: #fdb022;
-  --color-sand-500: #f79009;
-  --color-sand-600: #dc6803;
-  --color-sand-700: #b54708;
-  --color-sand-800: #93370d;
-  --color-sand-900: #7a2e0e;
+  --color-sand-50: var(--color-ink-50);
+  --color-sand-100: var(--color-ink-100);
+  --color-sand-200: var(--color-ink-200);
+  --color-sand-300: var(--color-ink-300);
+  --color-sand-400: var(--color-ink-400);
+  --color-sand-500: var(--color-ink-500);
+  --color-sand-600: var(--color-ink-600);
+  --color-sand-700: var(--color-ink-700);
+  --color-sand-800: var(--color-ink-800);
+  --color-sand-900: var(--color-ink-900);
 
   --color-cream-50: #ffffff;
   --color-cream-100: #f5f6f8;
@@ -89,16 +92,16 @@
   --color-ink-900: #101828;
   --color-ink-950: #0c111d;
 
-  --color-danger-50: #fef3f2;
-  --color-danger-100: #fee4e2;
-  --color-danger-200: #fecdca;
-  --color-danger-300: #fda29b;
-  --color-danger-400: #f97066;
-  --color-danger-500: #f04438;
-  --color-danger-600: #d92d20;
-  --color-danger-700: #b42318;
-  --color-danger-800: #912018;
-  --color-danger-950: #55160c;
+  --color-danger-50: var(--color-ink-50);
+  --color-danger-100: var(--color-ink-100);
+  --color-danger-200: var(--color-ink-200);
+  --color-danger-300: var(--color-ink-300);
+  --color-danger-400: var(--color-ink-400);
+  --color-danger-500: var(--color-ink-500);
+  --color-danger-600: var(--color-ink-600);
+  --color-danger-700: var(--color-ink-700);
+  --color-danger-800: var(--color-ink-800);
+  --color-danger-950: var(--color-ink-950);
 
   --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05);
   --shadow-lift: 0 4px 8px -2px rgb(16 24 40 / 0.10), 0 2px 4px -2px rgb(16 24 40 / 0.06);
@@ -224,6 +227,40 @@ html[data-panel="bright"] .brand-panel {
 }
 html[data-panel="dark"] .brand-panel {
   background-color: var(--color-ink-900);
+}
+
+/* Optional status colours (Company & branding -> Design). */
+html[data-status="colour"] {
+  --color-sage-50: #ecfdf3;
+  --color-sage-100: #d1fadf;
+  --color-sage-200: #a6f4c5;
+  --color-sage-300: #6ce9a6;
+  --color-sage-400: #32d583;
+  --color-sage-500: #12b76a;
+  --color-sage-600: #039855;
+  --color-sage-700: #027a48;
+  --color-sage-800: #05603a;
+  --color-sage-900: #054f31;
+  --color-sand-50: #fffaeb;
+  --color-sand-100: #fef0c7;
+  --color-sand-200: #fedf89;
+  --color-sand-300: #fec84b;
+  --color-sand-400: #fdb022;
+  --color-sand-500: #f79009;
+  --color-sand-600: #dc6803;
+  --color-sand-700: #b54708;
+  --color-sand-800: #93370d;
+  --color-sand-900: #7a2e0e;
+  --color-danger-50: #fef3f2;
+  --color-danger-100: #fee4e2;
+  --color-danger-200: #fecdca;
+  --color-danger-300: #fda29b;
+  --color-danger-400: #f97066;
+  --color-danger-500: #f04438;
+  --color-danger-600: #d92d20;
+  --color-danger-700: #b42318;
+  --color-danger-800: #912018;
+  --color-danger-950: #55160c;
 }
 
 /* Printing: only the official letter is printed, nothing else on the page. */
