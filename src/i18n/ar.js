@@ -928,4 +928,5 @@ export const AR = {
   "Terms of use": "شروط الاستخدام",
   "By creating an account you agree to the": "بإنشاء حساب فإنك توافق على",
   "and the": "و",
+  "This email already has an account. Sign in instead, or use \"Forgot password\" if you don't remember it.": "هذا البريد الإلكتروني لديه حساب بالفعل. سجّل الدخول بدلاً من ذلك، أو استخدم \"نسيت كلمة المرور\" إذا لم تتذكرها.",
 };

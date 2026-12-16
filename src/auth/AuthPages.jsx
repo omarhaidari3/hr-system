@@ -334,6 +334,11 @@ export function SignUpPage() {
       if (/signups? not allowed|disabled/i.test(signUpError.message)) return setError(t("New company sign-ups are switched off right now."));
       return setError(friendlyError(signUpError.message));
     }
+    // Supabase answers a sign-up for an email that already has an account with a
+    // user that has no identities, and sends no email.
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      return setError(t("This email already has an account. Sign in instead, or use \"Forgot password\" if you don't remember it."));
+    }
     // With email confirmation on, there is no session yet: they confirm by email first.
     if (!data.session) setSent(true);
   };
