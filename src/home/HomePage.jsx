@@ -27,12 +27,11 @@ function Eyebrow({ children }) {
   return <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">{children}</p>;
 }
 
-function Feature({ eyebrow, title, text, points, art, flip }) {
+function Feature({ title, text, points, art, flip }) {
   return (
     <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
       <div className={`space-y-5 ${flip ? 'lg:order-2' : ''}`}>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h3 className="font-serif-display text-3xl sm:text-[2.1rem] leading-tight text-ink-900">{title}</h3>
+        <h3 className="heading-display text-3xl sm:text-[2.1rem] leading-tight text-ink-900">{title}</h3>
         <p className="text-ink-600 leading-relaxed">{text}</p>
         <ul className="space-y-2.5 text-sm text-ink-700">
           {points.map((point) => (
@@ -96,12 +95,11 @@ export default function HomePage() {
         <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-24 sm:pb-32 grid lg:grid-cols-[1fr_1.1fr] gap-14 lg:gap-12 items-center">
           <div className="space-y-7">
             <Eyebrow>{t("HR software for growing companies")}</Eyebrow>
-            <h1 className="font-serif-display text-[2.6rem] sm:text-6xl leading-[1.05] text-ink-900 tracking-tight">
-              {t("Your company's HR,")}{' '}
-              <span className="italic text-brand-700">{t("signed and stamped.")}</span>
+            <h1 className="heading-display text-[2.6rem] sm:text-6xl leading-[1.05] text-ink-900 tracking-tight">
+              {t("Attendance, leave and payroll in one place.")}
             </h1>
             <p className="text-lg text-ink-600 leading-relaxed max-w-xl">
-              {t("Attendance, leave, payroll and official letters in one place, in English and Arabic. Every payslip and letter goes out on your letterhead, with your signature and stamp.")}
+              {t("In English and Arabic. Payslips and letters go out with your logo, signature and stamp.")}
             </p>
             <div className="flex flex-wrap gap-3">
               {/* A full page load: the demo swaps in its own pretend data when the page starts. */}
@@ -113,9 +111,7 @@ export default function HomePage() {
               </Link>
             </div>
             <p className="text-xs text-ink-500 flex flex-wrap gap-x-5 gap-y-1">
-              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("Demo opens in one click, no sign-up")}</span>
               <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("No card needed")}</span>
-              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("Ready in a few minutes")}</span>
               <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("Works on any phone")}</span>
             </p>
           </div>
@@ -123,35 +119,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* A quiet line between hero and features */}
-      <section className="border-y border-sand-200 bg-sand-50">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-          {[
-            [t("One place"), t("for the whole team")],
-            [t("Two languages"), t("English and العربية")],
-            [t("Five roles"), t("from owner to employee")],
-            [t("Your brand"), t("logo, colours, letterhead")]
-          ].map(([big, small]) => (
-            <div key={big}>
-              <p className="font-serif-display text-xl text-ink-900">{big}</p>
-              <p className="text-xs text-ink-500 mt-1">{small}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {/* Features */}
       <section id="features" className="max-w-6xl mx-auto px-5 sm:px-8 py-24 space-y-28">
-        <div className="max-w-2xl space-y-4">
-          <Eyebrow>{t("What you get")}</Eyebrow>
-          <h2 className="font-serif-display text-4xl sm:text-5xl leading-tight text-ink-900">{t("The paperwork, done properly.")}</h2>
-          <p className="text-lg text-ink-600 leading-relaxed">{t("Built around the things HR does every week, not around a template.")}</p>
-        </div>
+        <h2 className="heading-display text-4xl sm:text-5xl leading-tight text-ink-900">{t("What Wasl does")}</h2>
 
         <Feature
-          eyebrow={t("Payslips and letters")}
-          title={t("Papers that look like they came from your office.")}
-          text={t("Upload your signature and stamp once. From then on every payslip, salary certificate, NOC and receipt carries them, on your letterhead.")}
+          title={t("Payslips and letters on your letterhead")}
+          text={t("Upload your signature and stamp once. Every payslip, salary certificate, NOC and receipt then carries them.")}
           points={[
             t("Salary certificates, salary transfer letters, NOCs, employment and experience letters"),
             t("Three paper styles: Classic, Modern and Minimal"),
@@ -162,17 +136,15 @@ export default function HomePage() {
 
         <Feature
           flip
-          eyebrow={t("Attendance and leave")}
-          title={t("Know who is in, without asking.")}
-          text={t("Staff clock in and out from their phone. Leave requests come to you with the balance already worked out.")}
-          points={[t("Live list of who is on shift"), t("UAE leave types, Hajj leave included"), t("Approve or decline with one click; staff are told straight away")]}
+          title={t("See who is at work")}
+          text={t("Staff clock in and out from their phone. Leave requests arrive with the remaining balance shown.")}
+          points={[t("Live list of who is on shift"), t("UAE leave types, including Hajj leave"), t("Approve or decline in one click; the employee is notified")]}
           art={<div className="w-full max-w-sm"><AttendanceArt /></div>}
         />
 
         <Feature
-          eyebrow={t("For your staff")}
-          title={t("A workspace each employee actually uses.")}
-          text={t("Employees get their own simple view: clock in, ask for leave or an advance, download payslips and request letters, all from their phone.")}
+          title={t("An app for every employee")}
+          text={t("Employees clock in, ask for leave or an advance, download payslips and request letters from their phone.")}
           points={[t("Invites by email; staff choose their own password"), t("Each person sees only what their role allows"), t("Notifications when something is approved")]}
           art={<PhoneArt />}
         />
@@ -181,7 +153,7 @@ export default function HomePage() {
       {/* More features */}
       <section className="bg-cream-100 border-y border-ink-100">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-20 space-y-12">
-          <h2 className="font-serif-display text-3xl sm:text-4xl text-ink-900 max-w-xl">{t("And everything around it.")}</h2>
+          <h2 className="heading-display text-3xl sm:text-4xl text-ink-900 max-w-xl">{t("Also included")}</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-px bg-ink-200 border border-ink-200 rounded-xl overflow-hidden">
             {more.map(([Icon, title, text]) => (
               <div key={title} className="bg-white p-7 space-y-3">
@@ -197,8 +169,7 @@ export default function HomePage() {
       {/* UAE */}
       <section id="uae" className="max-w-6xl mx-auto px-5 sm:px-8 py-24 grid lg:grid-cols-2 gap-14 items-center">
         <div className="space-y-6">
-          <Eyebrow>{t("Made for the UAE")}</Eyebrow>
-          <h2 className="font-serif-display text-4xl leading-tight text-ink-900">{t("It already knows how things work here.")}</h2>
+          <h2 className="heading-display text-4xl leading-tight text-ink-900">{t("Made for the UAE")}</h2>
           <p className="text-ink-600 leading-relaxed">{t("Wasl works in any country, in your own currency. For UAE companies, the local details are already in.")}</p>
           <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm text-ink-700">
             {[
@@ -228,7 +199,7 @@ export default function HomePage() {
       {/* How to start */}
       <section className="bg-brand-800 brand-panel text-white">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-20 space-y-12">
-          <h2 className="font-serif-display text-3xl sm:text-4xl max-w-xl">{t("Up and running this afternoon.")}</h2>
+          <h2 className="heading-display text-3xl sm:text-4xl max-w-xl">{t("How to start")}</h2>
           <ol className="grid md:grid-cols-3 gap-8">
             {[
               [t("Create your company"), t("Sign up with your work email and your company name. You become the owner.")],
@@ -236,7 +207,7 @@ export default function HomePage() {
               [t("Invite your team"), t("Add each person once. They get an email, choose a password and they are in.")]
             ].map(([title, text], i) => (
               <li key={title} className="space-y-3 border-t border-white/20 pt-5">
-                <span className="font-serif-display text-4xl text-white/40">{String(i + 1).padStart(2, '0')}</span>
+                <span className="heading-display text-4xl text-white/40">{String(i + 1).padStart(2, '0')}</span>
                 <h3 className="font-semibold text-lg">{title}</h3>
                 <p className="text-sm text-white/70 leading-relaxed">{text}</p>
               </li>
@@ -247,20 +218,20 @@ export default function HomePage() {
 
       {/* FAQ */}
       <section id="faq" className="max-w-3xl mx-auto px-5 sm:px-8 py-24">
-        <h2 className="font-serif-display text-4xl text-ink-900 mb-8">{t("Frequently asked questions")}</h2>
+        <h2 className="heading-display text-4xl text-ink-900 mb-8">{t("Frequently asked questions")}</h2>
         <Question q={t("Who can see our company's data?")} a={t("Only people in your company. Each company's data is kept apart, and each person sees only what their role allows: employees see their own things, HR and owners see the team.")} />
         <Question q={t("Do my staff need to install anything?")} a={t("No. It opens in any browser, on a phone or a computer. Give them your company's sign-in link and they are ready.")} />
         <Question q={t("Can we use it in Arabic?")} a={t("Yes. Every screen works in English and Arabic, and each person switches with one button.")} />
         <Question q={t("Will the papers have our logo and signature?")} a={t("Yes. Payslips, letters and receipts use your logo, your letterhead style, and the signature and stamp you upload.")} />
-        <Question q={t("Can I try it before deciding?")} a={t("Yes. Create your company account and try everything with your own team. No card needed.")} />
+        <Question q={t("Can I try it before deciding?")} a={t("Yes. Open the demo to see a sample company, or create your company account and try it with your team. No card needed.")} />
       </section>
 
       {/* Final call */}
       <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-24">
         <div className="rounded-2xl border border-sand-200 bg-sand-50 px-6 sm:px-14 py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div className="space-y-3 max-w-xl">
-            <h2 className="font-serif-display text-3xl sm:text-4xl text-ink-900">{t("Give your team an HR office they can open on their phone.")}</h2>
-            <p className="text-ink-600">{t("Set up takes a few minutes. You can change everything later.")}</p>
+            <h2 className="heading-display text-3xl sm:text-4xl text-ink-900">{t("See it for yourself")}</h2>
+            <p className="text-ink-600">{t("Open the demo, or set up your company in a few minutes.")}</p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
             <a href="/demo" className={secondary}>{t("Try the demo")}</a>

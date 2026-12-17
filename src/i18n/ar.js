@@ -1205,5 +1205,21 @@ export const AR = {
   "This is not available in the demo.": "هذا غير متاح في النسخة التجريبية.",
   "The AI assistant answers from your real data, so it works in your own company, not in the demo.": "المساعد الذكي يجيب من بياناتك الحقيقية، لذلك يعمل في شركتك وليس في النسخة التجريبية.",
   "FAQ": "الأسئلة الشائعة",
-  "Frequently asked questions": "الأسئلة الشائعة"
+  "Frequently asked questions": "الأسئلة الشائعة",
+  "Attendance, leave and payroll in one place.": "الحضور والإجازات والرواتب في مكان واحد.",
+  "In English and Arabic. Payslips and letters go out with your logo, signature and stamp.": "بالعربية والإنجليزية. تخرج قسائم الرواتب والخطابات بشعارك وتوقيعك وختمك.",
+  "What Wasl does": "ماذا يقدّم وصل",
+  "Payslips and letters on your letterhead": "قسائم رواتب وخطابات على ورق شركتك",
+  "Upload your signature and stamp once. Every payslip, salary certificate, NOC and receipt then carries them.": "ارفع توقيعك وختمك مرة واحدة، فتظهر بعدها على كل قسيمة راتب وشهادة راتب وشهادة عدم ممانعة وإيصال.",
+  "See who is at work": "اعرف من في العمل",
+  "Staff clock in and out from their phone. Leave requests arrive with the remaining balance shown.": "يسجّل الموظفون الحضور والانصراف من هواتفهم، وتصلك طلبات الإجازة مع الرصيد المتبقي.",
+  "UAE leave types, including Hajj leave": "أنواع الإجازات في الإمارات، بما فيها إجازة الحج",
+  "Approve or decline in one click; the employee is notified": "وافق أو ارفض بنقرة واحدة، ويصل الإشعار للموظف",
+  "An app for every employee": "تطبيق لكل موظف",
+  "Employees clock in, ask for leave or an advance, download payslips and request letters from their phone.": "يسجّل الموظفون الحضور، ويطلبون الإجازة أو السلفة، وينزّلون قسائم الرواتب ويطلبون الخطابات من هواتفهم.",
+  "Also included": "وأيضاً",
+  "How to start": "كيف تبدأ",
+  "Yes. Open the demo to see a sample company, or create your company account and try it with your team. No card needed.": "نعم. افتح النسخة التجريبية لترى شركة نموذجية، أو أنشئ حساب شركتك وجرّبه مع فريقك، دون بطاقة دفع.",
+  "See it for yourself": "شاهده بنفسك",
+  "Open the demo, or set up your company in a few minutes.": "افتح النسخة التجريبية، أو جهّز شركتك في دقائق."
 };

@@ -79,7 +79,7 @@ export default function BrandSetup({ onClose }) {
         <div className="p-7 sm:p-8 space-y-6">
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">{t("Welcome to Wasl")}</p>
-            <h2 className="font-serif-display text-3xl leading-tight text-ink-900">{t("Make it look like your company")}</h2>
+            <h2 className="heading-display text-3xl leading-tight text-ink-900">{t("Make it look like your company")}</h2>
             <p className="text-ink-600 leading-relaxed">{t("Upload your logo. We take your colour from it and set up the whole app for your team.")}</p>
           </div>
 
@@ -149,7 +149,7 @@ export default function BrandSetup({ onClose }) {
               </div>
             </div>
             <div className="p-4 space-y-3">
-              <p className="font-serif-display text-lg text-ink-900">{t("Good morning")}</p>
+              <p className="heading-display text-lg text-ink-900">{t("Good morning")}</p>
               <div className="rounded-lg border border-ink-200 bg-white p-3 flex items-center justify-between">
                 <div>
                   <p className="text-ink-500">{t("Leave requests")}</p>

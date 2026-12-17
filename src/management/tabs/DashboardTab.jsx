@@ -120,7 +120,7 @@ export default function DashboardTab({ data, role, profile, goTo, onEdit, onPers
         <div className="absolute inset-0 welcome-lines pointer-events-none" aria-hidden="true" />
         <div className="relative space-y-2 max-w-xl">
           <p className="text-xs text-white/60">{COMPANY.name}</p>
-          <h2 className="font-serif-display text-3xl sm:text-[2.1rem] leading-tight">
+          <h2 className="heading-display text-3xl sm:text-[2.1rem] leading-tight">
             {greeting}
             {t(",")} {firstName(profile?.name)}
           </h2>
