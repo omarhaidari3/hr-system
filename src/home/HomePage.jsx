@@ -80,7 +80,7 @@ export default function HomePage() {
           <nav className="hidden md:flex items-center gap-7 text-sm text-ink-600">
             <a href="#features" className="hover:text-ink-900">{t("Features")}</a>
             <a href="#uae" className="hover:text-ink-900">{t("Made for the UAE")}</a>
-            <a href="#questions" className="hover:text-ink-900">{t("Questions")}</a>
+            <a href="#faq" className="hover:text-ink-900">{t("FAQ")}</a>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             <span className="hidden sm:block"><LanguageSwitch /></span>
@@ -245,9 +245,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Questions */}
-      <section id="questions" className="max-w-3xl mx-auto px-5 sm:px-8 py-24">
-        <h2 className="font-serif-display text-4xl text-ink-900 mb-8">{t("Questions")}</h2>
+      {/* FAQ */}
+      <section id="faq" className="max-w-3xl mx-auto px-5 sm:px-8 py-24">
+        <h2 className="font-serif-display text-4xl text-ink-900 mb-8">{t("Frequently asked questions")}</h2>
         <Question q={t("Who can see our company's data?")} a={t("Only people in your company. Each company's data is kept apart, and each person sees only what their role allows: employees see their own things, HR and owners see the team.")} />
         <Question q={t("Do my staff need to install anything?")} a={t("No. It opens in any browser, on a phone or a computer. Give them your company's sign-in link and they are ready.")} />
         <Question q={t("Can we use it in Arabic?")} a={t("Yes. Every screen works in English and Arabic, and each person switches with one button.")} />

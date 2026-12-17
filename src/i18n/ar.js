@@ -1203,5 +1203,7 @@ export const AR = {
   "Click around freely. Nothing you change here is saved.": "تنقّل بحرية، فلا يُحفظ أي تغيير هنا.",
   "This request was already decided.": "تم البتّ في هذا الطلب مسبقاً.",
   "This is not available in the demo.": "هذا غير متاح في النسخة التجريبية.",
-  "The AI assistant answers from your real data, so it works in your own company, not in the demo.": "المساعد الذكي يجيب من بياناتك الحقيقية، لذلك يعمل في شركتك وليس في النسخة التجريبية."
+  "The AI assistant answers from your real data, so it works in your own company, not in the demo.": "المساعد الذكي يجيب من بياناتك الحقيقية، لذلك يعمل في شركتك وليس في النسخة التجريبية.",
+  "FAQ": "الأسئلة الشائعة",
+  "Frequently asked questions": "الأسئلة الشائعة"
 };
