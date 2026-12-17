@@ -64,7 +64,7 @@ function FullRoom({ room, engine, myName }) {
   const cols = tiles.length <= 1 ? 'grid-cols-1' : tiles.length <= 4 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2 lg:grid-cols-3';
 
   return (
-    <div className="fixed inset-0 z-[60] bg-ink-950 text-cream-50 flex flex-col" role="dialog" aria-label={t("Meeting: {v0}", { v0: room.title })}>
+    <div className="shade-in fixed inset-0 z-[60] bg-ink-950 text-cream-50 flex flex-col" role="dialog" aria-label={t("Meeting: {v0}", { v0: room.title })}>
       <div className="flex items-center gap-3 px-4 sm:px-6 py-3 border-b border-white/10">
         <button
           type="button"
@@ -117,7 +117,7 @@ function MiniRoom({ room, engine }) {
   const peers = Object.values(room.peers);
   const featured = peers.find((p) => p.sharing && showsVideo(p)) ?? peers.find(showsVideo);
   return (
-    <div className="fixed z-[60] bottom-4 end-4 w-72 rounded-xl overflow-hidden bg-ink-950 text-cream-50 border border-ink-800 shadow-[4px_5px_0_rgb(21_18_15/0.35)] animate-call-pop" role="dialog" aria-label={t("Meeting: {v0}", { v0: room.title })}>
+    <div className="fixed z-[60] bottom-4 end-4 w-72 rounded-xl overflow-hidden bg-ink-950 text-cream-50 border border-ink-800 shadow-2xl animate-call-pop" role="dialog" aria-label={t("Meeting: {v0}", { v0: room.title })}>
       {featured && (
         <button type="button" onClick={() => engine.setMinimized(false)} className="block w-full aspect-video bg-black cursor-pointer" aria-label={t("Open meeting")}>
           <Media stream={featured.stream} muted className="w-full h-full object-contain" />
@@ -145,7 +145,7 @@ function Alerts({ alerts, engine, people, me }) {
         const organizer = m.organizer_id === me ? t("You") : people.get(m.organizer_id)?.name ?? t("A colleague");
         const started = Date.parse(m.starts_at) <= now;
         return (
-          <div key={m.id} className="rounded-xl bg-ink-950 text-cream-50 border border-ink-800 shadow-[4px_5px_0_rgb(21_18_15/0.35)] p-4 animate-call-pop" role="alertdialog" aria-label={t("Meeting {v0}", { v0: m.title })}>
+          <div key={m.id} className="rounded-xl bg-ink-950 text-cream-50 border border-ink-800 shadow-2xl p-4 animate-call-pop" role="alertdialog" aria-label={t("Meeting {v0}", { v0: m.title })}>
             <div className="flex items-start gap-3">
               <span className="p-2 rounded-lg bg-sand-300 text-brand-900">
                 <CalendarClock className="w-5 h-5" />

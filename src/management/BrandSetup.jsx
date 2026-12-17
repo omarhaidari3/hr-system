@@ -74,8 +74,8 @@ export default function BrandSetup({ onClose }) {
     .join('');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/50 p-4 overflow-y-auto">
-      <div role="dialog" aria-modal="true" aria-label={t("Make it look like your company")} className="w-full max-w-3xl bg-cream-50 rounded-2xl shadow-xl overflow-hidden grid md:grid-cols-2 text-sm">
+    <div className="shade-in fixed inset-0 z-50 flex items-center justify-center bg-ink-950/45 backdrop-blur-[2px] p-4 overflow-y-auto">
+      <div role="dialog" aria-modal="true" aria-label={t("Make it look like your company")} className="window-in w-full max-w-3xl bg-cream-50 rounded-2xl shadow-xl overflow-hidden grid md:grid-cols-2 text-sm">
         <div className="p-7 sm:p-8 space-y-6">
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">{t("Welcome to Wasl")}</p>

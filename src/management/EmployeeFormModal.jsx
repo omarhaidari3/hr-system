@@ -309,11 +309,11 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-ink-950/50 p-3 sm:p-6 overflow-y-auto"
+      className="shade-in fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-ink-950/45 backdrop-blur-[2px] p-3 sm:p-6 overflow-y-auto"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-label={isNew ? t("Add a team member") : t("Edit {v0}", { v0: employee.name })} className="w-full max-w-5xl my-4 grid md:grid-cols-[17rem_1fr] rounded-md overflow-hidden shadow-[4px_5px_0_rgb(21_18_15/0.25)] border border-ink-300 bg-cream-50 text-xs">
+      <div role="dialog" aria-modal="true" aria-label={isNew ? t("Add a team member") : t("Edit {v0}", { v0: employee.name })} className="window-in w-full max-w-5xl my-4 grid md:grid-cols-[17rem_1fr] rounded-xl overflow-hidden shadow-2xl border border-ink-300 bg-cream-50 text-xs">
         {/* Left: steps and live preview */}
         <aside className="relative p-6 text-cream-50 bg-brand-800 texture-linen brand-panel flex flex-col gap-6">
           <div>

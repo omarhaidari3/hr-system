@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, CalendarDays, CheckCircle2, Circle, Gift, X } from 'lucide-react';
 import { COMPANY, can, formatMoney } from '../../lib/config';
 import { grossMonthly } from '../../lib/payroll';
@@ -23,12 +23,38 @@ function Panel({ title, right, children, className = '' }) {
   );
 }
 
+// Counts up to the number once, quickly, when the dashboard opens.
+function useCountUp(text) {
+  const target = Number(String(text).replace(/,/g, ''));
+  const countable = Number.isFinite(target) && target > 0 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const [shown, setShown] = useState(countable ? 0 : target);
+  useEffect(() => {
+    if (!countable) return;
+    let frame;
+    const start = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / 900);
+      setShown(Math.round(target * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    // If the device is busy and frames stall, still show the real number.
+    const done = setTimeout(() => setShown(target), 1000);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(done);
+    };
+  }, [target, countable]);
+  return Number.isFinite(target) ? (countable ? shown : target).toLocaleString() : text;
+}
+
 function Stat({ label, value, note, onClick }) {
-  const [number, unit] = String(value).split(' ');
+  const [raw, unit] = String(value).split(' ');
+  const number = useCountUp(raw);
   return (
     <button onClick={onClick} disabled={!onClick} className="card spotlight p-5 text-start transition-[border-color,transform] duration-200 enabled:hover:border-ink-300 enabled:hover:-translate-y-px enabled:cursor-pointer group">
       <p className="text-xs font-medium text-ink-500">{label}</p>
-      <p className={`mt-2 font-semibold text-ink-900 tabular-nums whitespace-nowrap ${number.length > 5 ? 'text-2xl' : 'text-3xl'}`}>
+      <p className={`mt-2 font-semibold text-ink-900 tabular-nums whitespace-nowrap ${raw.length > 5 ? 'text-2xl' : 'text-3xl'}`}>
         {number}
         {unit && <span className="ms-1 text-xs font-medium text-ink-500">{unit}</span>}
       </p>
@@ -148,7 +174,7 @@ export default function DashboardTab({ data, role, profile, goTo, onEdit, onPers
       </section>
 
       {/* Numbers */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="stagger grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat label={t("Headcount")} value={active.length} note={t("Active employees")} onClick={() => goTo('employees')} />
         <Stat label={t("On shift now")} value={onShift.length} note={t("{v0}% of the team", { v0: active.length ? Math.round((onShift.length / active.length) * 100) : 0 })} onClick={() => goTo('attendance')} />
         <Stat label={t("Waiting for you")} value={waiting.length} note={t("Requests to decide")} onClick={waiting.length ? () => goTo(waiting[0].tab) : null} />

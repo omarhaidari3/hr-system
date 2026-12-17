@@ -26,7 +26,7 @@ export function ToastProvider({ children }) {
       {toast && (
         <div
           role={toast.type === 'error' ? 'alert' : 'status'}
-          className={`fixed bottom-6 end-6 z-[60] max-w-sm px-4 py-3 rounded-xl text-xs font-semibold shadow-lg flex items-center gap-2.5 ${style.box}`}
+          className={`animate-call-pop fixed bottom-6 end-6 z-[60] max-w-sm px-4 py-3 rounded-xl text-xs font-semibold shadow-lg flex items-center gap-2.5 ${style.box}`}
         >
           {style.icon}
           <span>{toast.msg}</span>

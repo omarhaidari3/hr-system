@@ -20,7 +20,7 @@ function IncomingCall({ call, engine }) {
   }, [call.peer.name]);
 
   return (
-    <div className="fixed z-[60] bottom-4 end-4 start-4 sm:left-auto sm:w-80 rounded-xl bg-ink-950 text-cream-50 shadow-[4px_5px_0_rgb(21_18_15/0.35)] border border-ink-800 p-5 animate-call-pop" role="alertdialog" aria-label={t("Incoming call from {v0}", { v0: call.peer.name })}>
+    <div className="fixed z-[60] bottom-4 end-4 start-4 sm:left-auto sm:w-80 rounded-xl bg-ink-950 text-cream-50 shadow-2xl border border-ink-800 p-5 animate-call-pop" role="alertdialog" aria-label={t("Incoming call from {v0}", { v0: call.peer.name })}>
       <div className="flex items-center gap-3">
         <div className="relative">
           <span className="absolute inset-0 rounded-full bg-sage-500/40 animate-ping" />
@@ -101,7 +101,7 @@ function MiniCall({ call, online, engine }) {
   const video = peerShowsVideo(call);
   const live = call.phase === 'live';
   return (
-    <div className="fixed z-[60] bottom-4 end-4 w-72 rounded-xl overflow-hidden bg-ink-950 text-cream-50 border border-ink-800 shadow-[4px_5px_0_rgb(21_18_15/0.35)] animate-call-pop" role="dialog" aria-label={t("Call with {v0}", { v0: call.peer.name })}>
+    <div className="fixed z-[60] bottom-4 end-4 w-72 rounded-xl overflow-hidden bg-ink-950 text-cream-50 border border-ink-800 shadow-2xl animate-call-pop" role="dialog" aria-label={t("Call with {v0}", { v0: call.peer.name })}>
       {video ? (
         <button type="button" onClick={() => engine.setMinimized(false)} className="block w-full aspect-video bg-black cursor-pointer" aria-label={t("Open call")}>
           <Media stream={call.remoteStream} muted className="w-full h-full object-contain" />
@@ -132,7 +132,7 @@ function FullCall({ call, online, engine }) {
   const line = statusLine(call, online.has(call.peer.id));
 
   return (
-    <div className="fixed inset-0 z-[60] bg-ink-950 text-cream-50 flex flex-col" role="dialog" aria-label={t("Call with {v0}", { v0: call.peer.name })}>
+    <div className="shade-in fixed inset-0 z-[60] bg-ink-950 text-cream-50 flex flex-col" role="dialog" aria-label={t("Call with {v0}", { v0: call.peer.name })}>
       {!ended && (
         <button
           type="button"

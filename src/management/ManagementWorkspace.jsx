@@ -18,7 +18,6 @@ import {
   PanelLeftOpen,
   RefreshCw,
   Search,
-  Shield,
   Sparkles,
   TrendingUp,
   UserPlus,
@@ -34,6 +33,7 @@ import NotificationsPanel from '../components/NotificationsPanel';
 import LanguageSwitch from '../i18n/LanguageSwitch';
 import { Avatar } from '../components/ui';
 import PhoneTabBar from '../components/PhoneTabBar';
+import { WaslMark } from '../components/WaslLogo';
 import { useSpotlight } from '../lib/motion';
 import { buttonClass } from '../components/styles';
 import { useManagementData } from './useManagementData';
@@ -216,7 +216,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
 
   return (
     <div className="flex h-dvh w-full font-sans text-ink-800 antialiased overflow-hidden">
-      {menuOpen && <div className="fixed inset-0 z-30 bg-ink-950/40 md:hidden" onClick={() => setMenuOpen(false)} />}
+      {menuOpen && <div className="shade-in fixed inset-0 z-30 bg-ink-950/40 md:hidden" onClick={() => setMenuOpen(false)} />}
 
       <aside
         className={`fixed inset-y-0 start-0 z-40 w-72 ${mini ? 'md:w-20' : ''} flex flex-col text-cream-100 bg-brand-800 texture-linen brand-panel shadow-xl md:shadow-none transition-all duration-200 md:static md:translate-x-0 ${
@@ -230,9 +230,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
                 <img src={COMPANY.logo_url} alt="" className="max-h-full max-w-full object-contain" />
               </div>
             ) : (
-              <div className="h-10 w-10 shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-white">
-                <Shield className="w-5 h-5" />
-              </div>
+              <WaslMark variant="light" interactive className="h-10 w-10 shrink-0" />
             )}
             <div className={`leading-tight ${hideWhenMini}`}>
               <span className="font-display text-[15px] font-semibold text-cream-50 block">{COMPANY.name}</span>

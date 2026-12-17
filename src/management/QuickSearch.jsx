@@ -68,8 +68,8 @@ export default function QuickSearch({ pages, employees, onPage, onPerson, onClos
     );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink-950/45 p-4 pt-[12vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={t("Quick search")} className="w-full max-w-lg bg-cream-50 border border-ink-300 rounded-md shadow-[4px_5px_0_rgb(21_18_15/0.25)] overflow-hidden text-xs">
+    <div className="shade-in fixed inset-0 z-50 flex items-start justify-center bg-ink-950/45 backdrop-blur-[2px] p-4 pt-[12vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={t("Quick search")} className="window-in w-full max-w-lg bg-cream-50 border border-ink-300 rounded-xl shadow-2xl overflow-hidden text-xs">
         <div className="flex items-center gap-3 px-4 border-b border-cream-300">
           <Search className="w-4 h-4 text-ink-400" />
           <input
