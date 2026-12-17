@@ -20,7 +20,8 @@ export function WaslMark({ className = 'h-9 w-9', variant = 'solid' }) {
   );
 }
 
-// The logo with the name beside it.
+// The logo with the name beside it. Always English: the Arabic name is
+// written in sentences, never added to the logo.
 export function WaslLogo({ variant = 'solid', size = 'md', sub }) {
   const mark = size === 'lg' ? 'h-12 w-12' : 'h-9 w-9';
   return (
@@ -28,7 +29,7 @@ export function WaslLogo({ variant = 'solid', size = 'md', sub }) {
       <WaslMark className={`${mark} shrink-0`} variant={variant} />
       <span className="leading-tight">
         <span className={`block font-semibold tracking-tight ${size === 'lg' ? 'text-lg' : 'text-base'} ${variant === 'solid' ? 'text-ink-900' : 'text-white'}`}>
-          Wasl <span className={`font-arabic-display font-normal ${variant === 'solid' ? 'text-ink-500' : 'text-white/70'}`}>وصل</span>
+          Wasl
         </span>
         {sub && <span className={`block text-xs ${variant === 'solid' ? 'text-ink-500' : 'text-white/60'}`}>{sub}</span>}
       </span>
