@@ -17,10 +17,13 @@ export function Initials({ person, className = 'h-7 w-7 text-[10px]' }) {
 }
 
 // A hand-written signature.
-export function Signature({ className = 'h-10 w-28 text-ink-800' }) {
+// With animate, it writes itself again and again, as if being signed now.
+export function Signature({ className = 'h-10 w-28 text-ink-800', animate = false }) {
   return (
     <svg viewBox="0 0 120 44" className={className} fill="none" aria-hidden="true">
       <path
+        pathLength="1"
+        className={animate ? 'anim-sign' : undefined}
         d="M4 33c7-1 13-12 19-21 3-4 6-5 5 1-1 7-7 16-3 18 4 2 9-12 13-12 3 0-1 10 2 10 4 0 7-9 11-9 3 0 0 7 4 7 6 0 12-7 22-9 7-1 15 0 21-1M30 38c18-3 40-4 66-6"
         stroke="currentColor"
         strokeWidth="1.8"
@@ -32,9 +35,10 @@ export function Signature({ className = 'h-10 w-28 text-ink-800' }) {
 }
 
 // A round company stamp.
-export function Stamp({ className = 'h-20 w-20 text-brand-700' }) {
+// With animate, it presses down just after the signature is written.
+export function Stamp({ className = 'h-20 w-20 text-brand-700', animate = false }) {
   return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
+    <svg viewBox="0 0 100 100" className={`${className} ${animate ? 'anim-stamp' : ''}`} aria-hidden="true">
       <defs>
         <path id="stamp-ring" d="M50 50 m-34 0 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0" />
       </defs>
@@ -130,7 +134,7 @@ function AppWindow() {
                   [t("Sun"), 0]
                 ].map(([day, pct], i) => (
                   <div key={day} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
-                    <div className={`w-full rounded-sm ${i === 3 ? 'bg-brand-600' : pct ? 'bg-brand-200' : 'bg-ink-100'}`} style={{ height: `${Math.max(pct, 4)}%` }} />
+                    <div className={`w-full rounded-sm anim-bar ${i === 3 ? 'bg-brand-600' : pct ? 'bg-brand-200' : 'bg-ink-100'}`} style={{ height: `${Math.max(pct, 4)}%`, animationDelay: `${i * 0.35}s` }} />
                     <span className="text-[8px] text-ink-400">{day}</span>
                   </div>
                 ))}
@@ -150,7 +154,7 @@ function AppWindow() {
                     <span className="tabular-nums">{n}</span>
                   </div>
                   <div className="h-1 rounded-full bg-ink-100">
-                    <div className="h-full rounded-full bg-brand-600" style={{ width: `${(n / 18) * 100}%` }} />
+                    <div className="h-full rounded-full bg-brand-600 anim-grow-x" style={{ width: `${(n / 18) * 100}%` }} />
                   </div>
                 </div>
               ))}
@@ -215,10 +219,12 @@ export function PayslipCard() {
         </div>
         <div className="flex items-end justify-between pt-1">
           <div>
-            <Signature className="h-8 w-24 text-ink-800" />
+            <Signature className="h-8 w-24 text-ink-800" animate />
             <div className="border-t border-ink-300 w-24 pt-0.5 text-ink-500">Ahmed Al Mansouri</div>
           </div>
-          <Stamp className="h-14 w-14 text-brand-700 -rotate-12" />
+          <span className="-rotate-12 inline-block">
+            <Stamp className="h-14 w-14 text-brand-700" animate />
+          </span>
         </div>
       </div>
     </div>
