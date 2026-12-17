@@ -1,42 +1,63 @@
 <!--
-  Invitation email for new team members.
-  Paste this into Supabase: Authentication -> Emails -> Templates -> "Invite user" -> Message body (Source).
-  Subject suggestion:  You're invited to the Executive Enterprises HR Workspace
-  Change "Executive Enterprises LLC" below if your company name is different.
+  Wasl email: "Invite user"   (made by build.mjs; edit there, then run: node supabase/email-templates/build.mjs)
+  Paste into Supabase: Authentication -> Emails -> Templates -> "Invite user"
+    Subject:  You're invited to {{ if .Data.company_name }}{{ .Data.company_name }}{{ else }}your team{{ end }} on Wasl
+    Body:     everything below this comment (use the "Source" view)
 -->
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2ebe2;padding:32px 12px;font-family:Arial,Helvetica,sans-serif;">
-  <tr>
-    <td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e8ddcf;border-radius:16px;overflow:hidden;">
-        <tr>
-          <td style="background:#8a2222;padding:28px 32px;">
-            <p style="margin:0;color:#d2b48c;font-size:11px;letter-spacing:2px;text-transform:uppercase;">Executive Enterprises LLC</p>
-            <h1 style="margin:6px 0 0;color:#fcfaf7;font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:normal;">Welcome to the team</h1>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:32px;color:#342e28;font-size:15px;line-height:1.6;">
-            <p style="margin:0 0 16px;">Hello,</p>
-            <p style="margin:0 0 16px;">HR has created your account in the company <strong>HR Workspace</strong>. There you can clock in and out, request leave, ask for salary certificates and letters, and message HR.</p>
-            <p style="margin:0 0 24px;">To get started, choose your password:</p>
-            <table role="presentation" cellpadding="0" cellspacing="0">
-              <tr>
-                <td style="background:#a52a2a;border-radius:10px;">
-                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 28px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;">Set up my account</a>
-                </td>
-              </tr>
-            </table>
-            <p style="margin:24px 0 0;color:#7d7265;font-size:13px;">You will sign in with this email address: <strong style="color:#342e28;">{{ .Email }}</strong></p>
-            <p style="margin:8px 0 0;color:#7d7265;font-size:13px;">For your security this link works once. If it has expired, ask HR to send a new invitation.</p>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:18px 32px;background:#fcfaf7;border-top:1px solid #e8ddcf;color:#a39889;font-size:12px;">
-            <span style="display:inline-block;width:8px;height:8px;border-radius:4px;background:#8f9779;"></span>
-            &nbsp;Human Resources · Executive Enterprises LLC
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Welcome to {{ if .Data.company_name }}{{ .Data.company_name }}{{ else }}your company{{ end }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f2ebe2;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f2ebe2;">{{ if .Data.invited_by }}{{ .Data.invited_by }}{{ else }}HR{{ end }} added you to {{ if .Data.company_name }}{{ .Data.company_name }}{{ else }}your company{{ end }} on Wasl. Set your password to start.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2ebe2;padding:32px 12px;">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+      <!-- Logo -->
+      <tr><td style="padding:0 4px 18px;">
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+          <td style="vertical-align:middle;"><img src="https://hr-system-omarhaidari3.vercel.app/icon-192.png" width="36" height="36" alt="Wasl" style="display:block;border:0;border-radius:9px;"></td>
+          <td style="vertical-align:middle;padding-left:10px;font-family:Arial,Helvetica,sans-serif;font-size:19px;font-weight:bold;color:#241f1b;letter-spacing:-0.2px;">Wasl</td>
+        </tr></table>
+      </td></tr>
+      <!-- Card -->
+      <tr><td style="background:#fcfaf7;border:1px solid #e2dcd4;border-radius:14px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr><td style="height:4px;background:#a52a2a;border-radius:14px 14px 0 0;font-size:0;line-height:0;">&nbsp;</td></tr>
+          <!-- English -->
+          <tr><td style="padding:30px 32px 8px;font-family:Arial,Helvetica,sans-serif;color:#342e28;font-size:15px;line-height:1.6;">
+            <p style="margin:0 0 8px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#a52a2a;font-weight:bold;">Invitation</p>
+            <h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-size:27px;line-height:1.2;font-weight:normal;color:#241f1b;">Welcome to {{ if .Data.company_name }}{{ .Data.company_name }}{{ else }}your company{{ end }}</h1>
+            <p style="margin:0 0 14px;">{{ if .Data.invited_by }}{{ .Data.invited_by }}{{ else }}HR{{ end }} added you to the team on <strong>Wasl</strong>, where you can clock in and out, ask for leave, download your payslips and letters, and message HR.</p><p style="margin:0 0 14px;margin-bottom:0;">To start, choose your password:</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 22px;"><tr>
+              <td style="background:#a52a2a;border-radius:8px;">
+                <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 26px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Set up my account</a>
+              </td>
+            </tr></table>
+            <p style="margin:0 0 6px;color:#7d7265;font-size:13px;line-height:1.55;">You'll sign in with <strong style="color:#342e28;">{{ .Email }}</strong>.</p><p style="margin:0 0 6px;color:#7d7265;font-size:13px;line-height:1.55;">The link works once. If it has expired, ask HR to send a new invitation.</p>
+          </td></tr>
+          <!-- Divider -->
+          <tr><td style="padding:14px 32px 0;"><div style="height:1px;background:#d2b48c;font-size:0;line-height:0;">&nbsp;</div></td></tr>
+          <!-- Arabic -->
+          <tr><td dir="rtl" align="right" style="padding:22px 32px 28px;font-family:Tahoma,'Segoe UI',Arial,sans-serif;color:#342e28;font-size:15px;line-height:1.9;text-align:right;">
+            <h2 style="margin:0 0 10px;font-family:Tahoma,'Segoe UI',Arial,sans-serif;font-size:20px;line-height:1.5;font-weight:bold;color:#241f1b;">مرحباً بك في {{ if .Data.company_name }}{{ .Data.company_name }}{{ else }}شركتك{{ end }}</h2>
+            <p style="margin:0 0 14px;">أضافك {{ if .Data.invited_by }}{{ .Data.invited_by }}{{ else }}فريق الموارد البشرية{{ end }} إلى الفريق على <strong>وصل</strong>، حيث يمكنك تسجيل الحضور والانصراف، وطلب الإجازات، وتنزيل قسائم الرواتب والخطابات، ومراسلة الموارد البشرية.</p>
+            <p style="margin:0 0 12px;"><a href="{{ .ConfirmationURL }}" style="color:#a52a2a;font-weight:bold;text-decoration:underline;">إعداد حسابي ←</a></p>
+            <p style="margin:0;color:#7d7265;font-size:13px;">الرابط يعمل مرة واحدة. إذا انتهت صلاحيته، اطلب من الموارد البشرية إرسال دعوة جديدة.</p>
+          </td></tr>
+        </table>
+      </td></tr>
+      <!-- Footer -->
+      <tr><td style="padding:18px 6px 0;font-family:Arial,Helvetica,sans-serif;color:#7d7265;font-size:12px;line-height:1.6;">
+        You received this because your company added you on Wasl.<br>
+        Wasl · HR software for UAE companies · <span dir="rtl">وصل</span>
+      </td></tr>
+    </table>
+  </td></tr>
 </table>
+</body>
+</html>

@@ -53,7 +53,17 @@ Deno.serve(async (req) => {
 
   // 4. Send the invitation. (Supabase only allows redirect URLs listed under
   //    Authentication -> URL Configuration -> Redirect URLs.)
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: body.redirectTo });
+  //    The company's name and the inviter's name go into the Wasl invitation email
+  //    ({{ .Data.company_name }} and {{ .Data.invited_by }} in supabase/email-templates/invite.html).
+  const { data: caller } = await asCaller.auth.getUser();
+  const [{ data: company }, { data: inviter }] = await Promise.all([
+    admin.from('companies').select('name').eq('id', callerCompany).maybeSingle(),
+    caller?.user ? admin.from('employees').select('name').eq('user_id', caller.user.id).maybeSingle() : Promise.resolve({ data: null })
+  ]);
+  const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+    redirectTo: body.redirectTo,
+    data: { company_name: company?.name ?? null, invited_by: inviter?.name ?? null }
+  });
   if (error) return json({ error: error.message }, 400);
 
   // 5. Link the new login to the employee record (the database trigger also does this).
