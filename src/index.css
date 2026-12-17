@@ -296,3 +296,14 @@ html[dir="rtl"] .anim-grow-x {
 [dir="rtl"] * {
   letter-spacing: 0 !important;
 }
+
+/* The demo strip sits above the app; the full-height screens make room for it. */
+.demo-bar {
+  height: 2.5rem;
+}
+body.wasl-demo #root {
+  padding-top: 2.5rem;
+}
+body.wasl-demo .h-screen {
+  height: calc(100dvh - 2.5rem);
+}

@@ -2,13 +2,15 @@ import { supabase } from './supabase';
 import { COMPANY } from './config';
 import { readableBrand } from './brand';
 import { t } from '../i18n';
+import { isDemo } from '../demo/demoMode';
 
 export const MAX_LOGO_MB = 2;
 
 // The first-time logo and colour setup (src/management/BrandSetup.jsx) shows
 // once, to a new company's owner or HR admin, until they save or skip it.
 export const brandSetupKey = () => `hr-brand-setup-${COMPANY.id}`;
-export const needsBrandSetup = (role) => ['owner', 'hr_admin'].includes(role) && !COMPANY.logo_url && !localStorage.getItem(brandSetupKey());
+// Not in the demo: visitors should land on the dashboard.
+export const needsBrandSetup = (role) => !isDemo && ['owner', 'hr_admin'].includes(role) && !COMPANY.logo_url && !localStorage.getItem(brandSetupKey());
 export const LOGO_TYPES = 'image/png,image/jpeg,image/webp';
 
 // A problem with the chosen file, or null when it can be used.

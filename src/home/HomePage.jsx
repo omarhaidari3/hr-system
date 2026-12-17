@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Building2, CalendarDays, Check, HandCoins, Languages, MessageSquare, Minus, Plus, Wallet } from 'lucide-react';
+import { ArrowRight, Building2, CalendarDays, Check, HandCoins, Languages, MessageSquare, Minus, MousePointerClick, Plus, Wallet } from 'lucide-react';
 import LanguageSwitch from '../i18n/LanguageSwitch';
 import { t } from '../i18n';
 import { AttendanceArt, HeroArt, PayslipCard, PhoneArt, RemindersArt } from './HomeArt';
@@ -104,12 +104,16 @@ export default function HomePage() {
               {t("Attendance, leave, payroll and official letters in one place, in English and Arabic. Every payslip and letter goes out on your letterhead, with your signature and stamp.")}
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link to="/signup" className={primary}>
+              {/* A full page load: the demo swaps in its own pretend data when the page starts. */}
+              <a href="/demo" className={primary}>
+                <MousePointerClick className="w-4 h-4" /> {t("Try the demo")}
+              </a>
+              <Link to="/signup" className={secondary}>
                 {t("Create your company account")} <ArrowRight className="w-4 h-4 rtl:rotate-180" />
               </Link>
-              <Link to="/login" className={secondary}>{t("Sign in")}</Link>
             </div>
             <p className="text-xs text-ink-500 flex flex-wrap gap-x-5 gap-y-1">
+              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("Demo opens in one click, no sign-up")}</span>
               <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("No card needed")}</span>
               <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("Ready in a few minutes")}</span>
               <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("Works on any phone")}</span>
@@ -258,9 +262,12 @@ export default function HomePage() {
             <h2 className="font-serif-display text-3xl sm:text-4xl text-ink-900">{t("Give your team an HR office they can open on their phone.")}</h2>
             <p className="text-ink-600">{t("Set up takes a few minutes. You can change everything later.")}</p>
           </div>
-          <Link to="/signup" className={`${primary} shrink-0`}>
-            {t("Start free")} <ArrowRight className="w-4 h-4 rtl:rotate-180" />
-          </Link>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <a href="/demo" className={secondary}>{t("Try the demo")}</a>
+            <Link to="/signup" className={primary}>
+              {t("Start free")} <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+            </Link>
+          </div>
         </div>
       </section>
 

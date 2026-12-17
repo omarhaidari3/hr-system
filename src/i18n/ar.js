@@ -1193,5 +1193,15 @@ export const AR = {
   "Australia": "أستراليا",
   "South Africa": "جنوب أفريقيا",
   "Nigeria": "نيجيريا",
-  "Kenya": "كينيا"
+  "Kenya": "كينيا",
+  "Try the demo": "جرّب النسخة التجريبية",
+  "Demo opens in one click, no sign-up": "النسخة التجريبية بنقرة واحدة، دون تسجيل",
+  "You're trying a demo.": "أنت تجرّب نسخة تجريبية.",
+  "This is a sample company. Nothing you change is saved.": "هذه شركة نموذجية، ولا يُحفظ أي تغيير تُجريه.",
+  "Leave the demo": "الخروج من النسخة التجريبية",
+  "Welcome to the Wasl demo": "أهلاً بك في النسخة التجريبية من وصل",
+  "Click around freely. Nothing you change here is saved.": "تنقّل بحرية، فلا يُحفظ أي تغيير هنا.",
+  "This request was already decided.": "تم البتّ في هذا الطلب مسبقاً.",
+  "This is not available in the demo.": "هذا غير متاح في النسخة التجريبية.",
+  "The AI assistant answers from your real data, so it works in your own company, not in the demo.": "المساعد الذكي يجيب من بياناتك الحقيقية، لذلك يعمل في شركتك وليس في النسخة التجريبية."
 };

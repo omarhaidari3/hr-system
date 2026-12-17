@@ -10,6 +10,7 @@ import ManagementWorkspace from './management/ManagementWorkspace';
 import EmployeeWorkspace from './employee/EmployeeWorkspace';
 import CallProvider from './calls/CallProvider';
 import { t } from './i18n';
+import { isDemo, leaveDemo } from './demo/demoMode';
 
 // Find the employee record for the signed-in user.
 async function loadProfile(user) {
@@ -85,6 +86,7 @@ export default function Workspace({ session }) {
   // A full page load afterwards, so nothing of this person (company name, logo,
   // colour) stays on screen for the next one.
   const signOut = async () => {
+    if (isDemo) return leaveDemo('/');
     await supabase.auth.signOut().catch(() => {});
     clearLocalSession();
     window.location.assign('/login');

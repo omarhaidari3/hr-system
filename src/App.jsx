@@ -10,6 +10,8 @@ import { mustSetPassword, passwordLinkExpired } from './auth/passwordLink';
 import { hasCompanyLink, usePublicBranding } from './auth/companyLink';
 import HomePage from './home/HomePage';
 import { t } from './i18n';
+import { isDemo } from './demo/demoMode';
+import DemoBar from './demo/DemoBar';
 
 // One website for everyone. After sign-in, Workspace decides what each person sees
 // based on their role in the employees table.
@@ -39,17 +41,21 @@ export default function App() {
   const guard = (element) => <PasswordGate session={session}>{element}</PasswordGate>;
 
   return (
-    <Routes>
-      <Route path="/c/:slug" element={<Navigate to={session ? '/' : '/login'} replace />} />
-      <Route path="/login" element={guard(session ? <Navigate to="/" replace /> : <LoginPage />)} />
-      <Route path="/signup" element={session ? <Navigate to="/" replace /> : <SignUpPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/privacy" element={<PrivacyPage />} />
-      <Route path="/terms" element={<TermsPage />} />
-      <Route path="/set-password" element={<SetPasswordPage session={session} />} />
-      <Route path="/" element={guard(session ? <Workspace key={session.user.id} session={session} /> : hasCompanyLink() ? <Navigate to="/login" replace /> : <HomePage />)} />
-      <Route path="/*" element={guard(session ? <Workspace key={session.user.id} session={session} /> : <Navigate to="/login" replace />)} />
-    </Routes>
+    <>
+      {isDemo && <DemoBar />}
+      <Routes>
+        <Route path="/demo" element={<Navigate to="/" replace />} />
+        <Route path="/c/:slug" element={<Navigate to={session ? '/' : '/login'} replace />} />
+        <Route path="/login" element={guard(session ? <Navigate to="/" replace /> : <LoginPage />)} />
+        <Route path="/signup" element={session ? <Navigate to="/" replace /> : <SignUpPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/set-password" element={<SetPasswordPage session={session} />} />
+        <Route path="/" element={guard(session ? <Workspace key={session.user.id} session={session} /> : hasCompanyLink() ? <Navigate to="/login" replace /> : <HomePage />)} />
+        <Route path="/*" element={guard(session ? <Workspace key={session.user.id} session={session} /> : <Navigate to="/login" replace />)} />
+      </Routes>
+    </>
   );
 }
 

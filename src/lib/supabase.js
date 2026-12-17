@@ -1,6 +1,8 @@
 // Must run before the client is created: it reads the invite/reset marker from the address.
 import '../auth/passwordLink';
 import { createClient } from '@supabase/supabase-js';
+import { isDemo } from '../demo/demoMode';
+import { demoClient } from '../demo/demoClient';
 
 // The project address and the public "anon" key are safe to ship to the browser:
 // every visitor's browser receives them anyway, and the database rules (RLS) protect the data.
@@ -59,6 +61,9 @@ if (typeof window !== 'undefined' && !remembered()) {
     .forEach((key) => localStorage.removeItem(key));
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: { storage: typeof window !== 'undefined' ? authStorage : undefined, persistSession: true }
-});
+// In the demo (opened from "Try the demo"), a pretend company in the browser answers instead.
+export const supabase = isDemo
+  ? demoClient
+  : createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { storage: typeof window !== 'undefined' ? authStorage : undefined, persistSession: true }
+    });
