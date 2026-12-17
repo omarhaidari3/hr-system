@@ -40,7 +40,7 @@ export function Modal({ title, subtitle, onClose, size = 'md', actions, children
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative bg-cream-50 border border-ink-300 rounded-md w-full ${MODAL_SIZES[size]} my-8 text-xs shadow-[4px_5px_0_rgb(21_18_15/0.25)] max-h-[92vh] overflow-y-auto`}
+        className={`relative bg-cream-50 border border-ink-300 rounded-xl w-full ${MODAL_SIZES[size]} my-8 text-xs shadow-xl max-h-[92vh] overflow-y-auto`}
       >
         <div className="sticky top-0 z-10 flex justify-between items-start gap-3 px-6 pt-5 pb-4 bg-cream-50 border-b border-ink-200">
           <div>

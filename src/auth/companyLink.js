@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { COMPANY } from '../lib/config';
-import { applyBrand, applyTheme } from '../lib/brand';
+import { applyBrand } from '../lib/brand';
 
 // Each company's own sign-in link: <site>/c/<slug>. Opening it shows the sign-in
 // page with that company's name, logo and colours, and the browser remembers
@@ -40,7 +40,6 @@ async function loadBranding(slug) {
   COMPANY.address = row.address || '';
   COMPANY.logo_url = row.logo_url || null;
   applyBrand(row.brand_color);
-  applyTheme(row.theme, row.brand_color);
   return true;
 }
 

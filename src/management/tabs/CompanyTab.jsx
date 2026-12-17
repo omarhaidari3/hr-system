@@ -1,21 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Building2, Check, ImagePlus, Paintbrush, Palette, RotateCcw, Trash2 } from 'lucide-react';
+import { Building2, Check, ImagePlus, Palette, Sparkles, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { COMPANY } from '../../lib/config';
-import {
-  BRAND_PRESETS,
-  CLASSIC_THEME,
-  DEFAULT_THEME,
-  THEME_BACKGROUNDS,
-  THEME_CORNERS,
-  THEME_FONTS,
-  THEME_PANELS,
-  THEME_TEXT,
-  applyBrand,
-  applyTheme,
-  isHexColor,
-  normalizeTheme
-} from '../../lib/brand';
+import { BRAND_PRESETS, applyBrand, isHexColor, readableBrand } from '../../lib/brand';
+import { LOGO_TYPES, MAX_LOGO_MB, colourFromLogo, logoProblem, uploadLogo as sendLogo } from '../../lib/logo';
 import { SLUG_PATTERN, slugify } from '../../auth/companyLink';
 import { paperSettings } from '../../lib/paper';
 import CompanyLinkCard from './CompanyLinkCard';
@@ -25,7 +13,6 @@ import { Card, Field, inputClass } from '../../components/ui';
 import { buttonClass } from '../../components/styles';
 import { t } from '../../i18n';
 
-const MAX_LOGO_MB = 2;
 const FIELDS = [
   ['name', 'Company name', 120],
   ['address', 'Address', 200],
@@ -50,7 +37,7 @@ export default function CompanyTab() {
     logo_url: COMPANY.logo_url || '',
     brand_color: COMPANY.brand_color || BRAND_PRESETS[0]
   });
-  const [theme, setTheme] = useState(() => normalizeTheme(COMPANY.theme));
+  const [logoColour, setLogoColour] = useState(null);
   const [slug, setSlug] = useState(() => COMPANY.slug || slugify(COMPANY.name));
   const [papers, setPapers] = useState(() => paperSettings(COMPANY.documents));
   const [busy, setBusy] = useState(false);
@@ -58,40 +45,33 @@ export default function CompanyTab() {
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
-  // Leaving the page without saving puts the saved look back.
-  useEffect(
-    () => () => {
-      applyBrand(COMPANY.brand_color);
-      applyTheme(COMPANY.theme, COMPANY.brand_color);
-    },
-    []
-  );
+  // Leaving the page without saving puts the saved colour back.
+  useEffect(() => () => applyBrand(COMPANY.brand_color), []);
 
-  // Preview every change straight away.
+  // Preview the colour straight away.
   useEffect(() => {
-    if (!isHexColor(form.brand_color)) return;
-    applyBrand(form.brand_color);
-    applyTheme(theme, form.brand_color);
-  }, [theme, form.brand_color]);
+    if (isHexColor(form.brand_color)) applyBrand(form.brand_color);
+  }, [form.brand_color]);
 
   const pickColor = (color) => set('brand_color', color);
-  const changeTheme = (key, value) => setTheme((current) => ({ ...current, [key]: value }));
-  const resetTheme = () => setTheme(DEFAULT_THEME);
-  const classicTheme = () => setTheme(CLASSIC_THEME);
 
+  // A new logo also suggests the colour, taken from the logo itself.
   const uploadLogo = async (e) => {
     const file = e.target.files?.[0];
     if (fileRef.current) fileRef.current.value = '';
     if (!file) return;
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return showToast(t("Use a PNG, JPG or WebP image."), 'error');
-    if (file.size > MAX_LOGO_MB * 1024 * 1024) return showToast(t("Files must be under {v0} MB.", { v0: MAX_LOGO_MB }), 'error');
+    const problem = logoProblem(file);
+    if (problem) return showToast(problem, 'error');
     setUploading(true);
-    const ext = file.type.split('/')[1].replace('jpeg', 'jpg');
-    const path = `${COMPANY.id}/logo-${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('company-logos').upload(path, file, { contentType: file.type });
+    const [result, colour] = await Promise.all([sendLogo(file), colourFromLogo(file)]);
     setUploading(false);
-    if (error) return showToast(error.message, 'error');
-    set('logo_url', supabase.storage.from('company-logos').getPublicUrl(path).data.publicUrl);
+    if (result.error) return showToast(result.error, 'error');
+    set('logo_url', result.url);
+    setLogoColour(colour);
+    if (colour) {
+      pickColor(colour);
+      showToast(t("Colour taken from your logo. Pick another if you prefer, then save."));
+    }
   };
 
   const save = async (e) => {
@@ -102,8 +82,7 @@ export default function CompanyTab() {
     const values = Object.fromEntries(FIELDS.map(([key]) => [key, form[key].trim() || null]));
     values.ref_prefix = (values.ref_prefix || '').toUpperCase() || null;
     values.logo_url = form.logo_url || null;
-    values.brand_color = form.brand_color.toUpperCase();
-    values.theme = theme;
+    values.brand_color = readableBrand(form.brand_color);
     if (slug && !SLUG_PATTERN.test(slug)) {
       setBusy(false);
       return showToast(t("Fix the sign-in link first."), 'error');
@@ -121,7 +100,6 @@ export default function CompanyTab() {
       if (error.code === '23505') return showToast(t("Another company already uses this sign-in link. Pick a different one."), 'error');
       return showToast(error.message, 'error');
     }
-    COMPANY.theme = theme; // so leaving the page keeps the new look until the reload
     COMPANY.brand_color = values.brand_color;
     showToast(t("Company details saved"));
     window.location.reload(); // every screen picks up the new name, logo and colour
@@ -143,82 +121,6 @@ export default function CompanyTab() {
           </div>
         </Card>
 
-        <Card
-          title={t("Design")}
-          icon={<Paintbrush className="w-4 h-4" />}
-          right={
-            <span className="flex items-center gap-3">
-              <button type="button" onClick={classicTheme} className="text-[11px] text-ink-500 hover:text-brand-700 cursor-pointer">
-                {t("Classic paper style")}
-              </button>
-              <button type="button" onClick={resetTheme} className="flex items-center gap-1 text-[11px] text-ink-500 hover:text-brand-700 cursor-pointer">
-                <RotateCcw className="w-3 h-3" /> {t("Default look")}
-              </button>
-            </span>
-          }
-        >
-          <div className="space-y-6">
-            <Choice label={t("Font")}>
-              {THEME_FONTS.map((o) => (
-                <Option key={o.id} selected={theme.font === o.id} onClick={() => changeTheme('font', o.id)} label={t(o.label)}>
-                  <span className="text-xl leading-none text-ink-800" style={{ fontFamily: o.sample }}>
-                    Aa
-                  </span>
-                </Option>
-              ))}
-            </Choice>
-
-            <Choice label={t("Text colour")}>
-              {THEME_TEXT.map((o) => (
-                <Option key={o.id} selected={theme.text === o.id} onClick={() => changeTheme('text', o.id)} label={t(o.label)}>
-                  <span
-                    className="h-6 w-6 rounded-full ring-1 ring-black/10"
-                    style={{
-                      background: o.swatch || `color-mix(in oklab, ${form.brand_color} 30%, #262626)`
-                    }}
-                  />
-                </Option>
-              ))}
-            </Choice>
-
-            <Choice label={t("Background")}>
-              {THEME_BACKGROUNDS.map((o) => (
-                <Option key={o.id} selected={theme.background === o.id} onClick={() => changeTheme('background', o.id)} label={t(o.label)}>
-                  <span className="h-6 w-9 rounded-sm ring-1 ring-black/15" style={{ background: o.swatch }} />
-                </Option>
-              ))}
-            </Choice>
-
-            <Choice label={t("Corners")}>
-              {THEME_CORNERS.map((o) => (
-                <Option key={o.id} selected={theme.corners === o.id} onClick={() => changeTheme('corners', o.id)} label={t(o.label)}>
-                  <span className="h-6 w-9 border-2 border-ink-500 bg-white" style={{ borderRadius: o.preview }} />
-                </Option>
-              ))}
-            </Choice>
-
-            <Choice label={t("Side menu and header")}>
-              {THEME_PANELS.map((o) => (
-                <Option key={o.id} selected={theme.panel === o.id} onClick={() => changeTheme('panel', o.id)} label={t(o.label)}>
-                  <span
-                    className="h-6 w-9 rounded-sm ring-1 ring-black/10"
-                    style={{
-                      background: o.id === 'dark' ? 'var(--color-ink-900)' : o.id === 'bright' ? 'var(--color-brand-600)' : 'var(--color-brand-800)'
-                    }}
-                  />
-                </Option>
-              ))}
-            </Choice>
-
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
-              <Toggle checked={theme.texture} onChange={(v) => changeTheme('texture', v)} label={t("Paper and linen texture")} />
-              <Toggle checked={theme.underline} onChange={(v) => changeTheme('underline', v)} label={t("Hand-drawn line under page titles")} />
-            <Toggle checked={theme.statusColours} onChange={(v) => changeTheme('statusColours', v)} label={t("Green and beige for statuses (off: main colour and greys only)")} />
-            </div>
-            <p className="text-[10px] text-ink-400">{t("Everyone in your company sees this design. Changes show straight away; save to keep them.")}</p>
-          </div>
-        </Card>
-
         <PapersCard papers={papers} onChange={setPapers} />
       </div>
 
@@ -234,7 +136,7 @@ export default function CompanyTab() {
                 )}
               </div>
               <div className="space-y-1.5">
-                <input type="file" accept="image/png,image/jpeg,image/webp" ref={fileRef} onChange={uploadLogo} className="hidden" />
+                <input type="file" accept={LOGO_TYPES} ref={fileRef} onChange={uploadLogo} className="hidden" />
                 <button type="button" disabled={uploading} onClick={() => fileRef.current?.click()} className={`${buttonClass.secondary} text-xs`}>
                   <ImagePlus className="w-4 h-4" /> {uploading ? t("Uploading...") : form.logo_url ? t("Change logo") : t("Upload logo")}
                 </button>
@@ -254,7 +156,7 @@ export default function CompanyTab() {
             <div className="space-y-2">
               <span className="text-ink-600 font-semibold block">{t("Main colour")}</span>
               <div className="flex flex-wrap gap-2">
-                {BRAND_PRESETS.map((color) => (
+                {[...new Set([...(logoColour ? [logoColour] : []), ...BRAND_PRESETS])].map((color) => (
                   <button
                     key={color}
                     type="button"
@@ -263,7 +165,7 @@ export default function CompanyTab() {
                     style={{ background: color }}
                     className="h-8 w-8 rounded-full border-2 border-white shadow ring-1 ring-ink-200 flex items-center justify-center cursor-pointer"
                   >
-                    {form.brand_color.toUpperCase() === color && <Check className="w-4 h-4 text-white" />}
+                    {form.brand_color.toUpperCase() === color.toUpperCase() && <Check className="w-4 h-4 text-white" />}
                   </button>
                 ))}
                 <label className="h-8 w-8 rounded-full ring-1 ring-ink-200 overflow-hidden cursor-pointer relative" title={t("Any colour")}>
@@ -275,7 +177,12 @@ export default function CompanyTab() {
                   />
                 </label>
               </div>
-              <p className="text-[10px] text-ink-400">{t("The whole app changes colour as you pick, so you can try them out. Save to keep it.")}</p>
+              {logoColour && (
+                <p className="text-[10px] text-ink-500 flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-brand-600" /> {t("The first colour is taken from your logo.")}
+                </p>
+              )}
+              <p className="text-[10px] text-ink-400">{t("The whole app changes colour as you pick, so you can try them out. Very light colours are darkened a little so text stays readable. Save to keep it.")}</p>
             </div>
           </div>
         </Card>
@@ -290,41 +197,3 @@ export default function CompanyTab() {
   );
 }
 
-function Choice({ label, children }) {
-  return (
-    <div className="space-y-2">
-      <span className="text-ink-600 font-semibold block">{label}</span>
-      <div className="flex flex-wrap gap-2">{children}</div>
-    </div>
-  );
-}
-
-function Option({ selected, onClick, label, children }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      className={`relative min-w-[76px] flex flex-col items-center gap-1.5 px-3 py-2.5 rounded-lg border bg-cream-50 cursor-pointer transition-colors ${
-        selected ? 'border-brand-600 ring-1 ring-brand-600' : 'border-ink-200 hover:border-ink-400'
-      }`}
-    >
-      {children}
-      <span className={`text-[10px] ${selected ? 'text-brand-700 font-semibold' : 'text-ink-600'}`}>{label}</span>
-      {selected && (
-        <span className="absolute -top-1.5 -end-1.5 h-4 w-4 rounded-full bg-brand-600 text-white flex items-center justify-center">
-          <Check className="w-2.5 h-2.5" />
-        </span>
-      )}
-    </button>
-  );
-}
-
-function Toggle({ checked, onChange, label }) {
-  return (
-    <label className="flex items-center gap-2 cursor-pointer text-ink-700">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-brand-600 cursor-pointer" />
-      {label}
-    </label>
-  );
-}

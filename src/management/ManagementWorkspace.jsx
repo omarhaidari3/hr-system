@@ -38,6 +38,8 @@ import EmployeeFormModal from './EmployeeFormModal';
 import QuickSearch from './QuickSearch';
 import ProfileModal from '../components/ProfileModal';
 import ChangePasswordModal from '../components/ChangePasswordModal';
+import BrandSetup from './BrandSetup';
+import { needsBrandSetup } from '../lib/logo';
 import CalendarTab from './tabs/CalendarTab';
 import DashboardTab from './tabs/DashboardTab';
 import DirectoryTab from './tabs/DirectoryTab';
@@ -145,6 +147,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
   const [searchOpen, setSearchOpen] = useState(false);
   const [viewing, setViewing] = useState(null);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [brandSetup, setBrandSetup] = useState(() => needsBrandSetup(role));
 
   // Ctrl+K (or Cmd+K) opens quick search from anywhere.
   useEffect(() => {
@@ -413,6 +416,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
         />
       )}
       {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
+      {brandSetup && <BrandSetup onClose={() => setBrandSetup(false)} />}
     </div>
   );
 }
