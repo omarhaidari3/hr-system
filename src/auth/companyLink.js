@@ -4,8 +4,8 @@ import { COMPANY } from '../lib/config';
 import { applyBrand } from '../lib/brand';
 
 // Each company's own sign-in link: <site>/c/<slug>. Opening it shows the sign-in
-// page with that company's name, logo and colours, and the browser remembers
-// it for next time (so /login keeps the company's look on that device).
+// page with that company's name, logo and colours. Kept only for this visit
+// (sessionStorage): the device never remembers a company for the next person.
 const KEY = 'hr-company-link';
 const LOAD_TIMEOUT_MS = 5000;
 
@@ -22,9 +22,9 @@ export function slugify(name) {
     .replace(/-+$/g, '');
 }
 
-// True when this browser opened a company's sign-in link before (so it belongs
-// to that company's staff and goes straight to sign-in, not the homepage).
-export const hasCompanyLink = () => Boolean(localStorage.getItem(KEY)) || /^\/c\//.test(window.location.pathname);
+// True when this visit came through a company's sign-in link (so it goes
+// straight to that company's sign-in, not the homepage).
+export const hasCompanyLink = () => Boolean(sessionStorage.getItem(KEY)) || /^\/c\//.test(window.location.pathname);
 
 export const companyLinkUrl = (slug) => `${window.location.origin}/c/${slug}`;
 
@@ -39,22 +39,23 @@ async function loadBranding(slug) {
   COMPANY.name = row.name || COMPANY.name;
   COMPANY.address = row.address || '';
   COMPANY.logo_url = row.logo_url || null;
+  COMPANY.fromLink = true;
   applyBrand(row.brand_color);
   return true;
 }
 
-// Signed out: dress the sign-in pages in the remembered company's look.
+// Signed out: dress the sign-in pages in the look of the company whose link was opened.
 // Returns false while that is still loading.
 export function usePublicBranding(active) {
-  const slug = active ? slugInPath() || localStorage.getItem(KEY) : null;
+  const slug = active ? slugInPath() || sessionStorage.getItem(KEY) : null;
   const [loadedFor, setLoadedFor] = useState(null);
 
   useEffect(() => {
     if (!slug) return undefined;
     let alive = true;
     loadBranding(slug).then((found) => {
-      if (found === true) localStorage.setItem(KEY, slug);
-      if (found === false) localStorage.removeItem(KEY); // no such company (any more)
+      if (found === true) sessionStorage.setItem(KEY, slug);
+      if (found === false) sessionStorage.removeItem(KEY); // no such company (any more)
       if (alive) setLoadedFor(slug);
     });
     return () => {

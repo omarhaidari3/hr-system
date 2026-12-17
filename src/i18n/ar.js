@@ -1139,4 +1139,11 @@ export const AR = {
   "Welcome to HR Workspace": "مرحباً بك في HR Workspace",
   "You can change this any time under Company & branding.": "يمكنك تغيير ذلك في أي وقت من الشركة والهوية.",
   "Your logo has no strong colour, so pick one you like.": "شعارك بلا لون واضح، فاختر لوناً يعجبك.",
+  "English and Arabic · Made for the UAE": "بالعربية والإنجليزية · مصمم للإمارات",
+  "Remember me": "تذكرني",
+  "For 30 days, only on your own device": "لمدة ٣٠ يوماً، على جهازك الخاص فقط",
+  "+3 this month": "+٣ هذا الشهر",
+  "85% of the team": "٨٥٪ من الفريق",
+  "Attendance this week": "الحضور هذا الأسبوع",
+  "Sales": "المبيعات",
 };

@@ -61,7 +61,8 @@ export function HeroArt() {
   return (
     <div className="relative">
       <AppWindow />
-      <div className="absolute -bottom-16 -end-2 sm:-end-8 w-[50%] max-w-[270px] rotate-2">
+      {/* The payslip, small, in the corner */}
+      <div className="absolute -bottom-10 -end-3 sm:-end-8 w-[270px] origin-bottom-right rtl:origin-bottom-left scale-[0.5] sm:scale-[0.6] rotate-3">
         <PayslipCard />
       </div>
     </div>
@@ -98,24 +99,68 @@ function AppWindow() {
             </div>
             <span className="px-2 py-1 rounded-md bg-brand-600 text-white font-semibold">{t("Add member")}</span>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
             {[
-              [t("Headcount"), '48'],
-              [t("On shift now"), '41'],
-              [t("Monthly payroll"), '612,400']
-            ].map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-ink-200 bg-white p-2.5">
+              [t("Headcount"), '48', t("+3 this month")],
+              [t("On shift now"), '41', t("85% of the team")],
+              [t("Leave requests"), '5', t("Waiting for a decision")],
+              [t("Monthly payroll"), '612,400', 'AED']
+            ].map(([label, value, note]) => (
+              <div key={label} className="rounded-lg border border-ink-200 bg-white p-2.5 min-w-0">
                 <p className="text-ink-500 truncate">{label}</p>
                 <p className="text-[15px] font-semibold text-ink-900 mt-0.5 tabular-nums">{value}</p>
+                <p className="text-[8.5px] text-ink-400 truncate">{note}</p>
               </div>
             ))}
+          </div>
+          <div className="grid grid-cols-5 gap-2">
+            <div className="col-span-3 rounded-lg border border-ink-200 bg-white p-3">
+              <div className="flex items-center justify-between">
+                <p className="font-semibold text-ink-800">{t("Attendance this week")}</p>
+                <p className="text-sage-700 font-semibold">94%</p>
+              </div>
+              <div className="mt-3 h-20 flex items-end gap-2">
+                {[
+                  [t("Mon"), 92],
+                  [t("Tue"), 96],
+                  [t("Wed"), 88],
+                  [t("Thu"), 97],
+                  [t("Fri"), 90],
+                  [t("Sat"), 54],
+                  [t("Sun"), 0]
+                ].map(([day, pct], i) => (
+                  <div key={day} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+                    <div className={`w-full rounded-sm ${i === 3 ? 'bg-brand-600' : pct ? 'bg-brand-200' : 'bg-ink-100'}`} style={{ height: `${Math.max(pct, 4)}%` }} />
+                    <span className="text-[8px] text-ink-400">{day}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="col-span-2 rounded-lg border border-ink-200 bg-white p-3 space-y-2">
+              <p className="font-semibold text-ink-800">{t("Team by department")}</p>
+              {[
+                [t("Operations"), 18],
+                [t("Sales"), 12],
+                [t("Finance"), 8],
+                [t("Engineering"), 10]
+              ].map(([dept, n]) => (
+                <div key={dept}>
+                  <div className="flex justify-between text-[8.5px] text-ink-500">
+                    <span>{dept}</span>
+                    <span className="tabular-nums">{n}</span>
+                  </div>
+                  <div className="h-1 rounded-full bg-ink-100">
+                    <div className="h-full rounded-full bg-brand-600" style={{ width: `${(n / 18) * 100}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
           <div className="rounded-lg border border-ink-200 bg-white">
             <p className="px-3 py-2 border-b border-ink-100 font-semibold text-ink-800">{t("Waiting for you")}</p>
             {[
               [PEOPLE[2], t("Annual Leave"), t("3 days")],
-              [PEOPLE[1], t("Salary Advance"), '2,500 AED'],
-              [PEOPLE[3], t("Salary Certificate"), t("For the bank")]
+              [PEOPLE[1], t("Salary Advance"), '2,500 AED']
             ].map(([person, what, note]) => (
               <div key={person.name} className="flex items-center gap-2 px-3 py-2 border-b border-ink-100 last:border-0">
                 <Initials person={person} className="h-6 w-6 text-[8px]" />

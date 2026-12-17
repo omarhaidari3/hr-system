@@ -57,7 +57,10 @@ export function useSession() {
 // (Supabase's own signOut can wait behind a stuck token refresh, so the
 // saved keys are removed directly.)
 export const clearLocalSession = () => {
-  Object.keys(localStorage)
-    .filter((key) => key.startsWith('sb-') && key.includes('-auth-token'))
-    .forEach((key) => localStorage.removeItem(key));
+  localStorage.removeItem('hr-remember-me');
+  for (const store of [sessionStorage, localStorage]) {
+    Object.keys(store)
+      .filter((key) => key.startsWith('sb-') && key.includes('-auth-token'))
+      .forEach((key) => store.removeItem(key));
+  }
 };

@@ -31,4 +31,34 @@ const supabaseAnonKey = /^(eyJ|sb_publishable_)/.test(envKey) ? envKey : DEFAULT
 if (envUrl && supabaseUrl !== envUrl) console.warn('VITE_SUPABASE_URL is not a valid address, using the built-in one.');
 if (envKey && supabaseAnonKey !== envKey) console.warn('VITE_SUPABASE_ANON_KEY looks wrong, using the built-in one.');
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+// Where the login is kept. Normally only while the browser stays open
+// (sessionStorage), so on a shared laptop the next person never finds someone
+// else signed in. With "Remember me" ticked at sign-in it is kept on the device
+// (localStorage) for 30 days, then they sign in again with their password.
+const REMEMBER_KEY = 'hr-remember-me';
+const REMEMBER_DAYS = 30;
+const remembered = () => Number(localStorage.getItem(REMEMBER_KEY)) > Date.now(); // the key holds the end time
+export const setRememberMe = (on) =>
+  on ? localStorage.setItem(REMEMBER_KEY, String(Date.now() + REMEMBER_DAYS * 86400000)) : localStorage.removeItem(REMEMBER_KEY);
+
+const authStorage = {
+  getItem: (key) => (remembered() ? localStorage : sessionStorage).getItem(key),
+  setItem: (key, value) => (remembered() ? localStorage : sessionStorage).setItem(key, value),
+  removeItem: (key) => {
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  }
+};
+
+// Not remembered (any more): saved logins are removed, so after 30 days, or
+// from older versions of the app, the person signs in again.
+if (typeof window !== 'undefined' && !remembered()) {
+  localStorage.removeItem(REMEMBER_KEY);
+  Object.keys(localStorage)
+    .filter((key) => (key.startsWith('sb-') && key.includes('-auth-token')) || key === 'hr-company-link')
+    .forEach((key) => localStorage.removeItem(key));
+}
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { storage: typeof window !== 'undefined' ? authStorage : undefined, persistSession: true }
+});

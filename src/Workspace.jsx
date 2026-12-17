@@ -3,7 +3,7 @@ import { supabase } from './lib/supabase';
 import { applyCompany, isManagementRole } from './lib/config';
 import { applyBrand } from './lib/brand';
 import { CreateCompanyPage } from './auth/AuthPages';
-import { useToast } from './components/toastContext';
+import { clearLocalSession } from './auth/useSession';
 import { FullScreenMessage } from './components/FullScreenMessage';
 import { SERVER_UNREACHABLE, isNetworkError } from './lib/errors';
 import ManagementWorkspace from './management/ManagementWorkspace';
@@ -41,7 +41,6 @@ async function loadCompany() {
 }
 
 export default function Workspace({ session }) {
-  const showToast = useToast();
   const [state, setState] = useState({ status: 'loading', profile: null, error: '' });
   // Management users can switch to their own employee view (to clock in, request leave...)
   const [employeeView, setEmployeeView] = useState(false);
@@ -78,9 +77,12 @@ export default function Workspace({ session }) {
     return () => supabase.removeChannel(channel);
   }, [profileId, refreshProfile]);
 
+  // A full page load afterwards, so nothing of this person (company name, logo,
+  // colour) stays on screen for the next one.
   const signOut = async () => {
-    await supabase.auth.signOut();
-    showToast(t("Signed out"));
+    await supabase.auth.signOut().catch(() => {});
+    clearLocalSession();
+    window.location.assign('/login');
   };
 
   if (state.status === 'loading') return <FullScreenMessage loading title={t("Opening your workspace...")} />;

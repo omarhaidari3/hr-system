@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, Building2, Check, CheckCircle2, KeyRound, Lock, Mail, Shield, User } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { setRememberMe, supabase } from '../lib/supabase';
 import { COMPANY } from '../lib/config';
 import { clearPasswordLink } from './passwordLink';
 import { hasCompanyLink } from './companyLink';
 import { SERVER_UNREACHABLE, isNetworkError } from '../lib/errors';
 import { t } from '../i18n';
 import LanguageSwitch from '../i18n/LanguageSwitch';
+import { Signature } from '../home/HomeArt';
 
 const inputClass =
   'w-full ps-10 pe-4 py-3 bg-white border border-ink-300 rounded-lg text-ink-900 placeholder:text-ink-400 outline-none transition-shadow shadow-xs focus:border-brand-500 focus:ring-4 focus:ring-brand-100';
@@ -27,6 +28,12 @@ const friendlyError = (message = '') => {
 
 const FEATURES = [t("Attendance and leave"), t("Payslips and official letters"), t("Salary advances and loans"), t("Team chat, calls and meetings")];
 
+// A company's look shows only when the visit came through that company's own
+// sign-in link; otherwise these pages show HR Workspace itself, so nobody sees
+// another company's name.
+const branded = () => COMPANY.fromLink === true;
+const PRODUCT = 'HR Workspace';
+
 // The company's initials, e.g. "Executive Enterprises LLC" -> "EE".
 // (Worked out on each render: a company sign-in link changes the name.)
 const companyInitials = () =>
@@ -42,17 +49,29 @@ function AuthCard({ icon, title, subtitle, children }) {
     <div className="min-h-screen w-full grid lg:grid-cols-[1fr_1fr] font-sans text-ink-800">
       {/* Letterhead panel */}
       <aside className="relative hidden lg:flex flex-col justify-between p-12 xl:p-16 text-white bg-brand-800 texture-linen brand-panel">
-        <div className="flex items-center gap-3">
-          {COMPANY.logo_url ? (
-            <img src={COMPANY.logo_url} alt="" className="h-12 w-12 rounded-lg bg-white p-1.5 object-contain" />
-          ) : (
-            <div className="h-12 w-12 rounded-lg bg-white/10 flex items-center justify-center text-base font-semibold">{companyInitials() || 'HR'}</div>
-          )}
-          <div className="leading-snug">
-            <span className="text-lg font-semibold block">{COMPANY.name}</span>
-            <span className="text-xs text-white/60">{t("HR workspace")}</span>
+        {branded() ? (
+          <div className="flex items-center gap-3">
+            {COMPANY.logo_url ? (
+              <img src={COMPANY.logo_url} alt="" className="h-12 w-12 rounded-lg bg-white p-1.5 object-contain" />
+            ) : (
+              <div className="h-12 w-12 rounded-lg bg-white/10 flex items-center justify-center text-base font-semibold">{companyInitials() || 'HR'}</div>
+            )}
+            <div className="leading-snug">
+              <span className="text-lg font-semibold block">{COMPANY.name}</span>
+              <span className="text-xs text-white/60">{t("HR workspace")}</span>
+            </div>
           </div>
-        </div>
+        ) : (
+          <Link to="/" className="flex items-center gap-3">
+            <span className="h-12 w-12 rounded-lg bg-white/10 flex items-center justify-center">
+              <Signature className="h-7 w-9 text-white" />
+            </span>
+            <div className="leading-snug">
+              <span className="text-lg font-semibold block">{PRODUCT}</span>
+              <span className="text-xs text-white/60">{t("HR software for UAE companies")}</span>
+            </div>
+          </Link>
+        )}
 
         <div className="max-w-md space-y-8">
           <h2 className="font-display text-4xl xl:text-[2.6rem] font-semibold leading-[1.15] tracking-tight">{t("Everything your team needs from HR, in one place.")}</h2>
@@ -68,14 +87,14 @@ function AuthCard({ icon, title, subtitle, children }) {
           </ul>
         </div>
 
-        <p className="text-xs text-white/50 max-w-md">{COMPANY.address}</p>
+        <p className="text-xs text-white/50 max-w-md">{branded() ? COMPANY.address : t("English and Arabic · Made for the UAE")}</p>
       </aside>
 
       {/* Form */}
       <main className="relative flex items-center justify-center p-6 sm:p-12">
         <LanguageSwitch className="absolute top-4 end-4" />
         <div className="w-full max-w-sm space-y-7">
-          {COMPANY.logo_url && (
+          {branded() && COMPANY.logo_url && (
             <div className="lg:hidden flex items-center gap-3">
               <img src={COMPANY.logo_url} alt="" className="h-10 w-10 object-contain" />
               <span className="font-display text-lg text-ink-900">{COMPANY.name}</span>
@@ -88,7 +107,7 @@ function AuthCard({ icon, title, subtitle, children }) {
           </div>
           {children}
           <p className="text-[11px] text-ink-400 pt-4 border-t border-ink-200 flex flex-wrap gap-x-3 gap-y-1">
-            <span className="lg:hidden">{COMPANY.name}</span>
+            <span className="lg:hidden">{branded() ? COMPANY.name : PRODUCT}</span>
             {!hasCompanyLink() && <Link to="/" className="hover:text-ink-700 underline">{t("About HR Workspace")}</Link>}
             <Link to="/privacy" className="hover:text-ink-700 underline">{t("Privacy policy")}</Link>
             <Link to="/terms" className="hover:text-ink-700 underline">{t("Terms of use")}</Link>
@@ -131,11 +150,13 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [remember, setRemember] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setBusy(true);
     setError('');
+    setRememberMe(remember); // decides where the login is kept (see lib/supabase.js)
     const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (signInError) {
       setError(friendlyError(signInError.message));
@@ -168,7 +189,14 @@ export function LoginPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between gap-3">
+          <label className="flex items-center gap-2 text-ink-700 cursor-pointer select-none">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 accent-brand-600 cursor-pointer" />
+            <span>
+              {t("Remember me")}
+              <span className="block text-[10px] text-ink-400">{t("For 30 days, only on your own device")}</span>
+            </span>
+          </label>
           <Link to="/forgot-password" className="text-brand-600 hover:text-brand-700 font-semibold">
             {t("Forgot password?")}
           </Link>
@@ -282,7 +310,7 @@ export function SetPasswordPage({ session }) {
   return (
     <AuthCard
       icon={<KeyRound className="w-5 h-5" />}
-      title={t("Welcome to {v0}", { v0: COMPANY.name })}
+      title={t("Welcome to {v0}", { v0: branded() ? COMPANY.name : PRODUCT })}
       subtitle={t("Choose a password for {v0}. You will use it with this email every time you sign in.", { v0: session.user.email })}
     >
       {error && <Message type="error">{error}</Message>}
