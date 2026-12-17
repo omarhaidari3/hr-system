@@ -81,7 +81,7 @@ function AppWindow() {
         <span className="h-2 w-2 rounded-full bg-ink-200" />
         <span className="h-2 w-2 rounded-full bg-ink-200" />
         <span className="h-2 w-2 rounded-full bg-ink-200" />
-        <span className="ms-3 h-4 flex-1 max-w-[220px] rounded bg-white border border-ink-100 text-[9px] text-ink-400 px-2 flex items-center">alnoor.hrworkspace.app</span>
+        <span className="ms-3 h-4 flex-1 max-w-[220px] rounded bg-white border border-ink-100 text-[9px] text-ink-400 px-2 flex items-center">alnoor.wasl.app</span>
       </div>
       <div className="flex">
         <div className="hidden sm:flex w-36 shrink-0 flex-col gap-1 bg-brand-800 brand-panel text-white/70 p-3">

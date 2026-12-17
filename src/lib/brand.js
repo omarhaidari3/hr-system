@@ -1,6 +1,6 @@
 // Company colour. The whole app is drawn with the brand-50 … brand-950 shades,
 // so changing those CSS variables re-colours every button, header and badge.
-// Everything else (cream paper, beige, green, fonts) is HR Workspace's own look
+// Everything else (cream paper, beige, green, fonts) is Wasl's own look
 // and stays the same for every company, so every company looks professional.
 const SHADES = {
   50: ['white', 6],

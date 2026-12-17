@@ -78,7 +78,7 @@ export default function BrandSetup({ onClose }) {
       <div role="dialog" aria-modal="true" aria-label={t("Make it look like your company")} className="w-full max-w-3xl bg-cream-50 rounded-2xl shadow-xl overflow-hidden grid md:grid-cols-2 text-sm">
         <div className="p-7 sm:p-8 space-y-6">
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">{t("Welcome to HR Workspace")}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">{t("Welcome to Wasl")}</p>
             <h2 className="font-serif-display text-3xl leading-tight text-ink-900">{t("Make it look like your company")}</h2>
             <p className="text-ink-600 leading-relaxed">{t("Upload your logo. We take your colour from it and set up the whole app for your team.")}</p>
           </div>

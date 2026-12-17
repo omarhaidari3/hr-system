@@ -1010,7 +1010,7 @@ export const AR = {
   "20 – 22 Dec": "٢٠ – ٢٢ ديسمبر",
   "3 days": "٣ أيام",
   "A workspace each employee actually uses.": "مساحة عمل يستخدمها كل موظف فعلاً.",
-  "About HR Workspace": "عن HR Workspace",
+  "About Wasl": "عن وصل",
   "Add a company event": "أضف مناسبة للشركة",
   "Add each person once. They get an email, choose a password and they are in.": "أضف كل شخص مرة واحدة. يصله بريد، يختار كلمة المرور ويبدأ.",
   "Add your first team member": "أضف أول عضو في فريقك",
@@ -1136,7 +1136,7 @@ export const AR = {
   "The whole app changes colour as you pick, so you can try them out. Very light colours are darkened a little so text stays readable. Save to keep it.": "يتغير لون التطبيق كله مع اختيارك لتجربه. الألوان الفاتحة جداً تُغمَّق قليلاً ليبقى النص واضحاً. احفظ للإبقاء عليه.",
   "Upload your logo": "ارفع شعارك",
   "Upload your logo. We take your colour from it and set up the whole app for your team.": "ارفع شعارك، نأخذ لونك منه ونجهّز التطبيق كله لفريقك.",
-  "Welcome to HR Workspace": "مرحباً بك في HR Workspace",
+  "Welcome to Wasl": "مرحباً بك في وصل",
   "You can change this any time under Company & branding.": "يمكنك تغيير ذلك في أي وقت من الشركة والهوية.",
   "Your logo has no strong colour, so pick one you like.": "شعارك بلا لون واضح، فاختر لوناً يعجبك.",
   "English and Arabic · Made for the UAE": "بالعربية والإنجليزية · مصمم للإمارات",
@@ -1146,4 +1146,5 @@ export const AR = {
   "85% of the team": "٨٥٪ من الفريق",
   "Attendance this week": "الحضور هذا الأسبوع",
   "Sales": "المبيعات",
+  "HR on Wasl": "الموارد البشرية على وصل",
 };

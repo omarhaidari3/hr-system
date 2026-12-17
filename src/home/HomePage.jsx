@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Building2, CalendarDays, Check, FileSignature, HandCoins, Languages, MessageSquare, Minus, Plus, Wallet } from 'lucide-react';
+import { ArrowRight, Building2, CalendarDays, Check, HandCoins, Languages, MessageSquare, Minus, Plus, Wallet } from 'lucide-react';
 import LanguageSwitch from '../i18n/LanguageSwitch';
 import { t } from '../i18n';
-import { AttendanceArt, HeroArt, PayslipCard, PhoneArt, RemindersArt, Signature } from './HomeArt';
+import { AttendanceArt, HeroArt, PayslipCard, PhoneArt, RemindersArt } from './HomeArt';
+import { WaslLogo, WaslMark } from '../components/WaslLogo';
 
-// The public homepage: what HR Workspace is, for people who are not signed in.
-const PRODUCT = 'HR Workspace';
+// The public homepage: what Wasl is, for people who are not signed in.
+const PRODUCT = 'Wasl';
 
 const primary =
   'inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg font-semibold text-white bg-brand-600 border border-brand-600 hover:bg-brand-700 shadow-xs transition-colors';
@@ -15,11 +16,8 @@ const secondary =
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2.5">
-      <span className="h-8 w-8 rounded-lg bg-brand-700 text-white flex items-center justify-center">
-        <Signature className="h-5 w-6 text-white" />
-      </span>
-      <span className="font-semibold text-ink-900 tracking-tight whitespace-nowrap">{PRODUCT}</span>
+    <Link to="/" className="whitespace-nowrap" aria-label={PRODUCT}>
+      <WaslLogo />
     </Link>
   );
 }
@@ -268,7 +266,7 @@ export default function HomePage() {
       <footer className="border-t border-ink-100">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ink-500">
           <div className="flex items-center gap-3">
-            <FileSignature className="w-4 h-4 text-ink-400" />
+            <WaslMark className="w-4 h-4" />
             <span>© {new Date().getFullYear()} {PRODUCT}</span>
           </div>
           <div className="flex items-center gap-5">

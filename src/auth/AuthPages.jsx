@@ -8,7 +8,7 @@ import { hasCompanyLink } from './companyLink';
 import { SERVER_UNREACHABLE, isNetworkError } from '../lib/errors';
 import { t } from '../i18n';
 import LanguageSwitch from '../i18n/LanguageSwitch';
-import { Signature } from '../home/HomeArt';
+import { WaslLogo } from '../components/WaslLogo';
 
 const inputClass =
   'w-full ps-10 pe-4 py-3 bg-white border border-ink-300 rounded-lg text-ink-900 placeholder:text-ink-400 outline-none transition-shadow shadow-xs focus:border-brand-500 focus:ring-4 focus:ring-brand-100';
@@ -29,10 +29,10 @@ const friendlyError = (message = '') => {
 const FEATURES = [t("Attendance and leave"), t("Payslips and official letters"), t("Salary advances and loans"), t("Team chat, calls and meetings")];
 
 // A company's look shows only when the visit came through that company's own
-// sign-in link; otherwise these pages show HR Workspace itself, so nobody sees
+// sign-in link; otherwise these pages show Wasl itself, so nobody sees
 // another company's name.
 const branded = () => COMPANY.fromLink === true;
-const PRODUCT = 'HR Workspace';
+const PRODUCT = 'Wasl';
 
 // The company's initials, e.g. "Executive Enterprises LLC" -> "EE".
 // (Worked out on each render: a company sign-in link changes the name.)
@@ -58,18 +58,12 @@ function AuthCard({ icon, title, subtitle, children }) {
             )}
             <div className="leading-snug">
               <span className="text-lg font-semibold block">{COMPANY.name}</span>
-              <span className="text-xs text-white/60">{t("HR workspace")}</span>
+              <span className="text-xs text-white/60">{t("HR on Wasl")}</span>
             </div>
           </div>
         ) : (
-          <Link to="/" className="flex items-center gap-3">
-            <span className="h-12 w-12 rounded-lg bg-white/10 flex items-center justify-center">
-              <Signature className="h-7 w-9 text-white" />
-            </span>
-            <div className="leading-snug">
-              <span className="text-lg font-semibold block">{PRODUCT}</span>
-              <span className="text-xs text-white/60">{t("HR software for UAE companies")}</span>
-            </div>
+          <Link to="/" className="self-start">
+            <WaslLogo variant="light" size="lg" sub={t("HR software for UAE companies")} />
           </Link>
         )}
 
@@ -108,7 +102,7 @@ function AuthCard({ icon, title, subtitle, children }) {
           {children}
           <p className="text-[11px] text-ink-400 pt-4 border-t border-ink-200 flex flex-wrap gap-x-3 gap-y-1">
             <span className="lg:hidden">{branded() ? COMPANY.name : PRODUCT}</span>
-            {!hasCompanyLink() && <Link to="/" className="hover:text-ink-700 underline">{t("About HR Workspace")}</Link>}
+            {!hasCompanyLink() && <Link to="/" className="hover:text-ink-700 underline">{t("About Wasl")}</Link>}
             <Link to="/privacy" className="hover:text-ink-700 underline">{t("Privacy policy")}</Link>
             <Link to="/terms" className="hover:text-ink-700 underline">{t("Terms of use")}</Link>
           </p>
