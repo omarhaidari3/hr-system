@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Building2, CalendarDays, Check, HandCoins, Languages, MessageSquare, Minus, MousePointerClick, Plus, Wallet } from 'lucide-react';
 import LanguageSwitch from '../i18n/LanguageSwitch';
@@ -6,14 +6,15 @@ import { t } from '../i18n';
 import { AttendanceArt, HeroArt, PayslipCard, PhoneArt, RemindersArt } from './HomeArt';
 import { WaslLogo, WaslMark } from '../components/WaslLogo';
 import InstallApp from '../components/InstallApp';
+import { onScrolled, useReveal, useScrollProgress, useSpotlight, useTilt } from '../lib/motion';
 
 // The public homepage: what Wasl is, for people who are not signed in.
 const PRODUCT = 'Wasl';
 
 const primary =
-  'inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg font-semibold text-white bg-brand-600 border border-brand-600 hover:bg-brand-700 shadow-xs transition-colors';
+  'inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg font-semibold text-white bg-brand-600 border border-brand-600 hover:bg-brand-700 shadow-xs transition-all duration-200 hover:-translate-y-px group';
 const secondary =
-  'inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg font-semibold text-ink-800 bg-white border border-ink-300 hover:bg-ink-50 shadow-xs transition-colors';
+  'inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg font-semibold text-ink-800 bg-white border border-ink-300 hover:bg-ink-50 hover:border-ink-400 shadow-xs transition-all duration-200 hover:-translate-y-px group';
 
 function Logo() {
   return (
@@ -30,7 +31,7 @@ function Eyebrow({ children }) {
 function Feature({ title, text, points, art, flip }) {
   return (
     <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-      <div className={`space-y-5 ${flip ? 'lg:order-2' : ''}`}>
+      <div data-reveal className={`space-y-5 ${flip ? 'lg:order-2' : ''}`}>
         <h3 className="heading-display text-3xl sm:text-[2.1rem] leading-tight text-ink-900">{title}</h3>
         <p className="text-ink-600 leading-relaxed">{text}</p>
         <ul className="space-y-2.5 text-sm text-ink-700">
@@ -42,7 +43,7 @@ function Feature({ title, text, points, art, flip }) {
           ))}
         </ul>
       </div>
-      <div className={`rounded-2xl bg-sand-50 border border-sand-200 p-6 sm:p-10 flex justify-center ${flip ? 'lg:order-1' : ''}`}>{art}</div>
+      <div data-reveal style={{ '--d': '120ms' }} className={`spotlight rounded-2xl bg-sand-50 border border-sand-200 p-6 sm:p-10 flex justify-center ${flip ? 'lg:order-1' : ''}`}>{art}</div>
     </div>
   );
 }
@@ -51,16 +52,22 @@ function Question({ q, a }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="border-b border-ink-200">
-      <button onClick={() => setOpen(!open)} aria-expanded={open} className="w-full py-5 flex items-center justify-between gap-4 text-start font-semibold text-ink-900 cursor-pointer">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="w-full py-5 flex items-center justify-between gap-4 text-start font-semibold text-ink-900 hover:text-brand-700 transition-colors cursor-pointer">
         {q}
         {open ? <Minus className="w-4 h-4 shrink-0 text-ink-500" /> : <Plus className="w-4 h-4 shrink-0 text-ink-500" />}
       </button>
-      {open && <p className="pb-5 -mt-1 text-sm text-ink-600 leading-relaxed max-w-2xl">{a}</p>}
+      {open && <p className="page-in pb-5 -mt-1 text-sm text-ink-600 leading-relaxed max-w-2xl">{a}</p>}
     </div>
   );
 }
 
 export default function HomePage() {
+  useReveal();
+  useSpotlight();
+  const heroRef = useTilt(4);
+  const stepsRef = useScrollProgress();
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => onScrolled(setScrolled), []);
   const more = [
     [Wallet, t("Payroll and WPS"), t("Salaries, allowances and deductions in one table, and the WPS salary file for your bank.")],
     [HandCoins, t("Advances and loans"), t("Staff ask from their phone; you approve, and a signed receipt is ready to print.")],
@@ -73,13 +80,13 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-cream-50 text-ink-800 font-sans">
       {/* Top bar */}
-      <header className="sticky top-0 z-20 bg-cream-50/90 backdrop-blur border-b border-ink-100">
+      <header className={`sticky top-0 z-20 bg-cream-50/85 backdrop-blur-md border-b transition-[border-color,box-shadow] duration-300 ${scrolled ? 'border-ink-200 shadow-[0_1px_14px_-8px_rgba(36,31,27,0.25)]' : 'border-transparent'}`}>
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
           <Logo />
           <nav className="hidden md:flex items-center gap-7 text-sm text-ink-600">
-            <a href="#features" className="hover:text-ink-900">{t("Features")}</a>
-            <a href="#uae" className="hover:text-ink-900">{t("Made for the UAE")}</a>
-            <a href="#faq" className="hover:text-ink-900">{t("FAQ")}</a>
+            <a href="#features" className="hover:text-ink-900 transition-colors">{t("Features")}</a>
+            <a href="#uae" className="hover:text-ink-900 transition-colors">{t("Made for the UAE")}</a>
+            <a href="#faq" className="hover:text-ink-900 transition-colors">{t("FAQ")}</a>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             <span className="hidden sm:block"><LanguageSwitch /></span>
@@ -90,38 +97,43 @@ export default function HomePage() {
       </header>
 
       {/* Hero */}
-      <section className="relative overflow-hidden">
+      <section ref={heroRef} className="relative overflow-hidden">
         <div className="absolute inset-0 home-paper-lines pointer-events-none" aria-hidden="true" />
+        <div className="absolute inset-0 hero-glow pointer-events-none" aria-hidden="true" />
         <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-24 sm:pb-32 grid lg:grid-cols-[1fr_1.1fr] gap-14 lg:gap-12 items-center">
           <div className="space-y-7">
-            <Eyebrow>{t("HR software for growing companies")}</Eyebrow>
-            <h1 className="heading-display text-[2.6rem] sm:text-6xl leading-[1.05] text-ink-900 tracking-tight">
+            <div data-reveal><Eyebrow>{t("HR software for growing companies")}</Eyebrow></div>
+            <h1 data-reveal style={{ '--d': '80ms' }} className="heading-display text-[2.6rem] sm:text-6xl leading-[1.05] text-ink-900 tracking-tight">
               {t("Attendance, leave and payroll in one place.")}
             </h1>
-            <p className="text-lg text-ink-600 leading-relaxed max-w-xl">
+            <p data-reveal style={{ '--d': '160ms' }} className="text-lg text-ink-600 leading-relaxed max-w-xl">
               {t("In English and Arabic. Payslips and letters go out with your logo, signature and stamp.")}
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div data-reveal style={{ '--d': '240ms' }} className="flex flex-wrap gap-3">
               {/* A full page load: the demo swaps in its own pretend data when the page starts. */}
               <a href="/demo" className={primary}>
                 <MousePointerClick className="w-4 h-4" /> {t("Try the demo")}
               </a>
               <Link to="/signup" className={secondary}>
-                {t("Create your company account")} <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+                {t("Create your company account")} <ArrowRight className="w-4 h-4 rtl:rotate-180 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
               </Link>
             </div>
-            <p className="text-xs text-ink-500 flex flex-wrap gap-x-5 gap-y-1">
+            <p data-reveal style={{ '--d': '320ms' }} className="text-xs text-ink-500 flex flex-wrap gap-x-5 gap-y-1">
               <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("No card needed")}</span>
               <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sage-600" />{t("Works on any phone")}</span>
             </p>
           </div>
-          <HeroArt />
+          <div data-reveal style={{ '--d': '200ms' }}>
+            <div data-tilt>
+              <HeroArt />
+            </div>
+          </div>
         </div>
       </section>
 
       {/* Features */}
       <section id="features" className="max-w-6xl mx-auto px-5 sm:px-8 py-24 space-y-28">
-        <h2 className="heading-display text-4xl sm:text-5xl leading-tight text-ink-900">{t("What Wasl does")}</h2>
+        <h2 data-reveal className="heading-display text-4xl sm:text-5xl leading-tight text-ink-900">{t("What Wasl does")}</h2>
 
         <Feature
           title={t("Payslips and letters on your letterhead")}
@@ -153,11 +165,11 @@ export default function HomePage() {
       {/* More features */}
       <section className="bg-cream-100 border-y border-ink-100">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-20 space-y-12">
-          <h2 className="heading-display text-3xl sm:text-4xl text-ink-900 max-w-xl">{t("Also included")}</h2>
+          <h2 data-reveal className="heading-display text-3xl sm:text-4xl text-ink-900 max-w-xl">{t("Also included")}</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-px bg-ink-200 border border-ink-200 rounded-xl overflow-hidden">
-            {more.map(([Icon, title, text]) => (
-              <div key={title} className="bg-white p-7 space-y-3">
-                <Icon className="w-5 h-5 text-brand-700" />
+            {more.map(([Icon, title, text], i) => (
+              <div key={title} data-reveal style={{ '--d': `${(i % 3) * 90}ms` }} className="spotlight group bg-white p-7 space-y-3">
+                <Icon className="w-5 h-5 text-brand-700 transition-transform duration-300 group-hover:-translate-y-0.5" />
                 <h3 className="font-semibold text-ink-900">{title}</h3>
                 <p className="text-sm text-ink-600 leading-relaxed">{text}</p>
               </div>
@@ -168,7 +180,7 @@ export default function HomePage() {
 
       {/* UAE */}
       <section id="uae" className="max-w-6xl mx-auto px-5 sm:px-8 py-24 grid lg:grid-cols-2 gap-14 items-center">
-        <div className="space-y-6">
+        <div data-reveal className="space-y-6">
           <h2 className="heading-display text-4xl leading-tight text-ink-900">{t("Made for the UAE")}</h2>
           <p className="text-ink-600 leading-relaxed">{t("Wasl works in any country, in your own currency. For UAE companies, the local details are already in.")}</p>
           <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm text-ink-700">
@@ -187,7 +199,7 @@ export default function HomePage() {
             ))}
           </ul>
         </div>
-        <div className="space-y-5">
+        <div data-reveal style={{ '--d': '120ms' }} className="space-y-5">
           <RemindersArt />
           <div className="rounded-xl border border-ink-200 bg-white p-6 text-center">
             <p className="font-arabic-display text-3xl text-ink-900" dir="rtl" lang="ar">مرحبًا بفريقك</p>
@@ -199,36 +211,46 @@ export default function HomePage() {
       {/* How to start */}
       <section className="bg-brand-800 brand-panel text-white">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-20 space-y-12">
-          <h2 className="heading-display text-3xl sm:text-4xl max-w-xl">{t("How to start")}</h2>
+          <h2 data-reveal className="heading-display text-3xl sm:text-4xl max-w-xl">{t("How to start")}</h2>
+          {/* Wasl means "connection": a line draws through the steps as you scroll and lights each one. */}
+          <div ref={stepsRef} className="relative">
+          <div className="hidden md:block absolute top-0 inset-x-0 h-px bg-white/15" aria-hidden="true" />
+          <div className="connect-line hidden md:block absolute top-0 inset-x-0 h-px bg-white/80" aria-hidden="true" />
           <ol className="grid md:grid-cols-3 gap-8">
             {[
               [t("Create your company"), t("Sign up with your work email and your company name. You become the owner.")],
               [t("Make it yours"), t("Add your logo, colour, signature and stamp. Pick your own sign-in link.")],
               [t("Invite your team"), t("Add each person once. They get an email, choose a password and they are in.")]
             ].map(([title, text], i) => (
-              <li key={title} className="space-y-3 border-t border-white/20 pt-5">
+              <li key={title} data-reveal style={{ '--d': `${i * 120}ms` }} className="relative space-y-3 pt-5 md:pt-7 max-md:border-t max-md:border-white/20">
+                <span className="hidden md:block absolute -top-[5px] start-0 h-[11px] w-[11px] rounded-full border border-white/60 bg-brand-800" aria-hidden="true">
+                  <span className="connect-dot-fill absolute -inset-px rounded-full bg-white shadow-[0_0_0_5px_rgba(255,255,255,0.15)]" style={{ '--i': i }} />
+                </span>
                 <span className="heading-display text-4xl text-white/40">{String(i + 1).padStart(2, '0')}</span>
                 <h3 className="font-semibold text-lg">{title}</h3>
                 <p className="text-sm text-white/70 leading-relaxed">{text}</p>
               </li>
             ))}
           </ol>
+          </div>
         </div>
       </section>
 
       {/* FAQ */}
       <section id="faq" className="max-w-3xl mx-auto px-5 sm:px-8 py-24">
-        <h2 className="heading-display text-4xl text-ink-900 mb-8">{t("Frequently asked questions")}</h2>
+        <h2 data-reveal className="heading-display text-4xl text-ink-900 mb-8">{t("Frequently asked questions")}</h2>
+        <div data-reveal>
         <Question q={t("Who can see our company's data?")} a={t("Only people in your company. Each company's data is kept apart, and each person sees only what their role allows: employees see their own things, HR and owners see the team.")} />
         <Question q={t("Do my staff need to install anything?")} a={t("No. It opens in any browser, on a phone or a computer. Give them your company's sign-in link and they are ready.")} />
         <Question q={t("Can we use it in Arabic?")} a={t("Yes. Every screen works in English and Arabic, and each person switches with one button.")} />
         <Question q={t("Will the papers have our logo and signature?")} a={t("Yes. Payslips, letters and receipts use your logo, your letterhead style, and the signature and stamp you upload.")} />
         <Question q={t("Can I try it before deciding?")} a={t("Yes. Open the demo to see a sample company, or create your company account and try it with your team. No card needed.")} />
+        </div>
       </section>
 
       {/* Final call */}
       <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-24">
-        <div className="rounded-2xl border border-sand-200 bg-sand-50 px-6 sm:px-14 py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
+        <div data-reveal className="spotlight rounded-2xl border border-sand-200 bg-sand-50 px-6 sm:px-14 py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div className="space-y-3 max-w-xl">
             <h2 className="heading-display text-3xl sm:text-4xl text-ink-900">{t("See it for yourself")}</h2>
             <p className="text-ink-600">{t("Open the demo, or set up your company in a few minutes.")}</p>
@@ -236,7 +258,7 @@ export default function HomePage() {
           <div className="flex flex-wrap gap-3 shrink-0">
             <a href="/demo" className={secondary}>{t("Try the demo")}</a>
             <Link to="/signup" className={primary}>
-              {t("Start free")} <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+              {t("Start free")} <ArrowRight className="w-4 h-4 rtl:rotate-180 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
             </Link>
           </div>
         </div>

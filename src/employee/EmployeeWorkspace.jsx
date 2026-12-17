@@ -166,7 +166,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
           </div>
         </nav>
 
-        <main className="flex-1 overflow-y-auto px-4 sm:px-10 pt-6 pb-10">
+        <main key={tab} className="page-in flex-1 overflow-y-auto px-4 sm:px-10 pt-6 pb-10">
           {tab === 'home' && <HomeTab profile={profile} data={data} onOpen={setModal} onPrint={setPrintingDoc} onPayslip={setPayslip} onReceipt={setReceipt} />}
 
           {tab === 'assistant' && aiOn && (

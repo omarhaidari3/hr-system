@@ -26,7 +26,7 @@ function Panel({ title, right, children, className = '' }) {
 function Stat({ label, value, note, onClick }) {
   const [number, unit] = String(value).split(' ');
   return (
-    <button onClick={onClick} disabled={!onClick} className="card p-5 text-start transition-colors enabled:hover:border-ink-300 enabled:cursor-pointer group">
+    <button onClick={onClick} disabled={!onClick} className="card spotlight p-5 text-start transition-[border-color,transform] duration-200 enabled:hover:border-ink-300 enabled:hover:-translate-y-px enabled:cursor-pointer group">
       <p className="text-xs font-medium text-ink-500">{label}</p>
       <p className={`mt-2 font-semibold text-ink-900 tabular-nums whitespace-nowrap ${number.length > 5 ? 'text-2xl' : 'text-3xl'}`}>
         {number}

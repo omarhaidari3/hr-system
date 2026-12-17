@@ -34,6 +34,7 @@ import NotificationsPanel from '../components/NotificationsPanel';
 import LanguageSwitch from '../i18n/LanguageSwitch';
 import { Avatar } from '../components/ui';
 import PhoneTabBar from '../components/PhoneTabBar';
+import { useSpotlight } from '../lib/motion';
 import { buttonClass } from '../components/styles';
 import { useManagementData } from './useManagementData';
 import EmployeeFormModal from './EmployeeFormModal';
@@ -141,6 +142,7 @@ function AlertsBell({ alerts, onPerson }) {
 // Management view: owners, CEO, HR admins and managers.
 export default function ManagementWorkspace({ profile, role, onSignOut, onSwitchToEmployeeView }) {
   const data = useManagementData();
+  useSpotlight();
   const alerts = useAlerts(data.employees);
   const [tab, setTab] = useState('dashboard');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -376,7 +378,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
+        <main key={current.id} className="page-in flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
           {current.id === 'dashboard' && <DashboardTab {...tabProps} />}
           {current.id === 'calendar' && <CalendarTab {...tabProps} />}
           {current.id === 'employees' && <DirectoryTab {...tabProps} />}
