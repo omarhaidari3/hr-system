@@ -20,8 +20,9 @@
       <!-- Logo -->
       <tr><td style="padding:0 4px 18px;">
         <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-          <td style="vertical-align:middle;"><img src="https://hr-system-omarhaidari3.vercel.app/icon-192.png" width="36" height="36" alt="Wasl" style="display:block;border:0;border-radius:9px;"></td>
+          <td width="36" align="center" valign="middle" style="width:36px;height:29px;padding:0 0 7px;background:#8a2222;border-radius:9px;font-family:Tahoma,Arial,sans-serif;font-size:24px;line-height:29px;font-weight:bold;color:#f7f2eb;mso-line-height-rule:exactly;">&#1608;</td>
           <td style="vertical-align:middle;padding-left:10px;font-family:Arial,Helvetica,sans-serif;font-size:19px;font-weight:bold;color:#241f1b;letter-spacing:-0.2px;">Wasl</td>
+          {{ if .Data.company_name }}<td style="vertical-align:middle;padding-left:12px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#7d7265;">·&nbsp; {{ .Data.company_name }}</td>{{ end }}
         </tr></table>
       </td></tr>
       <!-- Card -->
@@ -54,7 +55,7 @@
       <!-- Footer -->
       <tr><td style="padding:18px 6px 0;font-family:Arial,Helvetica,sans-serif;color:#7d7265;font-size:12px;line-height:1.6;">
         You received this because this email was used to create a company account on Wasl.<br>
-        Wasl · HR software for UAE companies · <span dir="rtl">وصل</span>
+        Wasl · HR software for growing companies · <span dir="rtl">وصل</span>
       </td></tr>
     </table>
   </td></tr>

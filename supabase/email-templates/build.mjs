@@ -4,14 +4,13 @@
 // to look at in a browser. Each file says where to paste it in Supabase.
 //
 // Email apps don't load web fonts or SVG pictures, so: Georgia / Arial / Tahoma,
-// and the logo is the PNG app icon served by the website.
+// and the logo is drawn with a coloured cell and the letter و, so it shows even
+// when the email app blocks pictures.
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-// Change this when Wasl gets its own domain.
-const SITE = 'https://hr-system-omarhaidari3.vercel.app';
 
 const C = { page: '#f2ebe2', card: '#fcfaf7', red: '#a52a2a', ink: '#342e28', inkDeep: '#241f1b', muted: '#7d7265', sand: '#d2b48c', line: '#e2dcd4', tint: '#f7f2eb' };
 const SERIF = "Georgia,'Times New Roman',serif";
@@ -43,8 +42,9 @@ const layout = ({ preheader, eyebrow, title, body, button, after, titleAr, bodyA
       <!-- Logo -->
       <tr><td style="padding:0 4px 18px;">
         <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-          <td style="vertical-align:middle;"><img src="${SITE}/icon-192.png" width="36" height="36" alt="Wasl" style="display:block;border:0;border-radius:9px;"></td>
+          <td width="36" align="center" valign="middle" style="width:36px;height:29px;padding:0 0 7px;background:#8a2222;border-radius:9px;font-family:Tahoma,Arial,sans-serif;font-size:24px;line-height:29px;font-weight:bold;color:#f7f2eb;mso-line-height-rule:exactly;">&#1608;</td>
           <td style="vertical-align:middle;padding-left:10px;font-family:${SANS};font-size:19px;font-weight:bold;color:${C.inkDeep};letter-spacing:-0.2px;">Wasl</td>
+          {{ if .Data.company_name }}<td style="vertical-align:middle;padding-left:12px;font-family:${SANS};font-size:14px;color:${C.muted};">·&nbsp; {{ .Data.company_name }}</td>{{ end }}
         </tr></table>
       </td></tr>
       <!-- Card -->
@@ -77,7 +77,7 @@ const layout = ({ preheader, eyebrow, title, body, button, after, titleAr, bodyA
       <!-- Footer -->
       <tr><td style="padding:18px 6px 0;font-family:${SANS};color:${C.muted};font-size:12px;line-height:1.6;">
         ${footer}<br>
-        Wasl · HR software for UAE companies · <span dir="rtl">وصل</span>
+        Wasl · HR software for growing companies · <span dir="rtl">وصل</span>
       </td></tr>
     </table>
   </td></tr>
@@ -165,6 +165,7 @@ const header = (e) => `<!--
 const sample = (html) =>
   html
     .replaceAll('{{ .ConfirmationURL }}', '#')
+    .replace(/\{\{ if \.Data\.company_name \}\}<td[\s\S]*?\{\{ end \}\}/g, '')
     .replaceAll('{{ .Email }}', 'sara@wasl.app')
     .replaceAll('{{ .NewEmail }}', 'sara.haddad@wasl.app')
     .replace(/\{\{ if \.Data\.company_name \}\}\{\{ \.Data\.company_name \}\}\{\{ else \}\}[^{]*\{\{ end \}\}/g, 'Wasl')

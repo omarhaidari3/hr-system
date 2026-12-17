@@ -33,11 +33,16 @@ async function loadProfile(user) {
 }
 
 // The person's company: its name, details, logo and colour.
-async function loadCompany() {
+// The name is also kept on the login, so Wasl's emails (password reset and others)
+// can show which company the account belongs to.
+async function loadCompany(user) {
   const { data, error } = await supabase.from('companies').select('*').maybeSingle();
   if (error) throw error;
   applyCompany(data);
   applyBrand(data?.brand_color);
+  if (data?.name && user?.user_metadata?.company_name !== data.name) {
+    Promise.resolve().then(() => supabase.auth.updateUser({ data: { company_name: data.name } })).catch(() => {});
+  }
 }
 
 export default function Workspace({ session }) {
@@ -51,7 +56,7 @@ export default function Workspace({ session }) {
     let active = true;
     loadProfile(user)
       .then(async (profile) => {
-        if (profile) await loadCompany();
+        if (profile) await loadCompany(user);
         if (active) setState({ status: profile ? 'ready' : 'unlinked', profile, error: '' });
       })
       .catch((err) => active && setState({ status: 'error', profile: null, error: err.message }));

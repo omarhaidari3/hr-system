@@ -1,4 +1,4 @@
-import { COMPANY, CURRENCY } from '../lib/config';
+import { COMPANY, currency } from '../lib/config';
 import { PaperFooter, PaperHeader, PaperSheet, SignOff } from './Paper';
 import { periodLabel } from '../lib/workCalendar';
 
@@ -79,7 +79,7 @@ export default function Payslip({ slip, draft = false, settings }) {
         </div>
         <div className="border-2 border-ink-800 px-5 py-3 text-end">
           <p className="text-[11px] text-ink-600">Net pay</p>
-          <p className="font-mono text-2xl text-ink-900">{money(slip.net)} <span className="text-sm">{CURRENCY}</span></p>
+          <p className="font-mono text-2xl text-ink-900">{money(slip.net)} <span className="text-sm">{currency()}</span></p>
         </div>
       </div>
 

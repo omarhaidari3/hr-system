@@ -95,7 +95,7 @@ export default function HomePage() {
         <div className="absolute inset-0 home-paper-lines pointer-events-none" aria-hidden="true" />
         <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-24 sm:pb-32 grid lg:grid-cols-[1fr_1.1fr] gap-14 lg:gap-12 items-center">
           <div className="space-y-7">
-            <Eyebrow>{t("HR software for UAE companies")}</Eyebrow>
+            <Eyebrow>{t("HR software for growing companies")}</Eyebrow>
             <h1 className="font-serif-display text-[2.6rem] sm:text-6xl leading-[1.05] text-ink-900 tracking-tight">
               {t("Your company's HR,")}{' '}
               <span className="italic text-brand-700">{t("signed and stamped.")}</span>
@@ -195,10 +195,10 @@ export default function HomePage() {
         <div className="space-y-6">
           <Eyebrow>{t("Made for the UAE")}</Eyebrow>
           <h2 className="font-serif-display text-4xl leading-tight text-ink-900">{t("It already knows how things work here.")}</h2>
-          <p className="text-ink-600 leading-relaxed">{t("No setting up from zero. The details UAE companies deal with are already in.")}</p>
+          <p className="text-ink-600 leading-relaxed">{t("Wasl works in any country, in your own currency. For UAE companies, the local details are already in.")}</p>
           <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm text-ink-700">
             {[
-              t("Salaries in AED"),
+              t("Salaries in AED, or any currency"),
               t("WPS salary file for your bank"),
               t("Trade licence and TRN on letters"),
               t("Visa, Emirates ID and labour card reminders"),

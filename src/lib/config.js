@@ -15,6 +15,7 @@ export const COMPANY = {
   license: env.VITE_COMPANY_LICENSE || '',
   trn: env.VITE_COMPANY_TRN || '',
   country: env.VITE_COMPANY_COUNTRY || 'United Arab Emirates',
+  currency: env.VITE_CURRENCY || 'AED',
   refPrefix: env.VITE_COMPANY_REF_PREFIX || ''
 };
 
@@ -27,14 +28,15 @@ export function applyCompany(row) {
   COMPANY.theme = row.theme || null;
   COMPANY.slug = row.slug || null;
   COMPANY.documents = row.documents || null;
-  for (const [key, column] of [['name', 'name'], ['address', 'address'], ['license', 'license'], ['trn', 'trn'], ['country', 'country'], ['refPrefix', 'ref_prefix']]) {
+  for (const [key, column] of [['name', 'name'], ['address', 'address'], ['license', 'license'], ['trn', 'trn'], ['country', 'country'], ['currency', 'currency'], ['refPrefix', 'ref_prefix']]) {
     COMPANY[key] = row[column] || '';
   }
 }
 
-export const CURRENCY = env.VITE_CURRENCY || 'AED';
+// The signed-in company's currency (each company picks its own; AED by default).
+export const currency = () => COMPANY.currency || 'AED';
 
-export const formatMoney = (value) => `${Number(value || 0).toLocaleString()} ${CURRENCY}`;
+export const formatMoney = (value) => `${Number(value || 0).toLocaleString()} ${currency()}`;
 
 export const DEPARTMENTS = ['Engineering', 'Operations', 'Finance', 'Design', 'Logistics', 'Support', 'Executive Board'];
 

@@ -1,4 +1,4 @@
-import { COMPANY, CURRENCY } from '../lib/config';
+import { COMPANY, currency } from '../lib/config';
 import { amountInWords } from '../lib/numberWords';
 import { PaperFooter, PaperHeader, PaperSheet, SignOff } from './Paper';
 
@@ -46,11 +46,11 @@ export default function AdvanceReceipt({ req, employee, settings }) {
         <div>
           <p className="text-[11px] text-ink-600">Amount</p>
           <p className="text-ink-800">
-            {amountInWords(req.amount)} {CURRENCY} only
+            {amountInWords(req.amount)} {currency()} only
           </p>
         </div>
         <p className="font-mono text-2xl text-ink-900">
-          {money(req.amount)} <span className="text-sm">{CURRENCY}</span>
+          {money(req.amount)} <span className="text-sm">{currency()}</span>
         </p>
       </div>
 

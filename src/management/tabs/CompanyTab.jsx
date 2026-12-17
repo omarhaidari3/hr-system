@@ -6,6 +6,7 @@ import { BRAND_PRESETS, applyBrand, isHexColor, readableBrand } from '../../lib/
 import { LOGO_TYPES, MAX_LOGO_MB, colourFromLogo, logoProblem, uploadLogo as sendLogo } from '../../lib/logo';
 import { SLUG_PATTERN, slugify } from '../../auth/companyLink';
 import { paperSettings } from '../../lib/paper';
+import { COUNTRIES, CURRENCIES, currencyFor } from '../../lib/countries';
 import CompanyLinkCard from './CompanyLinkCard';
 import PapersCard from './PapersCard';
 import { useToast } from '../../components/toastContext';
@@ -17,8 +18,7 @@ const FIELDS = [
   ['name', 'Company name', 120],
   ['address', 'Address', 200],
   ['license', 'Trade licence number', 40],
-  ['trn', 'Tax registration number (TRN)', 40],
-  ['country', 'Country', 60],
+  ['trn', 'Tax number (TRN / VAT)', 40],
   ['ref_prefix', 'Letter reference prefix', 6]
 ];
 
@@ -32,7 +32,8 @@ export default function CompanyTab() {
     address: COMPANY.address,
     license: COMPANY.license,
     trn: COMPANY.trn,
-    country: COMPANY.country,
+    country: COMPANY.country || COUNTRIES[0][0],
+    currency: COMPANY.currency || 'AED',
     ref_prefix: COMPANY.refPrefix,
     logo_url: COMPANY.logo_url || '',
     brand_color: COMPANY.brand_color || BRAND_PRESETS[0]
@@ -44,6 +45,9 @@ export default function CompanyTab() {
   const [uploading, setUploading] = useState(false);
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  // A country or currency typed in before these lists existed is kept as a choice.
+  const countryOptions = COUNTRIES.map(([name]) => name).concat(COUNTRIES.some(([name]) => name === form.country) ? [] : [form.country]);
+  const currencyOptions = CURRENCIES.includes(form.currency) ? CURRENCIES : [...CURRENCIES, form.currency];
 
   // Leaving the page without saving puts the saved colour back.
   useEffect(() => () => applyBrand(COMPANY.brand_color), []);
@@ -81,6 +85,8 @@ export default function CompanyTab() {
     setBusy(true);
     const values = Object.fromEntries(FIELDS.map(([key]) => [key, form[key].trim() || null]));
     values.ref_prefix = (values.ref_prefix || '').toUpperCase() || null;
+    values.country = form.country;
+    values.currency = form.currency;
     values.logo_url = form.logo_url || null;
     values.brand_color = readableBrand(form.brand_color);
     if (slug && !SLUG_PATTERN.test(slug)) {
@@ -112,11 +118,21 @@ export default function CompanyTab() {
           <div className="grid gap-4 sm:grid-cols-2">
             {FIELDS.map(([key, label, max]) => (
               <div key={key} className={key === 'address' || key === 'name' ? 'sm:col-span-2' : ''}>
-                <Field label={t(label)} hint={key === 'ref_prefix' ? t("Starts the reference number on official letters, e.g. EE-EMP-001-…") : null}>
+                <Field label={t(label)} hint={key === 'ref_prefix' ? t("Starts the reference number on official letters, e.g. WS-EMP-001-…") : null}>
                   <input className={inputClass} value={form[key] || ''} maxLength={max} onChange={(e) => set(key, e.target.value)} />
                 </Field>
               </div>
             ))}
+            <Field label={t("Country")} hint={t("The WPS salary file, Emirates ID and UAE holidays show only for companies in the UAE.")}>
+              <select className={inputClass} value={form.country} onChange={(e) => setForm((f) => ({ ...f, country: e.target.value, currency: currencyFor(e.target.value) }))}>
+                {countryOptions.map((name) => <option key={name} value={name}>{t(name)}</option>)}
+              </select>
+            </Field>
+            <Field label={t("Currency")} hint={t("Used for salaries, payslips and receipts.")}>
+              <select className={inputClass} value={form.currency} onChange={(e) => set('currency', e.target.value)}>
+                {currencyOptions.map((code) => <option key={code} value={code}>{code}</option>)}
+              </select>
+            </Field>
             <p className="sm:col-span-2 text-[11px] text-ink-500">{t("These appear on official letters and payslips.")}</p>
           </div>
         </Card>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CalendarDays, CalendarPlus, Cake, ChevronLeft, ChevronRight, FileWarning, Flag, Plane, Plus, Settings2, Sparkles, Trash2, Video } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { COMPANY, can, EXPIRY_DOCS } from '../../lib/config';
+import { isUAE } from '../../lib/countries';
 import { getLocalDateString } from '../../lib/dates';
 import { useWorkCalendar } from '../../lib/useWorkCalendar';
 import { UAE_FIXED_HOLIDAYS, WEEKDAYS, datesBetween, isoDay } from '../../lib/workCalendar';
@@ -173,7 +174,7 @@ function WorkCalendarModal({ calendar, year, onClose }) {
             </button>
           ))}
         </div>
-        <p className="text-ink-500">{t("Most UAE companies have Saturday and Sunday off. Some keep Friday afternoon or Friday too.")}</p>
+        {isUAE() && <p className="text-ink-500">{t("Most UAE companies have Saturday and Sunday off. Some keep Friday afternoon or Friday too.")}</p>}
         <button type="button" disabled={busy} onClick={saveWeekend} className={`${buttonClass.primary} text-xs`}>
           {t("Save weekend")}
         </button>
@@ -182,11 +183,11 @@ function WorkCalendarModal({ calendar, year, onClose }) {
       <section className="space-y-3 pt-4 border-t border-ink-200">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h4 className="font-display text-base text-ink-900">{t("Public holidays")}{' '}{year}</h4>
-          <button type="button" disabled={busy} onClick={() => addHolidays(UAE_FIXED_HOLIDAYS(year).map(([holiday_date, name]) => ({ holiday_date, name })))} className={`${buttonClass.secondary} !py-1.5 text-xs`}>
+          {isUAE() && <button type="button" disabled={busy} onClick={() => addHolidays(UAE_FIXED_HOLIDAYS(year).map(([holiday_date, name]) => ({ holiday_date, name })))} className={`${buttonClass.secondary} !py-1.5 text-xs`}>
             {t("Add UAE fixed-date holidays")}
-          </button>
+          </button>}
         </div>
-        <p className="text-ink-500">{t("Eid and other Islamic holidays move each year; add them when the government announces the dates.")}</p>
+        <p className="text-ink-500">{isUAE() ? t("Eid and other Islamic holidays move each year; add them when the government announces the dates.") : t("Add your country's public holidays, so leave and payroll skip them.")}</p>
         <form onSubmit={addOne} className="grid grid-cols-[9.5rem_1fr_auto] gap-2">
           <input name="holiday_date" type="date" required className={inputClass} />
           <input name="name" required placeholder={t("e.g. Eid Al Fitr")} className={inputClass} />

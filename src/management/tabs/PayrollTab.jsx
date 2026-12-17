@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileCheck2, Landmark, Plus, Printer, Sparkles, Trash2, Wallet } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { CURRENCY, can } from '../../lib/config';
+import { currency, can } from '../../lib/config';
+import { isUAE } from '../../lib/countries';
 import { getLocalDateString } from '../../lib/dates';
 import { useWorkCalendar } from '../../lib/useWorkCalendar';
 import { currentPeriod, monthRange, periodLabel, shiftPeriod } from '../../lib/workCalendar';
@@ -72,7 +73,7 @@ function AdjustmentModal({ employees, period, initialEmployee, onClose, onSaved 
               ))}
             </select>
           </Field>
-          <Field label={t("Amount ({v0})", { v0: CURRENCY })}>
+          <Field label={t("Amount ({v0})", { v0: currency() })}>
             <input name="amount" required type="number" min="0.01" step="any" className={`${inputClass} font-mono`} />
           </Field>
         </div>
@@ -190,7 +191,7 @@ export default function PayrollTab({ data, role, onEdit }) {
       setBusy(false);
       return showToast(error.message, 'error');
     }
-    await Promise.all(toSave.map((s) => notifyEmployee(s.employee_id, `Payslip for ${periodLabel(period)}`, `Your payslip is ready. Net pay: ${money(s.net)} ${CURRENCY}. Open “My payslips” to view or print it.`)));
+    await Promise.all(toSave.map((s) => notifyEmployee(s.employee_id, `Payslip for ${periodLabel(period)}`, `Your payslip is ready. Net pay: ${money(s.net)} ${currency()}. Open “My payslips” to view or print it.`)));
     setBusy(false);
     setConfirmClose(false);
     showToast(t("{v0} payslips issued. Each person has been notified.", { v0: toSave.length }));
@@ -229,7 +230,7 @@ export default function PayrollTab({ data, role, onEdit }) {
   };
 
   const exportCsv = () => {
-    const header = ['Employee code', 'Name', 'IBAN', `Net pay (${CURRENCY})`];
+    const header = ['Employee code', 'Name', 'IBAN', `Net pay (${currency()})`];
     const body = rows.filter(({ calc }) => calc.net > 0).map(({ emp, calc }) => [emp.emp_code, emp.name, emp.iban || '', calc.net.toFixed(2)]);
     const csv = [header, ...body].map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' }));
@@ -261,7 +262,7 @@ export default function PayrollTab({ data, role, onEdit }) {
           {[
             ['month', t("Monthly payroll")],
             ['gratuity', t("End of service")]
-          ].map(([id, label]) => (
+          ].filter(([id]) => id !== 'gratuity' || isUAE()).map(([id, label]) => (
             <button key={id} onClick={() => setView(id)} className={`px-3 py-1.5 font-semibold cursor-pointer transition-colors ${view === id ? 'bg-ink-800 text-cream-50' : 'text-ink-600 hover:bg-cream-200'}`}>
               {label}
             </button>
@@ -293,7 +294,7 @@ export default function PayrollTab({ data, role, onEdit }) {
                 <p className="font-semibold text-ink-600">{label}</p>
                 <p className="font-mono text-xl text-ink-900 mt-1 whitespace-nowrap">
                   {value}
-                  {label !== t('People paid') && <span className="ms-1 text-[11px] font-sans font-semibold text-ink-500">{CURRENCY}</span>}
+                  {label !== t('People paid') && <span className="ms-1 text-[11px] font-sans font-semibold text-ink-500">{currency()}</span>}
                 </p>
               </div>
             ))}
@@ -322,9 +323,11 @@ export default function PayrollTab({ data, role, onEdit }) {
               <button onClick={exportCsv} className={`${buttonClass.secondary} text-xs`}>
                 <Download className="w-4 h-4" />{' '}{t("Bank transfer list")}
               </button>
-              <button onClick={() => setWpsOpen(true)} disabled={rows.length === 0} className={`${buttonClass.secondary} text-xs`}>
-                <Landmark className="w-4 h-4" />{' '}{t("WPS salary file")}
-              </button>
+              {isUAE() && (
+                <button onClick={() => setWpsOpen(true)} disabled={rows.length === 0} className={`${buttonClass.secondary} text-xs`}>
+                  <Landmark className="w-4 h-4" />{' '}{t("WPS salary file")}
+                </button>
+              )}
               {canRun && (
                 <button onClick={() => setConfirmClose(true)} disabled={missing || isFuture || rows.length === 0} className={`${buttonClass.primary} text-xs`}>
                   <FileCheck2 className="w-4 h-4" /> {issued ? t("Re-issue payslips") : t("Issue payslips")}
@@ -446,7 +449,7 @@ export default function PayrollTab({ data, role, onEdit }) {
             <div className="card border-s-4 border-s-brand-600 p-4 sm:col-span-1">
               <p className="font-semibold text-ink-600">{t("Total end-of-service owed today")}</p>
               <p className="font-mono text-2xl text-ink-900 mt-1">
-                {money(liability)} <span className="text-[11px] font-sans font-semibold text-ink-500">{CURRENCY}</span>
+                {money(liability)} <span className="text-[11px] font-sans font-semibold text-ink-500">{currency()}</span>
               </p>
             </div>
             <p className="sm:col-span-2 card p-4 text-ink-600 leading-relaxed">
@@ -522,7 +525,7 @@ export default function PayrollTab({ data, role, onEdit }) {
       {confirmClose && (
         <Modal title={t("Issue payslips for {v0}?", { v0: periodLabel(period) })} onClose={() => setConfirmClose(false)} size="sm">
           <p className="text-ink-700 leading-relaxed">
-            {t("This saves a payslip for")}{' '}{rows.filter((r) => r.calc.gross > 0).length}{' '}{t("people (net total")}{' '}<strong className="font-mono">{money(totals.net)} {CURRENCY}</strong>{t(") and notifies each of them.")}
+            {t("This saves a payslip for")}{' '}{rows.filter((r) => r.calc.gross > 0).length}{' '}{t("people (net total")}{' '}<strong className="font-mono">{money(totals.net)} {currency()}</strong>{t(") and notifies each of them.")}
             {issued && t(" Payslips already issued for this month will be replaced with the new numbers.")}
           </p>
           <div className="flex justify-end gap-2 pt-4 border-t border-ink-200">

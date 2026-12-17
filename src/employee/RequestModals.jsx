@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { CURRENCY, DOC_TYPES, LEAVE_INFO, LEAVE_TYPES, REQUEST_CATEGORIES } from '../lib/config';
+import { currency, DOC_TYPES, LEAVE_INFO, LEAVE_TYPES, REQUEST_CATEGORIES } from '../lib/config';
 import { daysInclusive, getLocalDateString } from '../lib/dates';
 import { countWorkingDays } from '../lib/workCalendar';
 import { useWorkCalendar } from '../lib/useWorkCalendar';
@@ -143,7 +143,7 @@ export function GeneralRequestModal({ profile, onClose, onSubmitted }) {
             ))}
           </select>
         </Field>
-        <Field label={`${t('Amount')} (${CURRENCY})`}>
+        <Field label={`${t('Amount')} (${currency()})`}>
           <input required type="number" min="1" step="any" placeholder="e.g. 5000" value={form.amount} onChange={set('amount')} className={`${inputClass} font-mono`} />
         </Field>
         <Field label={t("Purpose & repayment plan")}>

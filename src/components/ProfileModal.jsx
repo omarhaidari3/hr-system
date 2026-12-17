@@ -1,4 +1,5 @@
 import { formatMoney, roleLabel } from '../lib/config';
+import { isUAE } from '../lib/countries';
 import { allowancesOf, gratuity, serviceLabel } from '../lib/payroll';
 import { Avatar, Modal } from './ui';
 import { t } from '../i18n';
@@ -29,6 +30,7 @@ function Group({ children, cols = 2 }) {
 export default function ProfileModal({ employee, onClose, showSalary = true, actions }) {
   const salary = Number(employee.salary || 0);
   const allowances = allowancesOf(employee);
+  const uae = isUAE();
   const eos = gratuity(employee);
   return (
     <Modal
@@ -69,8 +71,8 @@ export default function ProfileModal({ employee, onClose, showSalary = true, act
         <Item label={t("National ID")} value={employee.national_id} />
         <Item label={t("Passport no. (expiry)")} value={employee.passport_number && `${employee.passport_number} (${employee.passport_expiry || '--'})`} />
         <Item label={t("Visa status (expiry)")} value={employee.visa_status && `${employee.visa_status} (${employee.visa_expiry || '--'})`} />
-        <Item label={t("Emirates ID expiry")} value={employee.emirates_id_expiry} />
-        <Item label={t("Labour card (expiry)")} value={employee.labour_card_number && `${employee.labour_card_number} (${employee.labour_card_expiry || '--'})`} mono />
+        {uae && <Item label={t("Emirates ID expiry")} value={employee.emirates_id_expiry} />}
+        {uae && <Item label={t("Labour card (expiry)")} value={employee.labour_card_number && `${employee.labour_card_number} (${employee.labour_card_expiry || '--'})`} mono />}
         <Item label={t("Health insurance expiry")} value={employee.insurance_expiry} />
         <Item label={t("Work location")} value={employee.location} />
       </Group>
@@ -79,9 +81,9 @@ export default function ProfileModal({ employee, onClose, showSalary = true, act
         <Item label={t("Contract")} value={employee.contract_type === 'Limited' ? `Limited, ends ${employee.contract_end || '--'}` : employee.contract_start ? 'Unlimited' : null} />
         <Item label={t("Probation ends")} value={employee.probation_end} />
         <Item label={t("Length of service")} value={eos ? serviceLabel(eos.years) : null} />
-        {showSalary && <Item label={t("End-of-service pay (estimate)")} value={eos ? (eos.eligible ? formatMoney(eos.amount) : 'After 1 year') : null} mono />}
+        {showSalary && uae && <Item label={t("End-of-service pay (estimate)")} value={eos ? (eos.eligible ? formatMoney(eos.amount) : 'After 1 year') : null} mono />}
         {showSalary && <Item label={t("Bank IBAN")} value={employee.iban} mono />}
-        {showSalary && <Item label={t("Bank routing code")} value={employee.bank_routing_code} mono />}
+        {showSalary && uae && <Item label={t("Bank routing code")} value={employee.bank_routing_code} mono />}
       </Group>
       <Group cols={3}>
         <Item label={t("Work schedule")} value={employee.work_schedule} />

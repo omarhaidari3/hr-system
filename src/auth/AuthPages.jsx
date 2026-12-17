@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, Building2, Check, CheckCircle2, KeyRound, Lock, Mail, Shield, User } from 'lucide-react';
+import { AlertTriangle, Building2, Check, CheckCircle2, Globe2, KeyRound, Lock, Mail, Shield, User } from 'lucide-react';
 import { setRememberMe, supabase } from '../lib/supabase';
 import { COMPANY } from '../lib/config';
 import { clearPasswordLink } from './passwordLink';
 import { hasCompanyLink } from './companyLink';
+import { COUNTRIES, UAE, currencyFor } from '../lib/countries';
 import { SERVER_UNREACHABLE, isNetworkError } from '../lib/errors';
 import { t } from '../i18n';
 import LanguageSwitch from '../i18n/LanguageSwitch';
@@ -64,7 +65,7 @@ function AuthCard({ icon, title, subtitle, children }) {
           </div>
         ) : (
           <Link to="/" className="self-start">
-            <WaslLogo variant="light" size="lg" sub={t("HR software for UAE companies")} />
+            <WaslLogo variant="light" size="lg" sub={t("HR software for growing companies")} />
           </Link>
         )}
 
@@ -82,7 +83,7 @@ function AuthCard({ icon, title, subtitle, children }) {
           </ul>
         </div>
 
-        <p className="text-xs text-white/50 max-w-md">{branded() ? COMPANY.address : t("English and Arabic · Made for the UAE")}</p>
+        <p className="text-xs text-white/50 max-w-md">{branded() ? COMPANY.address : t("English and Arabic · Any country, UAE-ready")}</p>
       </aside>
 
       {/* Form */}
@@ -404,6 +405,7 @@ export function SignUpPage() {
 export function CreateCompanyPage({ email, onSignOut }) {
   const [companyName, setCompanyName] = useState('');
   const [yourName, setYourName] = useState('');
+  const [country, setCountry] = useState(UAE);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -411,10 +413,14 @@ export function CreateCompanyPage({ email, onSignOut }) {
     e.preventDefault();
     setBusy(true);
     setError('');
-    const { error: createError } = await supabase.rpc('create_company', { p_company_name: companyName, p_your_name: yourName });
+    const { data: companyId, error: createError } = await supabase.rpc('create_company', { p_company_name: companyName, p_your_name: yourName });
     if (createError) {
       setBusy(false);
       return setError(friendlyError(createError.message));
+    }
+    // The country sets the currency; both can be changed later under Company & branding.
+    if (companyId && country !== UAE) {
+      await supabase.from('companies').update({ country, currency: currencyFor(country) }).eq('id', companyId);
     }
     window.location.reload();
   };
@@ -425,6 +431,16 @@ export function CreateCompanyPage({ email, onSignOut }) {
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <IconInput icon={Building2} label={t("Company name")} required maxLength={120} placeholder={t("e.g. Your Company LLC")} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
         <IconInput icon={User} label={t("Your full name")} required maxLength={120} autoComplete="name" value={yourName} onChange={(e) => setYourName(e.target.value)} />
+        <label className="block">
+          <span className="text-ink-600 font-semibold block mb-1.5">{t("Country")}</span>
+          <span className="relative block">
+            <Globe2 className="w-4 h-4 text-ink-400 absolute start-3.5 top-3.5 pointer-events-none" />
+            <select className={inputClass} value={country} onChange={(e) => setCountry(e.target.value)}>
+              {COUNTRIES.map(([name]) => <option key={name} value={name}>{t(name)}</option>)}
+            </select>
+          </span>
+          <span className="block mt-1 text-[11px] text-ink-500">{t("Salaries are shown in {v0}. You can change this later.", { v0: currencyFor(country) })}</span>
+        </label>
         <button type="submit" disabled={busy} className={buttonClass}>
           {busy ? t("Setting up...") : t("Create my company")}
         </button>

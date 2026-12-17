@@ -1,5 +1,5 @@
 import AiChat from '../../ai/AiChat';
-import { COMPANY, CURRENCY } from '../../lib/config';
+import { COMPANY, currency } from '../../lib/config';
 import { t } from '../../i18n';
 
 const SUGGESTIONS = [
@@ -16,7 +16,7 @@ export default function AskDataTab({ profile }) {
     <div className="card overflow-hidden h-[calc(100vh-12rem)] min-h-[480px] max-w-5xl">
       <AiChat
         action="ask"
-        payload={{ company: COMPANY.name, currency: CURRENCY }}
+        payload={{ company: COMPANY.name, currency: currency() }}
         storageKey={`hr-ai-ask-${profile?.id}`}
         title={t("Ask your company data")}
         subtitle={t("Staff, pay, leave, attendance, expiries and requests. Read-only: the AI cannot change anything.")}

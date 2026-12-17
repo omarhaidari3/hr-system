@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { BadgeCheck, Briefcase, Check, ChevronLeft, ChevronRight, Crown, FileSignature, FileText, IdCard, Mail, ShieldCheck, Trash2, UserCog, UserRound, UserX, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { CURRENCY, DEPARTMENTS, ROLES, formatMoney, roleLabel } from '../lib/config';
+import { currency, DEPARTMENTS, ROLES, formatMoney, roleLabel } from '../lib/config';
+import { isUAE } from '../lib/countries';
 import { useToast } from '../components/toastContext';
 import { getLocalDateString } from '../lib/dates';
 import { Avatar, inputClass } from '../components/ui';
@@ -15,7 +16,7 @@ import { t } from '../i18n';
 const AI_LABELS = {
   name: t("Full name"),
   birth_date: t("Date of birth"),
-  national_id: t("Emirates ID"),
+  national_id: t("National ID"),
   passport_number: t("Passport number"),
   passport_expiry: t("Passport expiry"),
   visa_status: t("Visa type"),
@@ -42,7 +43,7 @@ const FIELDS = {
   role: '',
   department: DEPARTMENTS[0],
   system_role: 'employee',
-  location: 'Dubai, UAE',
+  location: '',
   work_schedule: 'Mon–Fri, 9:00–18:00',
   salary: '',
   housing_allowance: '',
@@ -136,7 +137,7 @@ function MoneyInput(props) {
   return (
     <span className="relative block">
       <input type="number" min="0" step="any" placeholder="0" {...props} className={`${inputClass} font-mono pe-14 text-sm`} />
-      <span className="absolute end-3 top-1/2 -translate-y-1/2 text-ink-400 font-semibold">{CURRENCY}</span>
+      <span className="absolute end-3 top-1/2 -translate-y-1/2 text-ink-400 font-semibold">{currency()}</span>
     </span>
   );
 }
@@ -486,9 +487,11 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
                   <Field label={t("Bank IBAN")} optional wide hint={t("Printed on the payslip, for salary transfers.")}>
                     <input placeholder={t("AE07 0331 2345 6789 0123 456")} value={form.iban || ''} onChange={set('iban')} className={`${inputClass} font-mono uppercase`} />
                   </Field>
-                  <Field label={t("Bank routing code")} optional hint={t("9 digits, from the employee's bank. Needed for the WPS salary file.")}>
-                    <input inputMode="numeric" maxLength={9} placeholder="e.g. 203320101" value={form.bank_routing_code || ''} onChange={set('bank_routing_code')} className={`${inputClass} font-mono`} />
-                  </Field>
+                  {isUAE() && (
+                    <Field label={t("Bank routing code")} optional hint={t("9 digits, from the employee's bank. Needed for the WPS salary file.")}>
+                      <input inputMode="numeric" maxLength={9} placeholder="e.g. 203320101" value={form.bank_routing_code || ''} onChange={set('bank_routing_code')} className={`${inputClass} font-mono`} />
+                    </Field>
+                  )}
                 </div>
               </div>
             )}
@@ -540,7 +543,7 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
                   <FileText className="w-4 h-4 text-sand-500" />{' '}{t("These are optional. HR gets a reminder 30 days before any of these documents expires.")}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field label={t("National ID / Emirates ID")} optional>
+                  <Field label={isUAE() ? t("National ID / Emirates ID") : t("National ID")} optional>
                     <input value={form.national_id} onChange={set('national_id')} className={`${inputClass} font-mono`} />
                   </Field>
                   <Field label={t("Visa status")} optional>
@@ -555,15 +558,19 @@ export default function EmployeeFormModal({ employee, employees = [], currentRol
                   <Field label={t("Visa expiry")} optional>
                     <input type="date" value={form.visa_expiry || ''} onChange={set('visa_expiry')} className={inputClass} />
                   </Field>
-                  <Field label={t("Emirates ID expiry")} optional>
-                    <input type="date" value={form.emirates_id_expiry || ''} onChange={set('emirates_id_expiry')} className={inputClass} />
-                  </Field>
-                  <Field label={t("Labour card / person ID")} optional hint={t("14-digit MOHRE number. Needed for the WPS salary file.")}>
-                    <input inputMode="numeric" maxLength={14} value={form.labour_card_number || ''} onChange={set('labour_card_number')} className={`${inputClass} font-mono`} />
-                  </Field>
-                  <Field label={t("Labour card expiry")} optional>
-                    <input type="date" value={form.labour_card_expiry || ''} onChange={set('labour_card_expiry')} className={inputClass} />
-                  </Field>
+                  {isUAE() && (
+                    <>
+                      <Field label={t("Emirates ID expiry")} optional>
+                        <input type="date" value={form.emirates_id_expiry || ''} onChange={set('emirates_id_expiry')} className={inputClass} />
+                      </Field>
+                      <Field label={t("Labour card / person ID")} optional hint={t("14-digit MOHRE number. Needed for the WPS salary file.")}>
+                        <input inputMode="numeric" maxLength={14} value={form.labour_card_number || ''} onChange={set('labour_card_number')} className={`${inputClass} font-mono`} />
+                      </Field>
+                      <Field label={t("Labour card expiry")} optional>
+                        <input type="date" value={form.labour_card_expiry || ''} onChange={set('labour_card_expiry')} className={inputClass} />
+                      </Field>
+                    </>
+                  )}
                   <Field label={t("Health insurance expiry")} optional>
                     <input type="date" value={form.insurance_expiry || ''} onChange={set('insurance_expiry')} className={inputClass} />
                   </Field>
