@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
   //    Authentication -> URL Configuration -> Redirect URLs.)
   //    The company's name and the inviter's name go into the Wasl invitation email
   //    ({{ .Data.company_name }} and {{ .Data.invited_by }} in supabase/email-templates/invite.html).
-  const { data: caller } = await asCaller.auth.getUser();
+  const { data: caller } = await asCaller.auth.getUser(authHeader.replace(/^Bearer\s+/i, ''));
   const [{ data: company }, { data: inviter }] = await Promise.all([
     admin.from('companies').select('name').eq('id', callerCompany).maybeSingle(),
     caller?.user ? admin.from('employees').select('name').eq('user_id', caller.user.id).maybeSingle() : Promise.resolve({ data: null })
