@@ -897,7 +897,7 @@ export const AR = {
   "Set up your company": "إعداد شركتك",
   "You're signed in as {v0}. Name your company to open its HR workspace.": "سجّلت الدخول باسم {v0}. اكتب اسم شركتك لفتح مساحة الموارد البشرية.",
   "Company name": "اسم الشركة",
-  "e.g. Al Noor Trading LLC": "مثال: شركة النور للتجارة ذ.م.م",
+  "e.g. Your Company LLC": "مثال: اسم شركتك ذ.م.م",
   "Your full name": "اسمك الكامل",
   "Setting up...": "جارٍ الإعداد...",
   "Create my company": "إنشاء شركتي",

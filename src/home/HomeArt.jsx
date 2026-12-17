@@ -48,7 +48,7 @@ export function Stamp({ className = 'h-20 w-20 text-brand-700', animate = false 
         <circle cx="50" cy="50" r="25" strokeWidth="1" />
       </g>
       <text fill="currentColor" fontSize="8.5" fontWeight="700" letterSpacing="2.2" opacity="0.85">
-        <textPath href="#stamp-ring">AL NOOR TRADING LLC · DUBAI · U.A.E ·</textPath>
+        <textPath href="#stamp-ring">WASL · HR SOFTWARE · DUBAI · U.A.E ·</textPath>
       </text>
       <text x="50" y="47" textAnchor="middle" fill="currentColor" fontSize="7" fontWeight="700" opacity="0.85">
         HR
@@ -81,13 +81,13 @@ function AppWindow() {
         <span className="h-2 w-2 rounded-full bg-ink-200" />
         <span className="h-2 w-2 rounded-full bg-ink-200" />
         <span className="h-2 w-2 rounded-full bg-ink-200" />
-        <span className="ms-3 h-4 flex-1 max-w-[220px] rounded bg-white border border-ink-100 text-[9px] text-ink-400 px-2 flex items-center">alnoor.wasl.app</span>
+        <span className="ms-3 h-4 flex-1 max-w-[220px] rounded bg-white border border-ink-100 text-[9px] text-ink-400 px-2 flex items-center">wasl.app</span>
       </div>
       <div className="flex">
         <div className="hidden sm:flex w-36 shrink-0 flex-col gap-1 bg-brand-800 brand-panel text-white/70 p-3">
           <div className="flex items-center gap-2 pb-3 mb-1 border-b border-white/10">
-            <span className="h-6 w-6 rounded-md bg-white text-brand-800 font-bold flex items-center justify-center text-[9px]">AN</span>
-            <span className="font-semibold text-white leading-tight">Al Noor Trading</span>
+            <span className="h-6 w-6 rounded-md bg-white text-brand-800 font-bold flex items-center justify-center text-[9px]">W</span>
+            <span className="font-semibold text-white leading-tight">Wasl</span>
           </div>
           {nav.map((item, i) => (
             <span key={item} className={`px-2 py-1.5 rounded-md ${i === 0 ? 'bg-white text-ink-900 font-semibold' : ''}`}>
@@ -194,7 +194,7 @@ export function PayslipCard() {
       <div className="p-4 space-y-3">
         <div className="flex items-start justify-between gap-2 border-b border-ink-200 pb-2">
           <div>
-            <p className="font-semibold text-ink-900 text-[11px]">Al Noor Trading LLC</p>
+            <p className="font-semibold text-ink-900 text-[11px]">Wasl</p>
             <p className="text-ink-400">Business Bay, Dubai</p>
           </div>
           <div className="text-end">

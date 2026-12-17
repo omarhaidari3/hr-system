@@ -35,7 +35,7 @@ const FEATURES = [t("Attendance and leave"), t("Payslips and official letters"),
 const branded = () => COMPANY.fromLink === true;
 const PRODUCT = 'Wasl';
 
-// The company's initials, e.g. "Executive Enterprises LLC" -> "EE".
+// The company's initials, e.g. "Gulf Star Trading LLC" -> "GS".
 // (Worked out on each render: a company sign-in link changes the name.)
 const companyInitials = () =>
   COMPANY.name
@@ -423,7 +423,7 @@ export function CreateCompanyPage({ email, onSignOut }) {
     <AuthCard icon={<Building2 className="w-5 h-5" />} title={t("Set up your company")} subtitle={t("You're signed in as {v0}. Name your company to open its HR workspace.", { v0: email })}>
       {error && <Message type="error">{error}</Message>}
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-        <IconInput icon={Building2} label={t("Company name")} required maxLength={120} placeholder={t("e.g. Al Noor Trading LLC")} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+        <IconInput icon={Building2} label={t("Company name")} required maxLength={120} placeholder={t("e.g. Your Company LLC")} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
         <IconInput icon={User} label={t("Your full name")} required maxLength={120} autoComplete="name" value={yourName} onChange={(e) => setYourName(e.target.value)} />
         <button type="submit" disabled={busy} className={buttonClass}>
           {busy ? t("Setting up...") : t("Create my company")}

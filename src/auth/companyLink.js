@@ -11,7 +11,7 @@ const LOAD_TIMEOUT_MS = 5000;
 
 export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 
-// "Al Noor Trading LLC" -> "al-noor-trading"
+// "Gulf Star Trading LLC" -> "gulf-star-trading"
 export function slugify(name) {
   return String(name || '')
     .toLowerCase()

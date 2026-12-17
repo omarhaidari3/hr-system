@@ -133,7 +133,7 @@ export default function WriterTab({ data }) {
                 <p className="font-display text-lg font-semibold text-ink-900">{COMPANY.name}</p>
                 <p className="text-[10px] text-ink-500">{COMPANY.address}</p>
               </div>
-              <p className="text-[10px] text-ink-500 text-end">{t("Licence")}{' '}{COMPANY.license}</p>
+              {COMPANY.license && <p className="text-[10px] text-ink-500 text-end">{t("Licence")}{' '}{COMPANY.license}</p>}
             </div>
             <input
               dir="auto"

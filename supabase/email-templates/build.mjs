@@ -165,9 +165,9 @@ const header = (e) => `<!--
 const sample = (html) =>
   html
     .replaceAll('{{ .ConfirmationURL }}', '#')
-    .replaceAll('{{ .Email }}', 'sara@alnoor.ae')
-    .replaceAll('{{ .NewEmail }}', 'sara.haddad@alnoor.ae')
-    .replace(/\{\{ if \.Data\.company_name \}\}\{\{ \.Data\.company_name \}\}\{\{ else \}\}[^{]*\{\{ end \}\}/g, 'Al Noor Trading')
+    .replaceAll('{{ .Email }}', 'sara@wasl.app')
+    .replaceAll('{{ .NewEmail }}', 'sara.haddad@wasl.app')
+    .replace(/\{\{ if \.Data\.company_name \}\}\{\{ \.Data\.company_name \}\}\{\{ else \}\}[^{]*\{\{ end \}\}/g, 'Wasl')
     .replace(/\{\{ if \.Data\.invited_by \}\}\{\{ \.Data\.invited_by \}\}\{\{ else \}\}[^{]*\{\{ end \}\}/g, 'Fatima Al Mansoori');
 
 const previews = [];

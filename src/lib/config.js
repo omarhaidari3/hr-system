@@ -10,12 +10,12 @@ export const COMPANY = {
   theme: null,
   slug: null,
   documents: null,
-  name: env.VITE_COMPANY_NAME || 'Executive Enterprises LLC',
-  address: env.VITE_COMPANY_ADDRESS || 'Business Bay, Commercial Tower, Level 14 • Dubai, United Arab Emirates',
-  license: env.VITE_COMPANY_LICENSE || '884920',
-  trn: env.VITE_COMPANY_TRN || '100489392000003',
+  name: env.VITE_COMPANY_NAME || 'Wasl',
+  address: env.VITE_COMPANY_ADDRESS || '',
+  license: env.VITE_COMPANY_LICENSE || '',
+  trn: env.VITE_COMPANY_TRN || '',
   country: env.VITE_COMPANY_COUNTRY || 'United Arab Emirates',
-  refPrefix: env.VITE_COMPANY_REF_PREFIX || 'EE'
+  refPrefix: env.VITE_COMPANY_REF_PREFIX || ''
 };
 
 // Fill COMPANY with the signed-in company's row (empty fields keep the defaults).
