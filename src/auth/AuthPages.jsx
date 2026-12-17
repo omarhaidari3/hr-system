@@ -9,6 +9,7 @@ import { SERVER_UNREACHABLE, isNetworkError } from '../lib/errors';
 import { t } from '../i18n';
 import LanguageSwitch from '../i18n/LanguageSwitch';
 import { WaslLogo } from '../components/WaslLogo';
+import InstallApp from '../components/InstallApp';
 
 const inputClass =
   'w-full ps-10 pe-4 py-3 bg-white border border-ink-300 rounded-lg text-ink-900 placeholder:text-ink-400 outline-none transition-shadow shadow-xs focus:border-brand-500 focus:ring-4 focus:ring-brand-100';
@@ -100,6 +101,7 @@ function AuthCard({ icon, title, subtitle, children }) {
             <p className="text-sm text-ink-600 leading-relaxed">{subtitle}</p>
           </div>
           {children}
+          <InstallApp />
           <p className="text-[11px] text-ink-400 pt-4 border-t border-ink-200 flex flex-wrap gap-x-3 gap-y-1">
             <span className="lg:hidden">{branded() ? COMPANY.name : PRODUCT}</span>
             {!hasCompanyLink() && <Link to="/" className="hover:text-ink-700 underline">{t("About Wasl")}</Link>}

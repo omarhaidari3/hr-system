@@ -5,6 +5,7 @@ import LanguageSwitch from '../i18n/LanguageSwitch';
 import { t } from '../i18n';
 import { AttendanceArt, HeroArt, PayslipCard, PhoneArt, RemindersArt } from './HomeArt';
 import { WaslLogo, WaslMark } from '../components/WaslLogo';
+import InstallApp from '../components/InstallApp';
 
 // The public homepage: what Wasl is, for people who are not signed in.
 const PRODUCT = 'Wasl';
@@ -271,6 +272,7 @@ export default function HomePage() {
           </div>
           <div className="flex items-center gap-5">
             <span className="sm:hidden"><LanguageSwitch /></span>
+            <InstallApp variant="link" />
             <Link to="/privacy" className="hover:text-ink-800">{t("Privacy policy")}</Link>
             <Link to="/terms" className="hover:text-ink-800">{t("Terms of use")}</Link>
             <Link to="/login" className="hover:text-ink-800">{t("Sign in")}</Link>
