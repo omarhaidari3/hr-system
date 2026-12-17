@@ -10,6 +10,7 @@ import { mustSetPassword, passwordLinkExpired } from './auth/passwordLink';
 import { hasCompanyLink, usePublicBranding } from './auth/companyLink';
 import HomePage from './home/HomePage';
 import { t } from './i18n';
+import { isInstalled } from './lib/install';
 import { isDemo } from './demo/demoMode';
 import DemoBar from './demo/DemoBar';
 
@@ -52,7 +53,7 @@ export default function App() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/set-password" element={<SetPasswordPage session={session} />} />
-        <Route path="/" element={guard(session ? <Workspace key={session.user.id} session={session} /> : hasCompanyLink() ? <Navigate to="/login" replace /> : <HomePage />)} />
+        <Route path="/" element={guard(session ? <Workspace key={session.user.id} session={session} /> : hasCompanyLink() || isInstalled() ? <Navigate to="/login" replace /> : <HomePage />)} />
         <Route path="/*" element={guard(session ? <Workspace key={session.user.id} session={session} /> : <Navigate to="/login" replace />)} />
       </Routes>
     </>

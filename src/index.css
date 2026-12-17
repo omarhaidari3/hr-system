@@ -302,6 +302,7 @@ html[dir="rtl"] .anim-grow-x {
 body.wasl-demo #root {
   padding-top: 2.5rem;
 }
-body.wasl-demo .h-screen {
+body.wasl-demo .h-screen,
+body.wasl-demo .h-dvh {
   height: calc(100dvh - 2.5rem);
 }

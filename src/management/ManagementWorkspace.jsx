@@ -3,6 +3,7 @@ import {
   BarChart3,
   CalendarCheck,
   CalendarDays,
+  House,
   Clock,
   FileCheck2,
   HandCoins,
@@ -32,6 +33,7 @@ import { daysUntil, formatDate } from '../lib/dates';
 import NotificationsPanel from '../components/NotificationsPanel';
 import LanguageSwitch from '../i18n/LanguageSwitch';
 import { Avatar } from '../components/ui';
+import PhoneTabBar from '../components/PhoneTabBar';
 import { buttonClass } from '../components/styles';
 import { useManagementData } from './useManagementData';
 import EmployeeFormModal from './EmployeeFormModal';
@@ -191,6 +193,18 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
   const sections = [...new Set(NAV.map((n) => n.section))];
   const current = NAV.find((n) => n.id === tab) || NAV[0];
 
+  // Phones: the four pages used most, and "More" for the rest of the menu.
+  const has = (id) => NAV.some((n) => n.id === id);
+  const phoneTabs = [
+    { id: 'dashboard', label: t("Home"), icon: House },
+    has('leaves') && { id: 'leaves', label: t("Leave"), icon: CalendarCheck, badge: pending(data.leaveRequests) },
+    { id: 'employees', label: t("Team"), icon: Users },
+    has('chat') ? { id: 'chat', label: t("Chat"), icon: MessageSquare } : { id: 'calls', label: t("Calls"), icon: Phone, badge: missed }
+  ].filter(Boolean);
+  const inBar = phoneTabs.some((p) => p.id === current.id);
+  const moreBadge = NAV.filter((n) => !phoneTabs.some((p) => p.id === n.id)).reduce((sum, n) => sum + (n.badge || 0), 0);
+  phoneTabs.push({ id: 'more', label: t("More"), icon: Menu, badge: moreBadge });
+
   const today = new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   const tabProps = { data, role, profile, onEdit: setEditing, goTo: setTab, onPerson: setViewing };
@@ -199,7 +213,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
   const hideWhenMini = mini ? 'md:hidden' : '';
 
   return (
-    <div className="flex h-screen w-full font-sans text-ink-800 antialiased overflow-hidden">
+    <div className="flex h-dvh w-full font-sans text-ink-800 antialiased overflow-hidden">
       {menuOpen && <div className="fixed inset-0 z-30 bg-ink-950/40 md:hidden" onClick={() => setMenuOpen(false)} />}
 
       <aside
@@ -335,9 +349,6 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
       <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
         <header className="h-20 bg-cream-100 border-b border-ink-200 px-4 sm:px-8 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <button onClick={() => setMenuOpen(true)} aria-label={t("Open menu")} className="md:hidden p-2 text-ink-600">
-              <Menu className="w-5 h-5" />
-            </button>
             <div className="min-w-0">
               <p className="text-[11px] text-ink-500 truncate">{today}</p>
               <h1 className="font-display text-lg sm:text-2xl font-semibold text-ink-900 truncate leading-tight">
@@ -382,6 +393,8 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
           {current.id === 'writer' && <WriterTab {...tabProps} />}
           {current.id === 'company' && <CompanyTab />}
         </main>
+
+        <PhoneTabBar items={phoneTabs} active={inBar ? current.id : 'more'} onSelect={(id) => (id === 'more' ? setMenuOpen(true) : setTab(id))} />
       </div>
 
       {editing && (

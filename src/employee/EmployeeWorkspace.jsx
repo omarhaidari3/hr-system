@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarClock, Home, Info, KeyRound, LogOut, MessageSquare, Phone, Printer, Sparkles } from 'lucide-react';
+import { CalendarClock, Home, House, Info, KeyRound, LogOut, MessageSquare, Phone, Printer, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Avatar, Modal } from '../components/ui';
 import ChatPanel from '../components/ChatPanel';
@@ -22,6 +22,8 @@ import { useCalls } from '../calls/callContext';
 import { COMPANY } from '../lib/config';
 import { t } from '../i18n';
 import LanguageSwitch from '../i18n/LanguageSwitch';
+import PhoneTabBar from '../components/PhoneTabBar';
+import { buttonClass } from '../components/styles';
 
 function NotificationBell({ notifications, onOpen }) {
   const items = notifications.map((n) => ({
@@ -76,16 +78,23 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
   const isWorking = Boolean(data.attendanceToday?.clock_in && !data.attendanceToday?.clock_out);
   const closeModal = () => setModal(null);
 
+  // Short names for the phone bar.
+  const SHORT = { home: t("Home"), assistant: t("AI"), chat: t("Chat"), calls: t("Calls"), meetings: t("Meetings") };
+  const phoneTabs = [
+    ...tabs.map(({ id, icon }) => ({ id, icon: id === 'home' ? House : icon, label: SHORT[id], badge: badges[id] })),
+    { id: 'profile', label: t("Profile"), icon: Info }
+  ];
+
   const markNotificationsRead = async () => {
     data.setNotifications((list) => list.map((n) => ({ ...n, is_read: true })));
     await supabase.from('employee_notifications').update({ is_read: true }).eq('employee_id', profile.id).eq('is_read', false);
   };
 
   return (
-    <div className="flex h-screen w-full font-sans text-ink-800 antialiased overflow-hidden">
+    <div className="flex h-dvh w-full font-sans text-ink-800 antialiased overflow-hidden">
       <div className="flex-1 flex flex-col h-full overflow-hidden">
         <header className="relative shrink-0 px-4 sm:px-10 text-cream-50 bg-brand-800 texture-linen brand-panel">
-          <div className="max-w-5xl mx-auto pt-5 pb-14 flex items-start justify-between gap-3">
+          <div className="max-w-5xl mx-auto pt-5 pb-5 md:pb-14 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
               <Avatar url={profile.avatar} name={profile.name} className="h-12 w-12 rounded-full ring-2 ring-white/30" />
               <div className="min-w-0">
@@ -107,9 +116,10 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
               {onSwitchToManagement && (
                 <button
                   onClick={onSwitchToManagement}
+                  title={t("Management")}
                   className="px-3 py-2 bg-white/10 text-white border border-white/20 hover:bg-white/20 text-xs font-semibold rounded-md cursor-pointer transition-colors"
                 >
-                  {t("← Management")}
+                  <span className="sm:hidden">{t("←")}</span><span className="hidden sm:inline">{t("← Management")}</span>
                 </button>
               )}
               <LanguageSwitch onDark />
@@ -118,7 +128,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
                 onClick={() => setModal('password')}
                 title={t("Change password")}
                 aria-label={t("Change password")}
-                className="p-2.5 rounded-xl text-cream-200/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                className="hidden sm:block p-2.5 rounded-xl text-cream-200/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
               >
                 <KeyRound className="w-4 h-4" />
               </button>
@@ -126,7 +136,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
                 onClick={onSignOut}
                 title={t("Sign out")}
                 aria-label={t("Sign out")}
-                className="p-2.5 rounded-xl text-cream-200/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                className="hidden sm:block p-2.5 rounded-xl text-cream-200/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -134,7 +144,7 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
           </div>
         </header>
 
-        <nav className="relative z-10 -mt-7 px-4 sm:px-10">
+        <nav className="hidden md:block relative z-10 -mt-7 px-4 sm:px-10">
           <div className="max-w-5xl mx-auto flex overflow-x-auto pb-1 -mb-1">
             <div className="inline-flex shrink-0 rounded-md bg-cream-50 border border-ink-300 shadow-paper overflow-hidden divide-x divide-ink-200">
               {[...tabs, { id: 'profile', label: t("My profile"), icon: Info }].map(({ id, label, icon: Icon }) => (
@@ -198,12 +208,30 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
             </div>
           )}
         </main>
+
+        <PhoneTabBar items={phoneTabs} active={tab} onSelect={(id) => (id === 'profile' ? setModal('profile') : setTab(id))} />
       </div>
 
       {modal === 'leave' && <LeaveRequestModal profile={profile} onClose={closeModal} onSubmitted={() => data.reload().leaves()} />}
       {modal === 'request' && <GeneralRequestModal profile={profile} onClose={closeModal} onSubmitted={() => data.reload().requests()} />}
       {modal === 'document' && <DocumentRequestModal profile={profile} onClose={closeModal} onSubmitted={() => data.reload().documents()} />}
-      {modal === 'profile' && <ProfileModal employee={profile} onClose={closeModal} />}
+      {modal === 'profile' && (
+        <ProfileModal
+          employee={profile}
+          onClose={closeModal}
+          actions={
+            // On phones these two buttons are here instead of the top bar.
+            <div className="flex gap-2 sm:hidden">
+              <button onClick={() => setModal('password')} className={`${buttonClass.secondary} !py-1.5 text-xs`}>
+                <KeyRound className="w-3.5 h-3.5" /> {t("Password")}
+              </button>
+              <button onClick={onSignOut} className={`${buttonClass.secondary} !py-1.5 text-xs`}>
+                <LogOut className="w-3.5 h-3.5" /> {t("Sign out")}
+              </button>
+            </div>
+          }
+        />
+      )}
       {modal === 'password' && <ChangePasswordModal onClose={closeModal} />}
 
       {payslip && (

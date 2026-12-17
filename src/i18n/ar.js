@@ -1221,5 +1221,10 @@ export const AR = {
   "How to start": "كيف تبدأ",
   "Yes. Open the demo to see a sample company, or create your company account and try it with your team. No card needed.": "نعم. افتح النسخة التجريبية لترى شركة نموذجية، أو أنشئ حساب شركتك وجرّبه مع فريقك، دون بطاقة دفع.",
   "See it for yourself": "شاهده بنفسك",
-  "Open the demo, or set up your company in a few minutes.": "افتح النسخة التجريبية، أو جهّز شركتك في دقائق."
+  "Open the demo, or set up your company in a few minutes.": "افتح النسخة التجريبية، أو جهّز شركتك في دقائق.",
+  "Home": "الرئيسية",
+  "Team": "الفريق",
+  "Chat": "المحادثة",
+  "More": "المزيد",
+  "AI": "المساعد"
 };
