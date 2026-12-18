@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { formatTime, getLocalDateString } from '../../lib/dates';
-import { EmptyRow, tableClass, theadRowClass } from '../../components/ui';
+import { Avatar } from '../../components/ui';
 import { t } from '../../i18n';
 
 const STATUS = {
@@ -9,7 +9,7 @@ const STATUS = {
   absent: { label: t("Not clocked in"), className: 'bg-danger-50 text-danger-700 border-danger-200' }
 };
 
-export default function AttendanceTab({ data }) {
+export default function AttendanceTab({ data, onPerson }) {
   const { employees, attendanceLogs, punchEvents } = data;
 
   const rows = useMemo(() => {
@@ -46,38 +46,34 @@ export default function AttendanceTab({ data }) {
         ))}
       </div>
 
-      <div className="card overflow-x-auto text-xs">
-        <table className={tableClass}>
-          <thead>
-            <tr className={theadRowClass}>
-              <th className="p-3.5">{t("Employee")}</th>
-              <th className="p-3.5">{t("Department")}</th>
-              <th className="p-3.5">{t("Status")}</th>
-              <th className="p-3.5">{t("First in")}</th>
-              <th className="p-3.5">{t("Last out")}</th>
-              <th className="p-3.5 text-end">{t("Punches")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-cream-300">
-            {rows.length === 0 ? (
-              <EmptyRow colSpan={6}>{t("No employees yet.")}</EmptyRow>
-            ) : (
-              rows.map(({ emp, status, firstIn, lastOut, punchCount }) => (
-                <tr key={emp.id} className="hover:bg-cream-50">
-                  <td className="p-3.5 font-bold text-ink-900">{emp.name}</td>
-                  <td className="p-3.5">{t(emp.department)}</td>
-                  <td className="p-3.5">
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${STATUS[status].className}`}>{STATUS[status].label}</span>
-                  </td>
-                  <td className="p-3.5 font-mono">{formatTime(firstIn)}</td>
-                  <td className="p-3.5 font-mono">{status === 'on' ? '—' : formatTime(lastOut)}</td>
-                  <td className="p-3.5 font-mono text-end">{punchCount}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      {rows.length === 0 ? (
+        <div className="card px-6 py-14 text-center text-sm text-ink-500">{t("No employees yet.")}</div>
+      ) : (
+        <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {rows.map(({ emp, status, firstIn, lastOut, punchCount }) => (
+            <button
+              key={emp.id}
+              onClick={() => onPerson?.(emp)}
+              className={`card spotlight text-start p-4 flex items-center gap-3.5 transition-transform duration-200 hover:-translate-y-px cursor-pointer ${status === 'absent' ? 'opacity-80' : ''}`}
+            >
+              <span className={`team-ring rounded-full p-[2px] shrink-0 ${status === 'on' ? 'is-lit' : ''}`}>
+                <span className="block rounded-full p-[2px] bg-cream-50">
+                  <Avatar url={emp.avatar} name={emp.name} className="h-11 w-11 rounded-full text-sm" />
+                </span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-ink-900 truncate">{emp.name}</span>
+                <span className="block text-[11px] text-ink-500 truncate">{t(emp.department)}</span>
+                <span className="mt-1.5 flex items-center gap-2 text-[11px] tabular-nums text-ink-600">
+                  <span className={`px-2 py-0.5 rounded-full font-semibold border ${STATUS[status].className}`}>{STATUS[status].label}</span>
+                  {firstIn && <span>{formatTime(firstIn)}{status === 'done' && lastOut ? ` – ${formatTime(lastOut)}` : ''}</span>}
+                </span>
+              </span>
+              {punchCount > 0 && <span className="self-start text-[10px] text-ink-400 tabular-nums" title={t("Punches")}>{punchCount}×</span>}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

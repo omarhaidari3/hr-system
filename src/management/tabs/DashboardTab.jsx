@@ -168,7 +168,7 @@ export default function DashboardTab({ data, role, profile, goTo, onEdit, onPers
             </div>
           )}
           {waiting.length > 0 && (
-            <button onClick={() => goTo(waiting[0].tab)} className="px-4 py-2 rounded-lg bg-white text-brand-800 text-sm font-semibold hover:bg-white/90 transition-colors cursor-pointer">
+            <button onClick={() => goTo('waiting')} className="px-4 py-2 rounded-lg bg-white text-brand-800 text-sm font-semibold hover:bg-white/90 transition-colors cursor-pointer">
               {t("Review requests")}
             </button>
           )}
@@ -180,7 +180,7 @@ export default function DashboardTab({ data, role, profile, goTo, onEdit, onPers
       <div className="stagger grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat label={t("Headcount")} value={active.length} note={t("Active employees")} onClick={() => goTo('employees')} />
         <Stat label={t("On shift now")} value={onShift.length} note={t("{v0}% of the team", { v0: active.length ? Math.round((onShift.length / active.length) * 100) : 0 })} onClick={() => goTo('attendance')} />
-        <Stat label={t("Waiting for you")} value={waiting.length} note={t("Requests to decide")} onClick={waiting.length ? () => goTo(waiting[0].tab) : null} />
+        <Stat label={t("Waiting for you")} value={waiting.length} note={t("Requests to decide")} onClick={waiting.length ? () => goTo('waiting') : null} />
         {can(role, 'viewSalaries') ? (
           <Stat label={t("Monthly payroll")} value={formatMoney(payroll)} note={t("Salaries + allowances")} onClick={() => goTo('payroll')} />
         ) : (

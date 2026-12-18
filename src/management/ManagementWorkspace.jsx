@@ -1,12 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
-  BarChart3,
-  CalendarCheck,
   CalendarDays,
   House,
   Clock,
-  FileCheck2,
-  HandCoins,
   Inbox,
   Languages,
   KeyRound,
@@ -20,7 +16,6 @@ import {
   RefreshCw,
   Search,
   Sparkles,
-  TrendingUp,
   UserPlus,
   UserRound,
   Users,
@@ -35,6 +30,7 @@ import { useIsPhone } from '../mobile/useIsPhone';
 import { MeHeader, Sheet, SheetItem, TopBar, TopIcon } from '../mobile/parts';
 import ManagerFeed from '../mobile/ManagerFeed';
 import { waitingFor } from '../mobile/waiting';
+import SubTabs from '../components/SubTabs';
 import { Avatar } from '../components/ui';
 import PhoneTabBar from '../components/PhoneTabBar';
 import { WaslMark } from '../components/WaslLogo';
@@ -47,23 +43,23 @@ import ProfileModal from '../components/ProfileModal';
 import ChangePasswordModal from '../components/ChangePasswordModal';
 import BrandSetup from './BrandSetup';
 import { needsBrandSetup } from '../lib/logo';
-import CalendarTab from './tabs/CalendarTab';
+const CalendarTab = lazy(() => import('./tabs/CalendarTab'));
 import DashboardTab from './tabs/DashboardTab';
-import DirectoryTab from './tabs/DirectoryTab';
-import DocumentsTab from './tabs/DocumentsTab';
-import ChatTab from './tabs/ChatTab';
+const DirectoryTab = lazy(() => import('./tabs/DirectoryTab'));
+const DocumentsTab = lazy(() => import('./tabs/DocumentsTab'));
+const ChatTab = lazy(() => import('./tabs/ChatTab'));
 import AttendanceTab from './tabs/AttendanceTab';
 import LeavesTab from './tabs/LeavesTab';
 import RequestsTab from './tabs/RequestsTab';
-import ReportsTab from './tabs/ReportsTab';
-import PayrollTab from './tabs/PayrollTab';
-import AskDataTab from './tabs/AskDataTab';
+const ReportsTab = lazy(() => import('./tabs/ReportsTab'));
+const PayrollTab = lazy(() => import('./tabs/PayrollTab'));
+const AskDataTab = lazy(() => import('./tabs/AskDataTab'));
 import { useAiEnabled } from '../ai/useAiEnabled';
-import CallsTab from '../calls/CallsTab';
-import MeetingsTab from '../calls/MeetingsTab';
+const CallsTab = lazy(() => import('../calls/CallsTab'));
+const MeetingsTab = lazy(() => import('../calls/MeetingsTab'));
 import { useCalls } from '../calls/callContext';
-import WriterTab from './tabs/WriterTab';
-import CompanyTab from './tabs/CompanyTab';
+const WriterTab = lazy(() => import('./tabs/WriterTab'));
+const CompanyTab = lazy(() => import('./tabs/CompanyTab'));
 import { t, LOCALE, LANGUAGES, lang, setLanguage } from '../i18n';
 
 // Expiring documents and birthdays, shown in the bell.
@@ -178,34 +174,52 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
 
   const aiOn = useAiEnabled();
   const { missed, pendingInvites } = useCalls();
-  const pending = (rows) => rows.filter((r) => r.status === 'Pending').length;
+
+  const waitingTotal = waitingFor(data, role).length;
+
+  // Pages with tabs inside them. Old page names (leaves, chat, reports...) still work:
+  // they open their parent page on that tab.
+  const SUBS = {
+    inbox: [
+      { id: 'waiting', label: t("Waiting"), show: true, badge: waitingTotal },
+      { id: 'leaves', label: t("Leave"), show: can(role, 'approveLeave') },
+      { id: 'requests', label: t("Advances & loans"), show: can(role, 'approveRequests') },
+      { id: 'documents', label: t("Letters"), show: can(role, 'certifyDocuments') }
+    ],
+    pay: [
+      { id: 'payroll', label: t("Payroll"), show: can(role, 'viewSalaries') },
+      { id: 'reports', label: t("Reports"), show: can(role, 'viewReports') }
+    ],
+    messages: [
+      { id: 'chat', label: t("Chat"), show: can(role, 'chat') },
+      { id: 'calls', label: t("Calls"), show: true, badge: missed },
+      { id: 'meetings', label: t("Meetings"), show: true, badge: pendingInvites }
+    ]
+  };
+  const subsOf = (id) => (SUBS[id] || []).filter((s) => s.show);
 
   const NAV = [
-    { section: t("General"), id: 'dashboard', label: t("Dashboard"), icon: TrendingUp, show: true },
-    { section: t("General"), id: 'calendar', label: t("Company calendar"), icon: CalendarDays, show: true },
-    { section: t("Workforce"), id: 'employees', label: t("Team directory"), icon: Users, show: true, count: data.employees.length },
-    { section: t("Workforce"), id: 'documents', label: t("Official documents"), icon: FileCheck2, show: can(role, 'certifyDocuments'), badge: pending(data.officialDocs) },
-    { section: t("Workforce"), id: 'chat', label: t("Chat with staff"), icon: MessageSquare, show: can(role, 'chat') },
-    { section: t("Workforce"), id: 'calls', label: t("Calls"), icon: Phone, show: true, badge: missed },
-    { section: t("Workforce"), id: 'meetings', label: t("Meetings"), icon: CalendarClock, show: true, badge: pendingInvites },
-    { section: t("Attendance & leave"), id: 'attendance', label: t("Attendance today"), icon: Clock, show: true, count: data.punchEvents.length },
-    { section: t("Attendance & leave"), id: 'leaves', label: t("Leave requests"), icon: CalendarCheck, show: can(role, 'approveLeave'), badge: pending(data.leaveRequests) },
-    { section: t("Finance"), id: 'requests', label: t("Advances & loans"), icon: HandCoins, show: can(role, 'approveRequests'), badge: pending(data.generalRequests) },
-    { section: t("Finance"), id: 'payroll', label: t("Payroll"), icon: Wallet, show: can(role, 'viewSalaries') },
-    { section: t("Finance"), id: 'reports', label: t("Reports"), icon: BarChart3, show: can(role, 'viewReports') },
+    { section: '', id: 'dashboard', label: t("Home"), icon: House, show: true },
+    { section: '', id: 'inbox', label: t("Requests"), icon: Inbox, show: subsOf('inbox').length > 1, badge: waitingTotal },
+    { section: '', id: 'employees', label: t("Team"), icon: Users, show: true, count: data.employees.length },
+    { section: '', id: 'attendance', label: t("Attendance"), icon: Clock, show: true },
+    { section: '', id: 'calendar', label: t("Calendar"), icon: CalendarDays, show: true },
+    { section: '', id: 'pay', label: subsOf('pay').length > 1 ? t("Payroll & reports") : subsOf('pay')[0]?.label, icon: Wallet, show: subsOf('pay').length > 0 },
+    { section: '', id: 'messages', label: t("Messages"), icon: MessageSquare, show: true, badge: missed + pendingInvites },
     { section: t("AI tools"), id: 'ask', label: t("Ask your data"), icon: Sparkles, show: aiOn && can(role, 'viewSalaries') },
     { section: t("AI tools"), id: 'writer', label: t("Writing helper"), icon: PenLine, show: aiOn },
     { section: t("Settings"), id: 'company', label: t("Company & branding"), icon: Building2, show: can(role, 'manageEmployees') }
   ].filter((item) => item.show);
 
   const sections = [...new Set(NAV.map((n) => n.section))];
-  // 'inbox' is the phone-only page with every request in one feed.
-  const current = isPhone && tab === 'inbox' ? { id: 'inbox', label: t("Requests") } : NAV.find((n) => n.id === tab) || NAV[0];
+  const parentOf = (id) => Object.keys(SUBS).find((page) => SUBS[page].some((s) => s.id === id));
+  const current = NAV.find((n) => n.id === (parentOf(tab) || tab)) || NAV[0];
+  const subs = subsOf(current.id);
+  const sub = subs.find((s) => s.id === tab)?.id || subs[0]?.id;
 
   // Phones: icons along the bottom like social apps. Home, every request in one
   // feed, "+" to add something, the team, and your own photo for everything else.
-  const has = (id) => NAV.some((n) => n.id === id);
-  const waitingTotal = waitingFor(data, role).length;
+  const has = (id) => NAV.some((n) => n.id === id) || Object.values(SUBS).flat().some((s) => s.id === id && s.show);
   const phoneTabs = [
     { id: 'dashboard', label: t("Home"), icon: House },
     { id: 'inbox', label: t("Requests"), icon: Inbox, badge: waitingTotal },
@@ -219,7 +233,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
   };
   const messages = has('chat') ? { id: 'chat', icon: MessageSquare, badge: 0 } : { id: 'calls', icon: Phone, badge: missed };
   // Pages reached from the "Me" panel: everything not already in the bottom bar.
-  const morePages = NAV.filter((n) => !['dashboard', 'employees', 'leaves', 'requests'].includes(n.id));
+  const morePages = NAV.filter((n) => !['dashboard', 'employees', 'inbox'].includes(n.id));
   const otherLang = LANGUAGES.find((l) => l.code !== lang);
 
   const today = new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -290,8 +304,8 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
         <nav className={`flex-1 overflow-y-auto py-1 space-y-5 text-xs font-medium ${mini ? 'md:px-3' : ''} px-4`}>
           {sections.map((section) => (
             <div key={section} className="space-y-1">
-              <span className={`px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-white/45 block ${hideWhenMini}`}>{section}</span>
-              {mini && <span className="hidden md:block mx-3 mb-2 border-t border-white/10" />}
+              {section && <span className={`px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-white/45 block ${hideWhenMini}`}>{section}</span>}
+              {section && mini && <span className="hidden md:block mx-3 mb-2 border-t border-white/10" />}
               {NAV.filter((n) => n.section === section).map(({ id, label, icon: Icon, count, badge }) => (
                 <button
                   key={id}
@@ -396,21 +410,26 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
             ) : (
               <DashboardTab {...tabProps} />
             ))}
-          {current.id === 'inbox' && <ManagerFeed {...tabProps} />}
-          {current.id === 'calendar' && <CalendarTab {...tabProps} />}
-          {current.id === 'employees' && <DirectoryTab {...tabProps} />}
-          {current.id === 'documents' && <DocumentsTab {...tabProps} />}
-          {current.id === 'chat' && <ChatTab {...tabProps} />}
-          {current.id === 'attendance' && <AttendanceTab {...tabProps} />}
-          {current.id === 'leaves' && <LeavesTab {...tabProps} />}
-          {current.id === 'requests' && <RequestsTab {...tabProps} />}
-          {current.id === 'reports' && <ReportsTab {...tabProps} />}
-          {current.id === 'payroll' && <PayrollTab {...tabProps} />}
-          {current.id === 'calls' && <CallsTab />}
-          {current.id === 'meetings' && <MeetingsTab />}
-          {current.id === 'ask' && <AskDataTab {...tabProps} />}
-          {current.id === 'writer' && <WriterTab {...tabProps} />}
-          {current.id === 'company' && <CompanyTab />}
+          {subs.length > 1 && <SubTabs items={subs} value={sub} onChange={setTab} />}
+          <Suspense fallback={<div className="py-16 text-center text-sm text-ink-400">{t("Loading...")}</div>}>
+            <div key={sub || current.id} className="page-in space-y-6">
+              {sub === 'waiting' && <ManagerFeed {...tabProps} />}
+              {sub === 'leaves' && <LeavesTab {...tabProps} />}
+              {sub === 'requests' && <RequestsTab {...tabProps} />}
+              {sub === 'documents' && <DocumentsTab {...tabProps} />}
+              {sub === 'payroll' && <PayrollTab {...tabProps} />}
+              {sub === 'reports' && <ReportsTab {...tabProps} />}
+              {sub === 'chat' && <ChatTab {...tabProps} />}
+              {sub === 'calls' && <CallsTab />}
+              {sub === 'meetings' && <MeetingsTab />}
+              {current.id === 'calendar' && <CalendarTab {...tabProps} />}
+              {current.id === 'employees' && <DirectoryTab {...tabProps} />}
+              {current.id === 'attendance' && <AttendanceTab {...tabProps} />}
+              {current.id === 'ask' && <AskDataTab {...tabProps} />}
+              {current.id === 'writer' && <WriterTab {...tabProps} />}
+              {current.id === 'company' && <CompanyTab />}
+            </div>
+          </Suspense>
         </main>
 
         <PhoneTabBar items={phoneTabs} active={sheet || current.id} onSelect={(id) => (id === 'plus' || id === 'me' ? setSheet(id) : go(id))} />

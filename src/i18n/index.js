@@ -1,4 +1,3 @@
-import { AR } from './ar';
 
 // Two languages: English (the text in the code) and Arabic (looked up in ar.js).
 // The language is picked once when the app loads; switching reloads the page,
@@ -18,6 +17,12 @@ export const LOCALE = isRtl ? 'ar-AE-u-nu-latn' : 'en-GB';
 if (typeof document !== 'undefined') {
   document.documentElement.lang = lang;
   document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+}
+
+// The Arabic words are only downloaded for people using Arabic (see main.jsx).
+let AR = {};
+export function loadArabicWords(words) {
+  AR = words;
 }
 
 export function setLanguage(code) {

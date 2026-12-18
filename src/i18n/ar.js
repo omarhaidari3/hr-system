@@ -1255,5 +1255,12 @@ export const AR = {
   "Questions about your leave and pay": "أسئلة عن إجازتك وراتبك",
   "Your details and documents": "بياناتك ومستنداتك",
   "Back to the staff office": "العودة إلى مكتب الإدارة",
-  "Management": "الإدارة"
+  "Management": "الإدارة",
+  "Waiting": "بانتظارك",
+  "Letters": "الخطابات",
+  "Payroll & reports": "الرواتب والتقارير",
+  "All": "الكل",
+  "{v0} days left": "متبقي {v0} يوم",
+  "More than they have left": "أكثر من رصيده",
+  "Monthly salary {v0}": "الراتب الشهري {v0}"
 };

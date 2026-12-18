@@ -7,6 +7,7 @@ import { Avatar } from '../components/ui';
 import { decideLeave, decideMoneyRequest } from '../management/decisions';
 import { AllCaughtUp, TeamRow } from './parts';
 import { waitingFor } from './waiting';
+import { useIsPhone } from './useIsPhone';
 import { t } from '../i18n';
 
 const KIND = {
@@ -105,6 +106,7 @@ function RequestCard({ item, person, data, goTo, onPerson }) {
 
 // The requests feed. With withTeam, the row of team photos goes on top (the home page).
 export default function ManagerFeed({ data, role, goTo, onPerson, withTeam = false, children }) {
+  const phone = useIsPhone();
   const waiting = waitingFor(data, role);
   const active = data.employees.filter((e) => e.is_activated !== false);
   const logs = new Map(data.attendanceLogs.map((l) => [String(l.employee_id), l]));
@@ -115,17 +117,18 @@ export default function ManagerFeed({ data, role, goTo, onPerson, withTeam = fal
   const onShift = people.filter((p) => p.lit).length;
 
   return (
-    <div className="-m-4 sm:-m-6 pb-4">
+    // Phones: edge to edge, one card under another. Computers: a grid of cards.
+    <div className={phone ? (withTeam ? '-m-4 sm:-m-6 pb-4' : '-mx-4 sm:-mx-6 pb-4') : ''}>
       {withTeam && <TeamRow people={people} onPick={onPerson} litLabel={t("{v0} of {v1} on shift now", { v0: onShift, v1: active.length })} />}
 
-      <div className="sm:p-4 space-y-2.5 sm:space-y-3 pt-2.5 bg-cream-100/60">
-        {waiting.length > 0 && (
+      <div className={phone ? 'sm:p-4 space-y-2.5 sm:space-y-3 pt-2.5 bg-cream-100/60' : 'stagger grid gap-4 md:grid-cols-2 2xl:grid-cols-3 items-start'}>
+        {phone && withTeam && waiting.length > 0 && (
           <p className="px-4 sm:px-0 pt-1 text-xs font-semibold text-ink-500">{t("Waiting for you")} · {waiting.length}</p>
         )}
         {waiting.map((item) => (
           <RequestCard key={item.key} item={item} person={data.employeesById.get(String(item.row.employee_id))} data={data} goTo={goTo} onPerson={onPerson} />
         ))}
-        {waiting.length === 0 && <AllCaughtUp />}
+        {waiting.length === 0 && (phone ? <AllCaughtUp /> : <div className="card md:col-span-2 2xl:col-span-3"><AllCaughtUp /></div>)}
       </div>
 
       {children && <div className="px-4 sm:px-6 pt-2 space-y-6">{children}</div>}
