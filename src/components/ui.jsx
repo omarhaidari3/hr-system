@@ -33,16 +33,17 @@ export function Modal({ title, subtitle, onClose, size = 'md', actions, children
 
   return (
     <div
-      className="shade-in fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-ink-950/45 backdrop-blur-[2px] p-4 overflow-y-auto"
+      className="shade-in fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink-950/45 backdrop-blur-[2px] sm:p-4 overflow-y-auto"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`window-in relative bg-cream-50 border border-ink-300 rounded-xl w-full ${MODAL_SIZES[size]} my-8 text-xs shadow-xl max-h-[92vh] overflow-y-auto`}
+        className={`window-in as-sheet relative bg-cream-50 sm:border border-ink-300 rounded-t-3xl sm:rounded-xl w-full ${MODAL_SIZES[size]} sm:my-8 text-xs shadow-xl max-h-[92dvh] sm:max-h-[92vh] overflow-y-auto pb-[env(safe-area-inset-bottom)]`}
       >
-        <div className="sticky top-0 z-10 flex justify-between items-start gap-3 px-6 pt-5 pb-4 bg-cream-50 border-b border-ink-200">
+        <div className="sticky top-0 z-10 flex justify-between items-start gap-3 px-5 sm:px-6 pt-5 pb-4 bg-cream-50 border-b border-ink-200">
+          <span className="sm:hidden absolute top-2 inset-x-0 mx-auto h-1 w-10 rounded-full bg-ink-200" aria-hidden="true" />
           <div>
                         <h3 className="font-display font-semibold text-xl text-ink-900 leading-tight">{title}</h3>
             {subtitle && <p className="text-ink-500 mt-0.5">{subtitle}</p>}

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Printer, ReceiptText } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { decideMoneyRequest } from '../decisions';
 import { formatMoney, hasReceipt } from '../../lib/config';
 import AdvanceReceipt from '../../components/AdvanceReceipt';
 import { formatDate } from '../../lib/dates';
 import { useToast } from '../../components/toastContext';
 import { EmptyRow, Modal, StatusBadge, tableClass, theadRowClass } from '../../components/ui';
-import { notifyEmployee } from '../useManagementData';
 import { t } from '../../i18n';
 
 // Salary advances, loans and equipment requests.
@@ -21,17 +20,9 @@ export default function RequestsTab({ data }) {
 
   const decide = async (req, status) => {
     setBusyId(req.id);
-    const { error } = await supabase.from('general_requests').update({ status, decided_at: new Date().toISOString() }).eq('id', req.id).eq('status', 'Pending');
-    if (error) {
-      setBusyId(null);
-      return showToast(error.message, 'error');
-    }
-    await notifyEmployee(
-      req.employee_id,
-      `${req.category} ${status.toLowerCase()}`,
-      `Your ${req.category.toLowerCase()} request for ${formatMoney(req.amount)} was ${status.toLowerCase()}.`
-    );
+    const error = await decideMoneyRequest(req, status);
     setBusyId(null);
+    if (error) return showToast(error.message, 'error');
     showToast(t("{v0} {v1} for {v2}", { v0: req.category, v1: status.toLowerCase(), v2: req.employee_name }));
     data.reload('generalRequests');
   };

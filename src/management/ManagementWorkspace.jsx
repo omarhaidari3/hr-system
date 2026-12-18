@@ -7,9 +7,10 @@ import {
   Clock,
   FileCheck2,
   HandCoins,
+  Inbox,
+  Languages,
   KeyRound,
   LogOut,
-  Menu,
   MessageSquare,
   PanelLeftClose,
   PenLine,
@@ -24,13 +25,16 @@ import {
   UserRound,
   Users,
   Wallet,
-  Building2,
-  X
+  Building2
 } from 'lucide-react';
 import { COMPANY, EXPIRY_DOCS, can, roleLabel } from '../lib/config';
 import { daysUntil, formatDate } from '../lib/dates';
 import NotificationsPanel from '../components/NotificationsPanel';
 import LanguageSwitch from '../i18n/LanguageSwitch';
+import { useIsPhone } from '../mobile/useIsPhone';
+import { MeHeader, Sheet, SheetItem, TopBar, TopIcon } from '../mobile/parts';
+import ManagerFeed from '../mobile/ManagerFeed';
+import { waitingFor } from '../mobile/waiting';
 import { Avatar } from '../components/ui';
 import PhoneTabBar from '../components/PhoneTabBar';
 import { WaslMark } from '../components/WaslLogo';
@@ -60,7 +64,7 @@ import MeetingsTab from '../calls/MeetingsTab';
 import { useCalls } from '../calls/callContext';
 import WriterTab from './tabs/WriterTab';
 import CompanyTab from './tabs/CompanyTab';
-import { t, LOCALE } from '../i18n';
+import { t, LOCALE, LANGUAGES, lang, setLanguage } from '../i18n';
 
 // Expiring documents and birthdays, shown in the bell.
 function useAlerts(employees) {
@@ -118,7 +122,7 @@ const readSeen = () => {
 };
 
 // The bell in the top bar. Remembers what you have already seen on this device.
-function AlertsBell({ alerts, onPerson }) {
+function AlertsBell({ alerts, onPerson, variant }) {
   const [seen, setSeen] = useState(readSeen);
   const items = alerts.map((a) => ({ ...a, unread: !seen.has(a.id), onClick: () => onPerson(a.employee) }));
 
@@ -130,6 +134,7 @@ function AlertsBell({ alerts, onPerson }) {
 
   return (
     <NotificationsPanel
+      variant={variant}
       title={t("Alerts")}
       items={items}
       onOpen={markSeen}
@@ -145,7 +150,8 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
   useSpotlight();
   const alerts = useAlerts(data.employees);
   const [tab, setTab] = useState('dashboard');
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [sheet, setSheet] = useState(null); // phones: 'plus' or 'me'
+  const isPhone = useIsPhone();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('hr-sidebar-collapsed') === '1');
   const [editing, setEditing] = useState(null); // null = closed, {} = new employee, row = edit
   const [searchOpen, setSearchOpen] = useState(false);
@@ -193,35 +199,40 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
   ].filter((item) => item.show);
 
   const sections = [...new Set(NAV.map((n) => n.section))];
-  const current = NAV.find((n) => n.id === tab) || NAV[0];
+  // 'inbox' is the phone-only page with every request in one feed.
+  const current = isPhone && tab === 'inbox' ? { id: 'inbox', label: t("Requests") } : NAV.find((n) => n.id === tab) || NAV[0];
 
-  // Phones: the four pages used most, and "More" for the rest of the menu.
+  // Phones: icons along the bottom like social apps. Home, every request in one
+  // feed, "+" to add something, the team, and your own photo for everything else.
   const has = (id) => NAV.some((n) => n.id === id);
+  const waitingTotal = waitingFor(data, role).length;
   const phoneTabs = [
     { id: 'dashboard', label: t("Home"), icon: House },
-    has('leaves') && { id: 'leaves', label: t("Leave"), icon: CalendarCheck, badge: pending(data.leaveRequests) },
+    { id: 'inbox', label: t("Requests"), icon: Inbox, badge: waitingTotal },
+    { id: 'plus', label: t("Add"), kind: 'plus' },
     { id: 'employees', label: t("Team"), icon: Users },
-    has('chat') ? { id: 'chat', label: t("Chat"), icon: MessageSquare } : { id: 'calls', label: t("Calls"), icon: Phone, badge: missed }
-  ].filter(Boolean);
-  const inBar = phoneTabs.some((p) => p.id === current.id);
-  const moreBadge = NAV.filter((n) => !phoneTabs.some((p) => p.id === n.id)).reduce((sum, n) => sum + (n.badge || 0), 0);
-  phoneTabs.push({ id: 'more', label: t("More"), icon: Menu, badge: moreBadge });
+    { id: 'me', label: t("Me"), kind: 'me', profile }
+  ];
+  const go = (id) => {
+    setSheet(null);
+    setTab(id);
+  };
+  const messages = has('chat') ? { id: 'chat', icon: MessageSquare, badge: 0 } : { id: 'calls', icon: Phone, badge: missed };
+  // Pages reached from the "Me" panel: everything not already in the bottom bar.
+  const morePages = NAV.filter((n) => !['dashboard', 'employees', 'leaves', 'requests'].includes(n.id));
+  const otherLang = LANGUAGES.find((l) => l.code !== lang);
 
   const today = new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   const tabProps = { data, role, profile, onEdit: setEditing, goTo: setTab, onPerson: setViewing };
   // Collapsed (icons only) applies on desktop; the phone menu always shows labels.
-  const mini = collapsed && !menuOpen;
+  const mini = collapsed;
   const hideWhenMini = mini ? 'md:hidden' : '';
 
   return (
     <div className="flex h-dvh w-full font-sans text-ink-800 antialiased overflow-hidden">
-      {menuOpen && <div className="shade-in fixed inset-0 z-30 bg-ink-950/40 md:hidden" onClick={() => setMenuOpen(false)} />}
-
       <aside
-        className={`fixed inset-y-0 start-0 z-40 w-72 ${mini ? 'md:w-20' : ''} flex flex-col text-cream-100 bg-brand-800 texture-linen brand-panel shadow-xl md:shadow-none transition-all duration-200 md:static md:translate-x-0 ${
-          menuOpen ? 'translate-x-0' : 'max-md:-translate-x-full max-md:rtl:translate-x-full'
-        }`}
+        className={`hidden md:flex w-72 ${mini ? 'md:w-20' : ''} flex-col text-cream-100 bg-brand-800 texture-linen brand-panel transition-all duration-200`}
       >
         <div className={`h-20 flex items-center justify-between border-b border-white/10 ${mini ? 'md:px-0 md:justify-center' : ''} px-6`}>
           <div className="flex items-center gap-3">
@@ -237,9 +248,6 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
               <span className="text-[11px] text-white/60">{t("Staff office")}</span>
             </div>
           </div>
-          <button onClick={() => setMenuOpen(false)} aria-label={t("Close menu")} className="md:hidden p-1.5 text-cream-200">
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {mini ? (
@@ -288,10 +296,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
                 <button
                   key={id}
                   title={mini ? label : undefined}
-                  onClick={() => {
-                    setTab(id);
-                    setMenuOpen(false);
-                  }}
+                  onClick={() => setTab(id)}
                   className={`relative w-full flex items-center justify-between px-3.5 py-2.5 rounded-md transition-colors cursor-pointer ${mini ? 'md:justify-center md:px-0' : ''} ${
                     tab === id ? 'bg-cream-50 text-brand-800 font-semibold' : 'text-cream-200/85 hover:bg-white/[0.07] hover:text-white'
                   }`}
@@ -347,7 +352,13 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
       </aside>
 
       <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
-        <header className="h-20 bg-cream-100 border-b border-ink-200 px-4 sm:px-8 flex items-center justify-between gap-3 shrink-0">
+        <TopBar title={current.id === 'dashboard' ? COMPANY.name : current.label}>
+          <TopIcon icon={Search} label={t("Search")} onClick={() => setSearchOpen(true)} />
+          <AlertsBell alerts={alerts} onPerson={setViewing} variant="plain" />
+          <TopIcon icon={messages.icon} label={t("Messages")} badge={messages.badge} onClick={() => go(messages.id)} />
+        </TopBar>
+
+        <header className="max-md:hidden h-20 bg-cream-100 border-b border-ink-200 px-4 sm:px-8 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="min-w-0">
               <p className="text-[11px] text-ink-500 truncate">{today}</p>
@@ -377,7 +388,15 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
         </header>
 
         <main key={current.id} className="page-in flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
-          {current.id === 'dashboard' && <DashboardTab {...tabProps} />}
+          {current.id === 'dashboard' &&
+            (isPhone ? (
+              <ManagerFeed {...tabProps} withTeam>
+                <DashboardTab {...tabProps} compact />
+              </ManagerFeed>
+            ) : (
+              <DashboardTab {...tabProps} />
+            ))}
+          {current.id === 'inbox' && <ManagerFeed {...tabProps} />}
           {current.id === 'calendar' && <CalendarTab {...tabProps} />}
           {current.id === 'employees' && <DirectoryTab {...tabProps} />}
           {current.id === 'documents' && <DocumentsTab {...tabProps} />}
@@ -394,7 +413,7 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
           {current.id === 'company' && <CompanyTab />}
         </main>
 
-        <PhoneTabBar items={phoneTabs} active={inBar ? current.id : 'more'} onSelect={(id) => (id === 'more' ? setMenuOpen(true) : setTab(id))} />
+        <PhoneTabBar items={phoneTabs} active={sheet || current.id} onSelect={(id) => (id === 'plus' || id === 'me' ? setSheet(id) : go(id))} />
       </div>
 
       {editing && (
@@ -427,6 +446,37 @@ export default function ManagementWorkspace({ profile, role, onSignOut, onSwitch
             )
           }
         />
+      )}
+      {sheet === 'plus' && (
+        <Sheet title={t("Add")} onClose={() => setSheet(null)}>
+          {can(role, 'manageEmployees') && (
+            <SheetItem icon={UserPlus} label={t("Add member")} hint={t("Send an invite to a new employee")} onClick={() => { setSheet(null); setEditing({}); }} />
+          )}
+          <SheetItem icon={CalendarDays} label={t("Add to the calendar")} hint={t("A holiday, event or deadline")} onClick={() => go('calendar')} />
+          <SheetItem icon={CalendarClock} label={t("Schedule a meeting")} hint={t("Video meeting with your team")} onClick={() => go('meetings')} />
+          {has('writer') && <SheetItem icon={PenLine} label={t("Write a letter")} hint={t("Writing helper")} onClick={() => go('writer')} />}
+          {has('payroll') && <SheetItem icon={Wallet} label={t("Run payroll")} hint={t("Payslips for this month")} onClick={() => go('payroll')} />}
+        </Sheet>
+      )}
+      {sheet === 'me' && (
+        <Sheet onClose={() => setSheet(null)}>
+          <MeHeader profile={profile} role={roleLabel(role)} />
+          <div className="grid grid-cols-3 gap-2 py-3">
+            {morePages.map(({ id, label, icon: Icon, badge }) => (
+              <button key={id} onClick={() => go(id)} className="relative flex flex-col items-center gap-2 rounded-2xl bg-white border border-ink-100 px-2 py-3.5 active:scale-95 transition-transform cursor-pointer">
+                <Icon className="w-[22px] h-[22px] text-brand-700" strokeWidth={1.8} />
+                <span className="text-[11.5px] leading-tight text-center text-ink-800">{label}</span>
+                {badge > 0 && <span className="absolute top-2 end-2 min-w-4 px-1 rounded-full bg-brand-600 text-white text-[9.5px] leading-4 text-center">{badge}</span>}
+              </button>
+            ))}
+          </div>
+          <div className="border-t border-ink-100 pt-1">
+            <SheetItem icon={UserRound} label={t("My employee view")} hint={t("Clock in, ask for leave, payslips")} onClick={() => { setSheet(null); onSwitchToEmployeeView(); }} />
+            <SheetItem icon={Languages} label={otherLang.label} onClick={() => setLanguage(otherLang.code)} />
+            <SheetItem icon={KeyRound} label={t("Change password")} onClick={() => { setSheet(null); setChangingPassword(true); }} />
+            <SheetItem icon={LogOut} label={t("Sign out")} danger onClick={onSignOut} />
+          </div>
+        </Sheet>
       )}
       {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
       {brandSetup && <BrandSetup onClose={() => setBrandSetup(false)} />}

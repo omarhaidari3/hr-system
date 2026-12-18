@@ -452,3 +452,35 @@ html[dir="rtl"] .connect-line {
   .wasl-mark, .wasl-mark:hover { transition: none; transform: none; }
   .wasl-intro path, .wasl-turn, .wasl-turn path, .shade-in, .window-in, .stagger > * { animation: none; }
 }
+
+/* ---- Phone layout (src/mobile) ------------------------------------------- */
+/* The ring round a team photo: the company colour turning into sand, like a story ring. */
+.team-ring {
+  background: var(--color-ink-200);
+}
+.team-ring.is-lit {
+  background: conic-gradient(from 210deg, var(--color-brand-700), var(--color-brand-500), var(--color-sand-400), var(--color-brand-600), var(--color-brand-700));
+}
+/* Panels slide up from the bottom. On phones, windows do the same. */
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+.sheet-in {
+  animation: sheet-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (max-width: 639px) {
+  .window-in.as-sheet {
+    animation: sheet-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+/* A feed card leaving after Approve or Decline. */
+.card-leave {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  opacity: 0;
+  transform: translateX(24px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in, .window-in.as-sheet { animation: none; }
+  .card-leave { transition: none; }
+}

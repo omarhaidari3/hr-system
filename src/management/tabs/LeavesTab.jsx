@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { supabase } from '../../lib/supabase';
+import { decideLeave } from '../decisions';
 import { daysInclusive, formatDate } from '../../lib/dates';
 import { useToast } from '../../components/toastContext';
 import { EmptyRow, StatusBadge, tableClass, theadRowClass } from '../../components/ui';
@@ -16,7 +16,7 @@ export default function LeavesTab({ data, profile }) {
   // Runs in the database so the leave balance is updated in the same step.
   const decide = async (request, decision) => {
     setBusyId(request.id);
-    const { error } = await supabase.rpc('decide_leave_request', { p_request_id: String(request.id), p_decision: decision });
+    const error = await decideLeave(request, decision);
     setBusyId(null);
     if (error) return showToast(error.message, 'error');
     showToast(`Leave ${decision.toLowerCase()} for ${request.employee_name}`);

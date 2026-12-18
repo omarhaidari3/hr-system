@@ -80,7 +80,8 @@ function upcomingBirthday(birthDate, days) {
   return null;
 }
 
-export default function DashboardTab({ data, role, profile, goTo, onEdit, onPerson }) {
+// compact: the phone home already shows the team row and the requests feed above this.
+export default function DashboardTab({ data, role, profile, goTo, onEdit, onPerson, compact = false }) {
   const { employees, attendanceLogs, leaveRequests, generalRequests, officialDocs, events } = data;
   const [hideChecklist, setHideChecklist] = useState(() => localStorage.getItem(CHECKLIST_KEY) === '1');
 
@@ -142,6 +143,7 @@ export default function DashboardTab({ data, role, profile, goTo, onEdit, onPers
   return (
     <div className="space-y-6">
       {/* Welcome */}
+      {!compact && (
       <section className="relative overflow-hidden rounded-2xl bg-brand-800 brand-panel text-white px-6 sm:px-8 py-7 flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="absolute inset-0 welcome-lines pointer-events-none" aria-hidden="true" />
         <div className="relative space-y-2 max-w-xl">
@@ -172,6 +174,7 @@ export default function DashboardTab({ data, role, profile, goTo, onEdit, onPers
           )}
         </div>
       </section>
+      )}
 
       {/* Numbers */}
       <div className="stagger grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -187,6 +190,7 @@ export default function DashboardTab({ data, role, profile, goTo, onEdit, onPers
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 space-y-6">
+          {!compact && (
           <Panel title={t("Waiting for you")} right={waiting.length > 0 && <span className="text-xs text-ink-500">{waiting.length}</span>}>
             {waiting.length === 0 ? (
               <div className="px-5 py-10 text-center space-y-2">
@@ -216,6 +220,7 @@ export default function DashboardTab({ data, role, profile, goTo, onEdit, onPers
               </ul>
             )}
           </Panel>
+          )}
 
           <Panel
             title={t("Today")}

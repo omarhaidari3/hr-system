@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarClock, Home, House, Info, KeyRound, LogOut, MessageSquare, Phone, Printer, Sparkles } from 'lucide-react';
+import { ArrowLeftRight, CalendarCheck, CalendarClock, FileText, HandCoins, Home, House, Info, KeyRound, Languages, LogOut, MessageSquare, Phone, Printer, Sparkles, UserRound } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Avatar, Modal } from '../components/ui';
 import ChatPanel from '../components/ChatPanel';
@@ -20,12 +20,12 @@ import CallsTab from '../calls/CallsTab';
 import MeetingsTab from '../calls/MeetingsTab';
 import { useCalls } from '../calls/callContext';
 import { COMPANY } from '../lib/config';
-import { t } from '../i18n';
+import { t, LANGUAGES, lang, setLanguage } from '../i18n';
 import LanguageSwitch from '../i18n/LanguageSwitch';
 import PhoneTabBar from '../components/PhoneTabBar';
-import { buttonClass } from '../components/styles';
+import { MeHeader, Sheet, SheetItem, TeamRow, TopBar, TopIcon } from '../mobile/parts';
 
-function NotificationBell({ notifications, onOpen }) {
+function NotificationBell({ notifications, onOpen, variant = 'dark' }) {
   const items = notifications.map((n) => ({
     id: n.id,
     title: n.title,
@@ -36,7 +36,7 @@ function NotificationBell({ notifications, onOpen }) {
   }));
   return (
     <NotificationsPanel
-      variant="dark"
+      variant={variant}
       items={items}
       onOpen={() => items.some((i) => i.unread) && onOpen()}
       emptyText={t("No notifications yet. Replies from HR will show up here.")}
@@ -65,7 +65,8 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
   const data = useEmployeeData(profile.id);
   const [tab, setTab] = useState('home');
   const aiOn = useAiEnabled();
-  const { missed, pendingInvites } = useCalls();
+  const { missed, pendingInvites, directory, online, me } = useCalls();
+  const [sheet, setSheet] = useState(null); // phones: 'plus' or 'me'
   const badges = { calls: missed, meetings: pendingInvites };
   const tabs = TABS.filter((tab) => tab.id !== 'assistant' || aiOn);
   const [modal, setModal] = useState(null); // 'leave' | 'request' | 'document' | 'profile'
@@ -78,12 +79,27 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
   const isWorking = Boolean(data.attendanceToday?.clock_in && !data.attendanceToday?.clock_out);
   const closeModal = () => setModal(null);
 
-  // Short names for the phone bar.
-  const SHORT = { home: t("Home"), assistant: t("AI"), chat: t("Chat"), calls: t("Calls"), meetings: t("Meetings") };
+  // Phones: icons along the bottom like social apps. "+" asks HR for something,
+  // your own photo opens everything else.
   const phoneTabs = [
-    ...tabs.map(({ id, icon }) => ({ id, icon: id === 'home' ? House : icon, label: SHORT[id], badge: badges[id] })),
-    { id: 'profile', label: t("Profile"), icon: Info }
+    { id: 'home', label: t("Home"), icon: House },
+    { id: 'chat', label: t("Chat with HR"), icon: MessageSquare },
+    { id: 'plus', label: t("New request"), kind: 'plus' },
+    { id: 'calls', label: t("Calls"), icon: Phone, badge: missed },
+    { id: 'me', label: t("Me"), kind: 'me', profile }
   ];
+  const go = (id) => {
+    setSheet(null);
+    setTab(id);
+  };
+  const ask = (what) => {
+    setSheet(null);
+    setModal(what);
+  };
+  // Colleagues across the top: a coloured ring means they have the app open now.
+  const colleagues = (directory || []).filter((p) => p.id !== me).map((p) => ({ ...p, lit: online?.has(p.id) }));
+  const onlineCount = colleagues.filter((p) => p.lit).length;
+  const otherLang = LANGUAGES.find((l) => l.code !== lang);
 
   const markNotificationsRead = async () => {
     data.setNotifications((list) => list.map((n) => ({ ...n, is_read: true })));
@@ -93,7 +109,12 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
   return (
     <div className="flex h-dvh w-full font-sans text-ink-800 antialiased overflow-hidden">
       <div className="flex-1 flex flex-col h-full overflow-hidden">
-        <header className="relative shrink-0 px-4 sm:px-10 text-cream-50 bg-brand-800 texture-linen brand-panel">
+        <TopBar title={COMPANY.name}>
+          <NotificationBell notifications={data.notifications} onOpen={markNotificationsRead} variant="plain" />
+          <TopIcon icon={MessageSquare} label={t("Chat with HR")} onClick={() => go('chat')} />
+        </TopBar>
+
+        <header className="max-md:hidden relative shrink-0 px-4 sm:px-10 text-cream-50 bg-brand-800 texture-linen brand-panel">
           <div className="max-w-5xl mx-auto pt-5 pb-5 md:pb-14 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
               <Avatar url={profile.avatar} name={profile.name} className="h-12 w-12 rounded-full ring-2 ring-white/30" />
@@ -166,7 +187,12 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
           </div>
         </nav>
 
-        <main key={tab} className="page-in flex-1 overflow-y-auto px-4 sm:px-10 pt-6 pb-10">
+        <main key={tab} className="page-in flex-1 overflow-y-auto px-4 sm:px-10 pt-4 md:pt-6 pb-10">
+          {tab === 'home' && (
+            <div className="md:hidden -mx-4 -mt-4 mb-4">
+              <TeamRow people={colleagues} onPick={() => go('calls')} litLabel={onlineCount > 0 ? t("{v0} online now", { v0: onlineCount }) : null} />
+            </div>
+          )}
           {tab === 'home' && <HomeTab profile={profile} data={data} onOpen={setModal} onPrint={setPrintingDoc} onPayslip={setPayslip} onReceipt={setReceipt} />}
 
           {tab === 'assistant' && aiOn && (
@@ -209,9 +235,33 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
           )}
         </main>
 
-        <PhoneTabBar items={phoneTabs} active={tab} onSelect={(id) => (id === 'profile' ? setModal('profile') : setTab(id))} />
+        <PhoneTabBar items={phoneTabs} active={sheet || tab} onSelect={(id) => (id === 'plus' || id === 'me' ? setSheet(id) : go(id))} />
       </div>
 
+      {sheet === 'plus' && (
+        <Sheet title={t("New request")} onClose={() => setSheet(null)}>
+          <SheetItem icon={CalendarCheck} label={t("Request leave")} hint={t("Annual, sick or other leave")} onClick={() => ask('leave')} />
+          <SheetItem icon={HandCoins} label={t("Ask for an advance or loan")} hint={t("Salary advance, loan or equipment")} onClick={() => ask('request')} />
+          <SheetItem icon={FileText} label={t("Ask for a letter")} hint={t("Salary certificate, NOC and more")} onClick={() => ask('document')} />
+          {aiOn && <SheetItem icon={Sparkles} label={t("Ask AI")} hint={t("Questions about your leave and pay")} onClick={() => go('assistant')} />}
+        </Sheet>
+      )}
+      {sheet === 'me' && (
+        <Sheet onClose={() => setSheet(null)}>
+          <MeHeader profile={profile} />
+          <div className="pt-1">
+            <SheetItem icon={UserRound} label={t("My profile")} hint={t("Your details and documents")} onClick={() => ask('profile')} />
+            <SheetItem icon={CalendarClock} label={t("Meetings")} badge={pendingInvites} onClick={() => go('meetings')} />
+            {aiOn && <SheetItem icon={Sparkles} label={t("Ask AI")} onClick={() => go('assistant')} />}
+            {onSwitchToManagement && <SheetItem icon={ArrowLeftRight} label={t("Management")} hint={t("Back to the staff office")} onClick={() => { setSheet(null); onSwitchToManagement(); }} />}
+          </div>
+          <div className="border-t border-ink-100 mt-1 pt-1">
+            <SheetItem icon={Languages} label={otherLang.label} onClick={() => setLanguage(otherLang.code)} />
+            <SheetItem icon={KeyRound} label={t("Change password")} onClick={() => ask('password')} />
+            <SheetItem icon={LogOut} label={t("Sign out")} danger onClick={onSignOut} />
+          </div>
+        </Sheet>
+      )}
       {modal === 'leave' && <LeaveRequestModal profile={profile} onClose={closeModal} onSubmitted={() => data.reload().leaves()} />}
       {modal === 'request' && <GeneralRequestModal profile={profile} onClose={closeModal} onSubmitted={() => data.reload().requests()} />}
       {modal === 'document' && <DocumentRequestModal profile={profile} onClose={closeModal} onSubmitted={() => data.reload().documents()} />}
@@ -219,17 +269,6 @@ export default function EmployeeWorkspace({ profile, onSignOut, onSwitchToManage
         <ProfileModal
           employee={profile}
           onClose={closeModal}
-          actions={
-            // On phones these two buttons are here instead of the top bar.
-            <div className="flex gap-2 sm:hidden">
-              <button onClick={() => setModal('password')} className={`${buttonClass.secondary} !py-1.5 text-xs`}>
-                <KeyRound className="w-3.5 h-3.5" /> {t("Password")}
-              </button>
-              <button onClick={onSignOut} className={`${buttonClass.secondary} !py-1.5 text-xs`}>
-                <LogOut className="w-3.5 h-3.5" /> {t("Sign out")}
-              </button>
-            </div>
-          }
         />
       )}
       {modal === 'password' && <ChangePasswordModal onClose={closeModal} />}

@@ -41,7 +41,7 @@ function usePanelPosition(open, anchorRef) {
 /**
  * A bell button with a dropdown list.
  * items: [{ id, title, message, tone, time, unread, onClick }]
- * variant: 'light' (on cream backgrounds) or 'dark' (on the red header)
+ * variant: 'light' (on cream backgrounds), 'dark' (on the red header) or 'plain' (the phone top bar)
  */
 export default function NotificationsPanel({ items, title = t("Notifications"), emptyText = t("Nothing new."), variant = 'light', onOpen, footer }) {
   const [open, setOpen] = useState(false);
@@ -78,8 +78,10 @@ export default function NotificationsPanel({ items, title = t("Notifications"), 
     };
   }, [open]);
 
-  const buttonLook =
-    variant === 'dark'
+  const plain = variant === 'plain';
+  const buttonLook = plain
+    ? 'text-ink-800 !p-2 !rounded-full active:scale-90'
+    : variant === 'dark'
       ? `text-cream-100 hover:bg-white/10 ${open ? 'bg-white/15' : ''}`
       : `bg-white border border-ink-300 text-ink-700 hover:bg-cream-100 ${open ? 'bg-cream-200 border-ink-400' : ''}`;
 
@@ -94,9 +96,9 @@ export default function NotificationsPanel({ items, title = t("Notifications"), 
         onClick={toggle}
         className={`relative p-2.5 rounded-md transition cursor-pointer ${buttonLook}`}
       >
-        <Bell className="w-4 h-4" />
+        <Bell className={plain ? "w-[22px] h-[22px]" : "w-4 h-4"} strokeWidth={plain ? 1.8 : 2} />
         {unread > 0 && (
-          <span className="absolute -top-1.5 -end-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 border-2 border-cream-50 text-[10px] font-semibold text-white flex items-center justify-center tabular-nums">
+          <span className={`absolute ${plain ? "top-0.5 end-0.5 min-w-4 h-4 text-[9.5px]" : "-top-1.5 -end-1.5 min-w-[18px] h-[18px] text-[10px]"} px-1 rounded-full bg-brand-600 border-2 border-cream-50 font-semibold text-white flex items-center justify-center tabular-nums`}>
             {unread > 9 ? '9+' : unread}
           </span>
         )}
